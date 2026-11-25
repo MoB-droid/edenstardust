@@ -236,6 +236,14 @@
     return null;
   }
   function progNote(t) { var p = document.getElementById('prognote'); p.textContent = t || ''; p.hidden = !t; }
+  // "Link to other" from the program: the name of the team this one sits next to (kept in its added doc)
+  function setLink(t, name) {
+    var a = store.added[t]; if (!a) return;
+    var v = name ? String(name).slice(0, 80) : '';
+    if ((a.link || '') === v) return;
+    var b = { order: a.order }; if (v) b.link = v; saveAdded(t, b);
+  }
+  window.__setLink = setLink;
   function addProgram(res, fname, how) {
     var groups = res.teams, nPeople = 0, nSeats = 0, nFlag = 0;
     batch(function () {
@@ -265,6 +273,7 @@
           (g.types || []).forEach(function (ty, i) { if (ty && i < n) { pushStep([['ptype', t + '-' + (i + 1), store.ptype[t + '-' + (i + 1)] || null]]); writePtype(t + '-' + (i + 1), ty); } });
         }
         if (g.flag) save('flags', t, g.flag);
+        setLink(t, g.link);
       });
       syncAdded(); paint(); relayout();
       suggest();

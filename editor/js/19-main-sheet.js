@@ -75,6 +75,7 @@
         prev.concat(addedIds()).forEach(function (x) { if (!t && !seen[x] && store.added[x] && !store.deleted[x] && (store.teams[x] || '').toLowerCase() === key) t = x; });
         if (!t) { t = 'a' + Date.now().toString(36) + gi; saveAdded(t, { order: Date.now() + gi }); if (g.name) save('teams', t, g.name); nNew++; }
         seen[t] = true;
+        if (window.__setLink) window.__setLink(t, g.link);
         var oldN = +(store.need[t] || 0);
         save('need', t, String(n));
         for (var i = 0; i < Math.max(n, oldN); i++) {
@@ -125,6 +126,7 @@
         // a sheet linked before it was read by tabs (no tabs map yet): the teams it made are this tab's to update or remove
         if (sheet) map[ids[i]] = syncProgram(tab.res, tab.name, '', { prev: prevTabs[ids[i]] || (sm && !sm.tabs ? sm.teams || [] : []) });
         else addProgram(tab.res, fname, '');
+        return suggestDone;   // the tab's teams are seated before the next milestone opens
       });
     });
     // every tab's whole program is saved before the load is called done (on the website the saves are queued)

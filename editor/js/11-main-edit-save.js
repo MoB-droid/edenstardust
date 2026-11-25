@@ -161,7 +161,7 @@
     }, function () {});
     d.collection('added').onSnapshot(function (snap) {
       var n = {};
-      snap.docs.forEach(function (doc) { var b = doc.data(); if (b && isFinite(b.order)) n[doc.id] = { order: +b.order }; });
+      snap.docs.forEach(function (doc) { var b = doc.data(); if (b && isFinite(b.order)) { n[doc.id] = { order: +b.order }; if (b.link) n[doc.id].link = String(b.link).slice(0, 80); } });
       store.added = n; syncAdded(); paint(); relayout();
     }, function () {});
     d.collection('gone').onSnapshot(function (snap) {

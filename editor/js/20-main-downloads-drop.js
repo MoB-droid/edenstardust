@@ -173,7 +173,7 @@
     syncAdded(); paint(); relayout();
     if (db) {
       var ref = db.collection('added').doc(t);
-      (val ? ref.set({ order: val.order }) : ref.delete()).then(function () { showErr(''); }, function () {
+      (val ? ref.set(val.link ? { order: val.order, link: val.link } : { order: val.order }) : ref.delete()).then(function () { showErr(''); }, function () {
         showErr('Not saved. You may not have edit access to this page.');
       });
     } else {
