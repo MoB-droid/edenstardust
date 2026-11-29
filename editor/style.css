@@ -390,7 +390,11 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .tl-lab { font: 600 13px var(--display); color: var(--muted); white-space: nowrap; cursor: text; max-width: 150px; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; padding: 0; }
 .tl-ms.on .tl-lab { color: var(--fg); }
 .tl-lab input { font: 600 13px var(--display); width: 130px; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--paper); color: var(--fg); }
-.tline:not([hidden]) + .ctrls { margin-top: 16px; }
+.msgrp:not([hidden]) + .ctrls { margin-top: 16px; }
+/* Scenarios: the milestone bar in a thin frame with its name, like View (the user 29 Nov 2026) */
+.msgrp { margin-top: 6px; }
+.msgrp[hidden] { display: none; }
+.msgrp .tline { margin-top: 4px; }
 /* red flags (set by the user 24 Nov 2026): notes on the plan, drawn above everything */
 #flags, #flags * { pointer-events: none; }
 /* Show / hide flags: top right of the plan frame, the size and look of the site's share button (left of it there) */

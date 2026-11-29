@@ -406,7 +406,11 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .tl-lab { font: 600 13px var(--display); color: var(--muted); white-space: nowrap; cursor: text; max-width: 150px; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; padding: 0; }
 .tl-ms.on .tl-lab { color: var(--fg); }
 .tl-lab input { font: 600 13px var(--display); width: 130px; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--paper); color: var(--fg); }
-.tline:not([hidden]) + .ctrls { margin-top: 16px; }
+.msgrp:not([hidden]) + .ctrls { margin-top: 16px; }
+/* Scenarios: the milestone bar in a thin frame with its name, like View (the user 29 Nov 2026) */
+.msgrp { margin-top: 6px; }
+.msgrp[hidden] { display: none; }
+.msgrp .tline { margin-top: 4px; }
 /* red flags (set by the user 24 Nov 2026): notes on the plan, drawn above everything */
 #flags, #flags * { pointer-events: none; }
 /* Show / hide flags: top right of the plan frame, the size and look of the site's share button (left of it there) */
@@ -501,7 +505,10 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
     <div class="totrow">
   <h2 class="tot"><span class="ti">Total seats: <span id="tottot">0</span><span class="sep">·</span></span><span class="ti">Used: <span id="totused">0</span><span class="sep">·</span></span><span class="ti">Available: <span id="totfree">0</span></span></h2>
     </div>
-    <div class="tline" id="tline" hidden aria-label="Milestones"></div>
+    <div class="cgroup msgrp" id="tlinebox" hidden>
+      <span class="cglabel" id="tllbl">Scenarios</span>
+      <div class="tline" id="tline" hidden aria-labelledby="tllbl"></div>
+    </div>
     <div class="ctrls">
       <div class="ctrl-left">
         <div class="cgroup viewgrp">
@@ -987,8 +994,9 @@ function msNudge(m, k) {
 function msRender() {
   var el = document.getElementById('tline'); if (!el || !MS.db) return;
   el.hidden = false; el.innerHTML = '';
+  if (el.parentNode && el.parentNode.id === 'tlinebox') el.parentNode.hidden = false;   // the framed Scenarios box (the user 29 Nov 2026)
   var add = document.createElement('button');
-  add.type = 'button'; add.className = 'tl-add tip'; add.textContent = '+'; add.dataset.tip = 'add a milestone (copies the last one)'; add.setAttribute('aria-label', 'Add a milestone');
+  add.type = 'button'; add.className = 'tl-add tip'; add.textContent = '+'; add.dataset.tip = 'add a scenario (copies the last one)'; add.setAttribute('aria-label', 'Add a scenario');
   add.addEventListener('click', function () { msAdd(add); });
   var track = document.createElement('div'); track.className = 'tl-track';
   MS.list.forEach(function (m) {

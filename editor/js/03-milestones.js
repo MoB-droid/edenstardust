@@ -161,8 +161,9 @@ function msNudge(m, k) {
 function msRender() {
   var el = document.getElementById('tline'); if (!el || !MS.db) return;
   el.hidden = false; el.innerHTML = '';
+  if (el.parentNode && el.parentNode.id === 'tlinebox') el.parentNode.hidden = false;   // the framed Scenarios box (the user 29 Nov 2026)
   var add = document.createElement('button');
-  add.type = 'button'; add.className = 'tl-add tip'; add.textContent = '+'; add.dataset.tip = 'add a milestone (copies the last one)'; add.setAttribute('aria-label', 'Add a milestone');
+  add.type = 'button'; add.className = 'tl-add tip'; add.textContent = '+'; add.dataset.tip = 'add a scenario (copies the last one)'; add.setAttribute('aria-label', 'Add a scenario');
   add.addEventListener('click', function () { msAdd(add); });
   var track = document.createElement('div'); track.className = 'tl-track';
   MS.list.forEach(function (m) {

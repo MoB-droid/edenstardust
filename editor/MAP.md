@@ -9,11 +9,11 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 3 | page title, fonts |  |
-| 2 | `style.css` | 463 | all the editor styling |  |
-| 3 | `body.html` | 70 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
+| 2 | `style.css` | 467 | all the editor styling |  |
+| 3 | `body.html` | 73 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 158 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
-| 6 | `js/03-milestones.js` | 186 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
+| 6 | `js/03-milestones.js` | 187 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
 | 7 | `js/04-pdf-desks.js` | 113 | Automatic analysis of an uploaded PDF: read its drawing lines, find the desks, group them into teams | loadScript, loadPdf, pdfSegments, findDesks, uniq, index, scan, corners, sq, ov |
 | 8 | `js/05-scale.js` | 136 | Any drawing scale and desk size | sizeLabels, sameSize, addSizes, scaleVotes, index, near, run, tilts, frameSegs, readDesks |
 | 9 | `js/06-chairs.js` | 148 | Chairs mark desk centres (set by the user 24 Nov 2026) | findChairs, root, key, pr, idx, lines, deskOf, build, chairDesks, area, ovl |
