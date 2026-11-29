@@ -42,7 +42,7 @@ function MAIN() {
     var pt = document.querySelector('.tabletitle h2'); if (pt) pt.style.fontSize = t.style.fontSize;   // PROGRAM title = same text as the totals
     var lt = document.getElementById('ltitle'); if (lt) lt.style.fontSize = t.style.fontSize;          // layout title = same size too
     var at = document.getElementById('antitle'); if (at) at.style.fontSize = t.style.fontSize;
-    var lo = document.querySelector('.laytitle'); if (lo) lo.style.fontSize = t.style.fontSize;          // Lay Out title = PROGRAM title         // ANALYSIS title = PROGRAM title
+    document.querySelectorAll('.laytitle').forEach(function (lo) { lo.style.fontSize = t.style.fontSize; });          // Lay Out title = PROGRAM title         // ANALYSIS title = PROGRAM title
   }
   // wide screens: the right frame has the same top and height as the plan frame
   function alignTotalsTop() {
