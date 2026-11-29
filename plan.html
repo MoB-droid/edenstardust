@@ -3272,8 +3272,10 @@ function MAIN() {
       var o = markerBase(g);
       hw = Math.max(hw, o.x - bb.x, bb.x + bb.width - o.x); hv = Math.max(hv, o.y - bb.y, bb.y + bb.height - o.y);
     });
-    if (hw && typeof EXT !== 'undefined' && EXT) {
-      var f = [Math.min(VB0[0], EXT[0] - 310 - hw), Math.min(VB0[1], EXT[1] - 230 - hv), Math.max(VB0[0] + VB0[2], EXT[2] + 310 + hw), Math.max(VB0[1] + VB0[3], EXT[3] + 250 + hv)];
+    if (hw) {
+      // the drawing itself (no extra margin) plus, past the building's outline, exactly one marker's room on each side
+      var D = plan.dataset.ext.split(' ').map(Number), O = outerBox(), g = 90;   // SHELL_GAP + 30
+      var f = [Math.min(D[0] - 40, O[0] - 200 - hw - g), Math.min(D[1] - 40, O[1] - 120 - hv - g), Math.max(D[2] + 40, O[2] + 200 + hw + g), Math.max(D[3] + 40, O[3] + 140 + hv + g)];
       FIX = FIX ? [Math.min(FIX[0], f[0]), Math.min(FIX[1], f[1]), Math.max(FIX[2], f[2]), Math.max(FIX[3], f[3])] : f;
     }
     var v = FIX ? [FIX[0], FIX[1], FIX[2] - FIX[0], FIX[3] - FIX[1]] : VB0.slice();
@@ -3362,6 +3364,19 @@ function MAIN() {
   }
   readShell(); paintFloor();
   window.__shellReady = function () { readShell(); paintFloor(); relayout(); };
+  // the building's outline box (the cells inside the facade), else the desks' area
+  var OUTER = null, OUTER_OF = null;
+  function outerBox() {
+    if (!SHELL) return EXT;
+    if (OUTER_OF === SHELL) return OUTER;
+    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (var r = 0; r < SHELL.rows; r++) for (var c = 0; c < SHELL.cols; c++) if (SHELL.g[r * SHELL.cols + c] !== 1) {
+      if (c < b[0]) b[0] = c; if (c > b[2]) b[2] = c; if (r < b[1]) b[1] = r; if (r > b[3]) b[3] = r;
+    }
+    OUTER_OF = SHELL;
+    OUTER = b[0] === Infinity ? EXT : [SHELL.x + b[0] * SHELL.cell, SHELL.y + b[1] * SHELL.cell, SHELL.x + (b[2] + 1) * SHELL.cell, SHELL.y + (b[3] + 1) * SHELL.cell];
+    return OUTER;
+  }
   function cellAt(x, y) {
     var cx = Math.floor((x - SHELL.x) / SHELL.cell), cy = Math.floor((y - SHELL.y) / SHELL.cell);
     if (cx < 0 || cy < 0 || cx >= SHELL.cols || cy >= SHELL.rows) return 1;
@@ -3510,7 +3525,19 @@ function MAIN() {
       var box = svgBox(m.g); if (!box) return;
       var dx = 0, dy = 0, guard = 0;
       function bad(b) { return (m.side !== 'I' && hitsBuilding(b)) || done.some(function (o) { return hitsBox(b, o); }); }
-      while (guard++ < 120 && bad({ x0: box.x0 + dx, y0: box.y0 + dy, x1: box.x1 + dx, y1: box.y1 + dy })) { dx += dir[0] * 24; dy += dir[1] * 24; }
+      var at = function (ax, ay) { return { x0: box.x0 + ax, y0: box.y0 + ay, x1: box.x1 + ax, y1: box.y1 + ay }; };
+      // one line of markers per side (the user 29 Nov 2026): first step out only as far as the building needs, then slide
+      // along the side (nearest free spot, either way) instead of starting a second line further out
+      var pp = m.side === 'N' || m.side === 'S' ? [1, 0] : m.side === 'W' || m.side === 'E' ? [0, 1] : null, slid = false;
+      if (pp) {
+        while (guard++ < 120 && hitsBuilding(at(dx, dy))) { dx += dir[0] * 24; dy += dir[1] * 24; }
+        for (var k = 0; k < 160 && !slid; k++) {
+          var st = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 24;
+          if (!bad(at(dx + pp[0] * st, dy + pp[1] * st))) { dx += pp[0] * st; dy += pp[1] * st; slid = true; }
+        }
+        if (!slid) { dx = 0; dy = 0; guard = 0; }
+      }
+      while (!slid && guard++ < 120 && bad(at(dx, dy))) { dx += dir[0] * 24; dy += dir[1] * 24; }
       if (dx || dy) {
         var tr = /translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/.exec(m.g.getAttribute('transform') || ''), tx = tr ? +tr[1] : 0, ty = tr ? +tr[2] : 0;
         m.g.setAttribute('transform', 'translate(' + (tx + dx).toFixed(1) + ' ' + (ty + dy).toFixed(1) + ')');
