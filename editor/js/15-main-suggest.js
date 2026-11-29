@@ -79,7 +79,7 @@
       showErr('');
     }, function (e) {
       suggesting = false;
-      showErr(e && e.code === 'nobrain' ? 'Suggest works on edenstardust.com (this page is a preview).' : 'Suggest could not reach the server. Check the connection and try again.');
+      showErr(e && e.code === 'nobrain' ? 'Generate works on edenstardust.com (this page is a preview).' : 'Generate could not reach the server. Check the connection and try again.');
     }).then(function () { if (suggestAgain) { suggestAgain = false; return suggest(); } });
     return suggestDone;
   }
