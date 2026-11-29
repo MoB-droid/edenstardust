@@ -5,6 +5,11 @@
       <h2 id="ltitle" class="ltitle" data-def="Layout · New floor" title="Click to rename" role="button" tabindex="0">Layout · New floor</h2>
     </div>
     <button type="button" id="flagtog" class="flagtog tip" data-tip="Show / hide flags" title="Show / hide flags" aria-label="Show / hide flags" aria-pressed="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path class="pen" d="M6 4h11l-3 4 3 4H6z"/><path class="slash" d="M3 3l18 18"/></svg></button>
+    <div class="zoom zoomv" id="zoomv" role="group" aria-label="View">
+      <button type="button" id="z1" data-z="1" aria-pressed="true">Fit</button>
+      <button type="button" id="z2" data-z="2" aria-pressed="false">2×</button>
+      <button type="button" id="z3" data-z="3.2" aria-pressed="false">3×</button>
+    </div>
     <div class="planwrap" id="wrap">
       <svg id="plan" data-ext="0 0 2400 1700" viewBox="-250 -250 2900 2200" role="img" aria-labelledby="pt pd">
         <title id="pt">Seat Plan</title>
@@ -27,14 +32,6 @@
     </div>
     <div class="ctrls">
       <div class="ctrl-left">
-        <div class="cgroup viewgrp">
-          <span class="cglabel" id="viewlbl">View</span>
-          <div class="zoom" role="group" aria-labelledby="viewlbl">
-            <button type="button" id="z1" data-z="1" aria-pressed="true">Fit</button>
-            <button type="button" id="z2" data-z="2" aria-pressed="false">2×</button>
-            <button type="button" id="z3" data-z="3.2" aria-pressed="false">3×</button>
-          </div>
-        </div>
         <div class="cgroup actgrp">
           <button type="button" id="suggest" class="undo big" aria-label="Generate a seating">Generate</button>
           <button type="button" id="undo" class="undo big tip" data-tip="undo last change" disabled aria-label="Undo last change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>

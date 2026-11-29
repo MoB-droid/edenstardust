@@ -19,6 +19,16 @@ function MAIN() {
     btns.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
   }); });
   window.addEventListener('resize', applyZoom);
+  // the View buttons sit on the plan's top-right corner, under the share icon (there is none in the preview)
+  var zv = document.getElementById('zoomv');
+  function placeZoom() {
+    if (!zv) return;
+    var sec = zv.parentNode, sh = document.querySelector('.eden-share');
+    zv.style.top = (wrap.offsetTop + 12 + (sh && sh.offsetParent ? sh.offsetHeight + 8 : 0)) + 'px';
+    zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
+  }
+  placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
+  if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
   window.__applyZoom = applyZoom;
   // Wide screens: the PROGRAM title starts at 1/3 of the screen height + 2.3 cm (87 px) (totals and Suggest stay at the top).
   // totals line: font size chosen so the whole line spans the width above the PROGRAM table
