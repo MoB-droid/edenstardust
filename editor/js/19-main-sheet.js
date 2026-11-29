@@ -10,7 +10,7 @@
     sheetBtn.innerHTML = on ? 'Link<br>sheet ✓' : 'Link<br>sheet';
     sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'take the program from a Google Sheet (it stays linked)';
     sheetBtn.title = on ? sheetMeta.name : '';
-    sheetUp.hidden = false; sheetUp.disabled = !on;
+    sheetUp.hidden = true; sheetUp.disabled = !on;   // Update sheet is the first option of the Link sheet menu
   }
   function onSite() { return !!window.__edenSb; }
   function googleReady() {
@@ -175,12 +175,13 @@
     if (document.querySelector('.sheetmenu')) return closeSheetMenu();
     if (!sheetMeta || !sheetMeta.id) return pickSheet();
     var m = document.createElement('div'); m.className = 'sheetmenu';
-    m.innerHTML = '<div class="sm-name"></div><button type="button" data-a="open">Open the sheet</button><button type="button" data-a="change">Change sheet</button><button type="button" data-a="unlink">Unlink (keep the program)</button>';
+    m.innerHTML = '<div class="sm-name"></div><button type="button" data-a="update" class="sm-first">Update from the sheet</button><button type="button" data-a="open">Open the sheet</button><button type="button" data-a="change">Change sheet</button><button type="button" data-a="unlink">Unlink (keep the program)</button>';
     m.firstChild.textContent = sheetMeta.name;
     m.addEventListener('click', function (ev) {
       var a = ev.target.dataset && ev.target.dataset.a; if (!a) return;
       closeSheetMenu();
-      if (a === 'open') window.open(sheetMeta.url || 'https://docs.google.com/spreadsheets/d/' + sheetMeta.id, '_blank', 'noopener');
+      if (a === 'update') updateFromSheet();   // Update sheet lives in this menu (the user 29 Nov 2026); its bar button is gone
+      else if (a === 'open') window.open(sheetMeta.url || 'https://docs.google.com/spreadsheets/d/' + sheetMeta.id, '_blank', 'noopener');
       else if (a === 'change') pickSheet();
       else { saveSheetMeta(null); progNote('Unlinked from the Google Sheet. The program stays as it is.'); }
     });

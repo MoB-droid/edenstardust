@@ -9,7 +9,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 3 | page title, fonts |  |
-| 2 | `style.css` | 522 | all the editor styling |  |
+| 2 | `style.css` | 524 | all the editor styling |  |
 | 3 | `body.html` | 74 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 159 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
@@ -29,5 +29,5 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 19 | `js/16-main-export.js` | 181 | Download layout (PNG picture with header) and Download program (Excel / CSV) | closeExp, fileBase, offerFile, downloadFile, nextOption, logoData, planImage, rrect, makeLayoutPicture, programRows, makeProgramCsv, makeProgramXlsx, deliverMany |
 | 20 | `js/17-main-title-upload.js` | 102 | layout title, Upload layout, Delete program, CSV and Excel file loading | paintTitle, saveTitle, layNote, parseCSV, loadXLSX |
 | 21 | `js/18-main-program-read.js` | 367 | reading a program table (columns, types), Upload program, HR seating files (rules D4), messy-table message | isNum, kindOf, mapColumns, normType, readSheets, filled, sheetText, aiPrompt, aiRead, columnRead, hrCell, hrType, hrHeader, hrRead, progNote, setLink, addProgram, isMessy, showMessy, brainProgram, readProgram |
-| 22 | `js/19-main-sheet.js` | 193 | Google Sheet as the program (Link sheet, Update), sheet tabs = milestones | paintSheet, onSite, googleReady, googleToken, gfetch, sheetTables, sheetError, saveSheetMeta, syncProgram, programTabs, loadTabs, updateFromSheet, pickSheet, closeSheetMenu |
+| 22 | `js/19-main-sheet.js` | 194 | Google Sheet as the program (Link sheet, Update), sheet tabs = milestones | paintSheet, onSite, googleReady, googleToken, gfetch, sheetTables, sheetError, saveSheetMeta, syncProgram, programTabs, loadTabs, updateFromSheet, pickSheet, closeSheetMenu |
 | 23 | `js/20-main-downloads-drop.js` | 273 | download destinations (device / Google Drive), drag and drop of files, MAIN ends, START() | destOf, onDrive, paintDest, saveDest, tapToShare, sendNow, pickFolder, lastFolder, dropKind, hasFiles, dropMark, clearDrop, saveAdded |

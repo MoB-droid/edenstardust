@@ -520,3 +520,5 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 /* Delete buttons are a trash icon; the tip says what they delete (the user 29 Nov 2026) */
 #delprog, .seats .delbtn { width: 34px !important; height: 28px; padding: 0 !important; display: inline-grid; place-items: center; }
 #delprog svg.trash, .seats .delbtn svg.trash { width: 16px; height: 16px; display: block; }
+#sheet-up { display: none !important; }
+.sheetmenu .sm-first { font-weight: 600; border-bottom: 1px solid var(--line); }
