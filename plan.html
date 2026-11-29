@@ -497,6 +497,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 /* Layout box (seat totals + seats by type) */
 .laygrp { display: grid; gap: 10px; }
 .laytitle { margin: 0; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: uppercase; }   /* LAY OUT, like PROGRAM */
+.flagtog:disabled { opacity: .4; cursor: default; }
 </style>
 <main>
   <section class="stack">
@@ -2648,6 +2649,7 @@ function MAIN() {
     var sec = zv.parentNode, sh = document.querySelector('.eden-share');
     zv.style.top = (wrap.offsetTop + 12 + (sh && sh.parentNode === sec ? sh.offsetHeight + 8 : 0)) + 'px';
     zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
+    if (window.__placeFlagTog) window.__placeFlagTog();   // the flag button sits under View
   }
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
@@ -3203,8 +3205,10 @@ function MAIN() {
   function placeFlagTog() {
     var sec = flagTog.parentNode, w = document.getElementById('wrap'), sh = document.querySelector('.eden-share');
     var has = !!document.querySelector('#flags .flag');
-    flagTog.hidden = !has; if (!has) return;
-    flagTog.style.top = (w.offsetTop + 12) + 'px';
+    flagTog.hidden = false; flagTog.disabled = !has;   // always shown (the user 29 Nov 2026); greyed out when the plan has no flags
+    // under the View buttons in the plan's top-right corner (the share icon moved to the right panel, 29 Nov 2026)
+    var zv = document.getElementById('zoomv'), below = zv && zv.parentNode === sec ? zv.offsetTop + zv.offsetHeight + 8 : w.offsetTop + 12;
+    flagTog.style.top = below + 'px';
     flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.parentNode === sec ? sh.offsetWidth + 8 : 0)) + 'px';
     flagTog.setAttribute('aria-pressed', flagsShown() ? 'true' : 'false');
   }

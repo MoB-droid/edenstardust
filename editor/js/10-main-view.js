@@ -26,6 +26,7 @@ function MAIN() {
     var sec = zv.parentNode, sh = document.querySelector('.eden-share');
     zv.style.top = (wrap.offsetTop + 12 + (sh && sh.parentNode === sec ? sh.offsetHeight + 8 : 0)) + 'px';
     zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
+    if (window.__placeFlagTog) window.__placeFlagTog();   // the flag button sits under View
   }
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);

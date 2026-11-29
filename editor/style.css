@@ -481,3 +481,4 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 /* Layout box (seat totals + seats by type) */
 .laygrp { display: grid; gap: 10px; }
 .laytitle { margin: 0; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: uppercase; }   /* LAY OUT, like PROGRAM */
+.flagtog:disabled { opacity: .4; cursor: default; }
