@@ -3928,6 +3928,19 @@ function MAIN() {
       var g = document.querySelector('#teams .team[data-t="' + t + '"]'), sh = g && g.querySelector('.short');
       if (sh && sh.dataset.y0 !== undefined) { if (!g.dataset.side0) { sh.setAttribute('y', sh.dataset.y0); sh.setAttribute('x', markerBase(g).x.toFixed(1)); sh.style.textAnchor = ''; } delete sh.dataset.y0; }
     });
+    // seated with another team (Rule 6 of Generate, or a manual move): the team's people on a bench held mostly by another
+    // team are flagged under its marker, "2 seated with Sales" (the user 29 Nov 2026)
+    var benchOf = {}; teamIds.forEach(function (t) { (CUR[t] || []).forEach(function (s) { var d = deskBy[s]; if (!d) return; var b = d.dataset.bench; (benchOf[b] = benchOf[b] || {})[t] = (benchOf[b][t] || 0) + 1; }); });
+    teamIds.forEach(function (t) {
+      var sh = document.querySelector('#teams .team[data-t="' + t + '"] .short'); if (!sh || sh.textContent) return;
+      var n = 0, host = {};
+      Object.keys(benchOf).forEach(function (b) {
+        var m = benchOf[b]; if (!m[t]) return;
+        var top = Object.keys(m).filter(function (x) { return x !== t; }).sort(function (x, y) { return m[y] - m[x]; })[0];
+        if (top && m[top] >= m[t]) { n += m[t]; host[top] = 1; }
+      });
+      if (n) sh.textContent = n + ' seated with ' + Object.keys(host).map(function (x) { return cap(store.teams[x] || '') || ('T' + noOf[x]); }).join(', ');
+    });
     spreadMarkers();
     clearMarkers();
     parkMarkers();
