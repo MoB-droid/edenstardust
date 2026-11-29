@@ -475,6 +475,8 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi, #elhi * { pointer-events: none; }
 #elhi .elb { fill: none; stroke: #000000; stroke-width: 10; }
 #elhi .eli { fill: none; stroke: #BEAC6E; stroke-width: 6; }
+#elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
+#elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 </style>
 <main>
   <section class="stack">
@@ -1286,7 +1288,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 1;
+var EL_V = 9;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
@@ -2783,6 +2785,19 @@ function MAIN() {
     var r = anSel ? anRows().filter(function (x) { return x.id === anSel; })[0] : null;
     if (!r || !Array.isArray(r.boxes) || !r.boxes.length) { g.innerHTML = ''; return; }
     var h = [];
+    // a row of wall pieces (fill = 1, e.g. the core's walls): each piece painted solid, no frame
+    if (r.fill) {
+      r.boxes.forEach(function (b) {
+        if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
+        h.push('<rect class="elf" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
+      });
+      // the core's contour (poly: x, y, x, y, … in plan units)
+      if (Array.isArray(r.poly) && r.poly.length >= 8 && r.poly.every(isFinite)) {
+        var pts = []; for (var i = 0; i < r.poly.length; i += 2) pts.push(f1(r.poly[i]) + ',' + f1(r.poly[i + 1]));
+        h.push('<polygon class="elc" points="' + pts.join(' ') + '"/>');
+      }
+      g.innerHTML = h.join(''); return;
+    }
     r.boxes.forEach(function (b) {
       if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
       var x = Math.min(b[0], b[2]) - 6, y = Math.min(b[1], b[3]) - 6, w = Math.abs(b[2] - b[0]) + 12, hh = Math.abs(b[3] - b[1]) + 12;
