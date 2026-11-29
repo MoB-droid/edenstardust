@@ -1,7 +1,7 @@
 // ---- C3 element inventory (set by the user 25 Nov 2026, version 1): on the first analysis of a layout, every C2 element
 // in C3 order: on the layout or not, where, how many. Read from the PDF: paths (lines, curves, fills) and text (labels,
 // furniture tags and their legend). Never a guess: what cannot be read reliably is "not detected yet" (nd), never "no".
-var EL_V = 1;
+var EL_V = 2;
 // one pass over the page: every path (polylines in page points, its fill / stroke colour, door-swing arcs) and every text item
 function elRead(lib, page) {
   var vp = page.getViewport({ scale: 1 });
