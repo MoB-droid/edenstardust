@@ -24,7 +24,7 @@ function MAIN() {
   function placeZoom() {
     if (!zv) return;
     var sec = zv.parentNode, sh = document.querySelector('.eden-share');
-    zv.style.top = (wrap.offsetTop + 12 + (sh && sh.offsetParent ? sh.offsetHeight + 8 : 0)) + 'px';
+    zv.style.top = (wrap.offsetTop + 12 + (sh && sh.parentNode === sec ? sh.offsetHeight + 8 : 0)) + 'px';
     zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
   }
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);

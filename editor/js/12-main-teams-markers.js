@@ -175,7 +175,7 @@
     var has = !!document.querySelector('#flags .flag');
     flagTog.hidden = !has; if (!has) return;
     flagTog.style.top = (w.offsetTop + 12) + 'px';
-    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.offsetParent ? sh.offsetWidth + 8 : 0)) + 'px';
+    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.parentNode === sec ? sh.offsetWidth + 8 : 0)) + 'px';
     flagTog.setAttribute('aria-pressed', flagsShown() ? 'true' : 'false');
   }
   flagTog.addEventListener('click', function () {

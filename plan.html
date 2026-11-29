@@ -487,6 +487,12 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .zoom.zoomv button { width: 44px; height: 40px; padding: 0; font: 600 13px var(--mono); }
 .zoom.zoomv button + button { border-left: 0; border-top: 1px solid var(--btn-soft); }
 .ctrl-left .actgrp { grid-column: 1 / -1; }
+
+/* "Share a copy" sits in the Resend row (Resend · share · send), not on the plan (the user 29 Nov 2026) */
+.ctrl-left .actgrp { grid-template-columns: minmax(0, 1fr) 54px 54px; }
+.ctrl-left #suggest { grid-column: 1 / 3; }
+.ctrl-left .actgrp .sharehere { display: block; }
+.ctrl-left .actgrp .sharehere:empty { visibility: hidden; }
 </style>
 <main>
   <section class="stack">
@@ -526,7 +532,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
           <button type="button" id="suggest" class="undo big" aria-label="Generate a seating">Generate</button>
           <button type="button" id="undo" class="undo big tip" data-tip="undo last change" disabled aria-label="Undo last change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
           <button type="button" id="exp-xlsx" class="undo rsh2 tip" data-tip="send the layout picture and the program again to the same place" aria-label="Resend the layout and the program">Resend<span class="dest" id="dest-program" role="img"></span></button>
-          <span class="sheetwrap"><button type="button" id="chg-program" class="undo chg2 tip" data-tip="choose where to send the layout picture and the program, then send them" aria-label="Choose where to send the layout and the program"><svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span>
+          <span class="sharehere" id="sharehere"></span><span class="sheetwrap"><button type="button" id="chg-program" class="undo chg2 tip" data-tip="choose where to send the layout picture and the program, then send them" aria-label="Choose where to send the layout and the program"><svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span>
         </div>
       </div>
       <div class="summ" id="summ"></div>
@@ -2633,7 +2639,7 @@ function MAIN() {
   function placeZoom() {
     if (!zv) return;
     var sec = zv.parentNode, sh = document.querySelector('.eden-share');
-    zv.style.top = (wrap.offsetTop + 12 + (sh && sh.offsetParent ? sh.offsetHeight + 8 : 0)) + 'px';
+    zv.style.top = (wrap.offsetTop + 12 + (sh && sh.parentNode === sec ? sh.offsetHeight + 8 : 0)) + 'px';
     zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
   }
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
@@ -3191,7 +3197,7 @@ function MAIN() {
     var has = !!document.querySelector('#flags .flag');
     flagTog.hidden = !has; if (!has) return;
     flagTog.style.top = (w.offsetTop + 12) + 'px';
-    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.offsetParent ? sh.offsetWidth + 8 : 0)) + 'px';
+    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.parentNode === sec ? sh.offsetWidth + 8 : 0)) + 'px';
     flagTog.setAttribute('aria-pressed', flagsShown() ? 'true' : 'false');
   }
   flagTog.addEventListener('click', function () {

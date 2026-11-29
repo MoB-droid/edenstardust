@@ -314,10 +314,20 @@
     box.innerHTML = '<h3>Share a copy</h3><p>They get their own copy in My seat plans. Changes are not synced.</p>'
       + '<input type="email" autocomplete="email" placeholder="Their email" aria-label="Email of the person to share with" required>'
       + '<p class="msg" role="status"></p><div class="row"><button type="button" class="no">Cancel</button><button type="submit" class="go">Share</button></div>';
-    sec.appendChild(btn); sec.appendChild(box);
+    var slot = document.getElementById('sharehere');   // the Resend row of the right panel (29 Nov 2026); else the plan's corner
+    if (slot) {
+      btn.classList.add('inrow'); slot.appendChild(btn); document.body.appendChild(box); box.style.position = 'fixed';
+      st.textContent += '.eden-share.inrow{position:static;width:54px;height:54px;background:#000000;color:#FFFFFF;border:0;box-shadow:none}.eden-share.inrow:hover,.eden-share.inrow[aria-expanded="true"]{background:#333333}.eden-share.inrow svg{width:24px;height:24px}';
+    } else { sec.appendChild(btn); sec.appendChild(box); }
     var input = box.querySelector('input'), msg = box.querySelector('.msg'), go = box.querySelector('.go'), no = box.querySelector('.no');
     // top-right corner of the plan frame
     function place() {
+      if (slot) {   // under the button, right edges lined up, kept on screen
+        var r = btn.getBoundingClientRect(), bh = box.offsetHeight || 220;
+        var t = r.bottom + 8; if (t + bh > innerHeight - 8) t = Math.max(8, r.top - 8 - bh);
+        box.style.top = t + 'px'; box.style.right = Math.max(8, innerWidth - r.right) + 'px'; box.style.left = 'auto';
+        return;
+      }
       var top = wrap.offsetTop + 12, right = sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12;
       btn.style.top = top + 'px'; btn.style.right = right + 'px';
       box.style.top = (top + 52) + 'px'; box.style.right = right + 'px';
