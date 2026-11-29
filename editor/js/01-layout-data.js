@@ -2,10 +2,10 @@ var EMBED = {"v": 1794390941597, "extent": [0, 0, 2400, 1700], "margin": 250, "h
 // ---- Layout data. The plan is drawn from EMBED (built by Claude) or, when newer, from the automatic
 // analysis of an uploaded PDF saved in the database (doc plan/current). Upload layout runs that analysis here.
 var LAYOUT = null, ANALYZING = false;
-// Team colours (opened up by the user 29 Nov 2026: the old sand / cream tones were too close to tell apart): 16 soft
-// colours of different hues (sand, blue, sage, coral, lavender, butter, mint, clay, periwinkle, rose…), all light
-// enough for black text (contrast 9.7:1 or more). Hues alternate so teams next to each other differ.
-var TEAM_COLORS = ['#E3BA82', '#A9C4D9', '#C9D9A8', '#E8A89A', '#C7B8DC', '#F2D98C', '#9ECFC4', '#D9B49A', '#B8C9E8', '#E6C3D6', '#BFD3B0', '#F0C9A0', '#A8BFC9', '#D8D08C', '#C4A8C0', '#9FC2A9'];
+// Team colours: the Stardust family (sand, cream, peach, stone…), spread wider in lightness and warmth so teams are
+// easy to tell apart (the user 29 Nov 2026: "keep the old palette, just expand it"): from cream #F3EBDD to dark stone
+// #A99F8E, light and dark alternating; black text on all (contrast 8:1 or more).
+var TEAM_COLORS = ['#E3BA82', '#F3EBDD', '#C9A27A', '#D9D2C4', '#B8A48C', '#EED5B5', '#A99F8E', '#E8D9A8', '#CFB49E', '#C4BBA4', '#F0C99A', '#BFB8A8', '#DCC3A0', '#E9DFD3', '#B3A07E', '#D8BDB0'];
 var TEAM_INK = TEAM_COLORS.map(function () { return '#000000'; });
 function teamColor(no) { var i = (no - 1) % TEAM_COLORS.length; return { c: TEAM_COLORS[i], ink: TEAM_INK[i] }; }
 function paintColor(el, col) { if (!el) return; if (col) { el.style.setProperty('--tc', col.c); el.style.setProperty('--tci', col.ink); } else { el.style.removeProperty('--tc'); el.style.removeProperty('--tci'); } }
