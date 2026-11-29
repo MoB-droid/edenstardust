@@ -522,6 +522,10 @@ main > section.stack:last-child .ctrls { margin-top: 0; }
    top bar (Send to…, tips) are not hidden under it (the user 29 Nov 2026) */
 main > section.stack:first-child { position: relative; z-index: 5; }
 @media (min-width: 1200px) { main > section.stack:first-child { position: sticky; } }
+/* Resend is the first option of the send menu; the Resend button is gone (the user 29 Nov 2026) */
+.topbar #exp-xlsx { display: none !important; }
+.sheetmenu .opt.resend { font-weight: 600; border-bottom: 1px solid var(--line); }
+.sheetmenu .opt.resend small { font-weight: 400; color: var(--muted); }
 </style>
 <main>
   <section class="stack">
@@ -5217,16 +5221,21 @@ function MAIN() {
       if (open && open.dataset.kind === kind) return;
       var d = destOf(kind), drive = onDrive(kind), app = d.to === 'app', known = d.folder || lastFolder();
       var m = document.createElement('div'); m.className = 'sheetmenu'; m.dataset.kind = kind; m.setAttribute('role', 'menu');
+      // Resend (the user 29 Nov 2026): the first option sends again to the place chosen last; it replaces the Resend button
+      var lastTo = app ? 'WhatsApp, Mail & other apps' : drive ? 'Google Drive' + (d.folder ? ' · ' + d.folder.name : '') : 'This computer';
       m.innerHTML = '<div class="sm-name">Share the ' + (kind === 'program' ? 'layout and the program' : kind) + ' to</div>'
+        + '<button type="button" class="opt resend" data-a="resend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>Resend <small></small></span></button>'
         + '<button type="button" role="menuitemradio" class="opt" data-a="pc" aria-checked="' + (!drive && !app) + '">' + ICON_PC + '<span>This computer</span></button>'
         + '<button type="button" role="menuitemradio" class="opt" data-a="drive" aria-checked="' + !!drive + '">' + ICON_DRIVE + '<span class="dn"></span></button>'
         + '<button type="button" role="menuitemradio" class="opt" data-a="app" aria-checked="' + app + '">' + ICON_APP + '<span>WhatsApp, Mail &amp; other apps</span></button>'
         + (known ? '<button type="button" data-a="other">Choose another folder…</button>' : '')
         + (drive ? '<button type="button" data-a="open">Open the folder</button>' : '');
+      m.querySelector('.resend small').textContent = '· ' + lastTo;
       m.querySelector('.dn').textContent = known ? 'Google Drive · ' + known.name : 'Google Drive…';
       m.addEventListener('click', function (ev) {
         var t = ev.target.closest('button'); var a = t && t.dataset.a; if (!a) return;
         closeSheetMenu();
+        if (a === 'resend') { sendNow(kind); return; }
         if (a === 'pc') { saveDest(kind, { to: 'pc', folder: d.folder || null }); sendNow(kind); }
         else if (a === 'app') { if (!onSite()) { layNote('Sharing to WhatsApp, Mail and other apps works on edenstardust.com.'); return; } saveDest(kind, { to: 'app', folder: d.folder || null }); sendNow(kind); }
         else if (a === 'drive') { if (known) { saveDest(kind, { to: 'drive', folder: known }); sendNow(kind); } else pickFolder(kind, true); }

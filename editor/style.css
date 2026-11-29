@@ -506,3 +506,7 @@ main > section.stack:last-child .ctrls { margin-top: 0; }
    top bar (Send to…, tips) are not hidden under it (the user 29 Nov 2026) */
 main > section.stack:first-child { position: relative; z-index: 5; }
 @media (min-width: 1200px) { main > section.stack:first-child { position: sticky; } }
+/* Resend is the first option of the send menu; the Resend button is gone (the user 29 Nov 2026) */
+.topbar #exp-xlsx { display: none !important; }
+.sheetmenu .opt.resend { font-weight: 600; border-bottom: 1px solid var(--line); }
+.sheetmenu .opt.resend small { font-weight: 400; color: var(--muted); }
