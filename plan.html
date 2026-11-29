@@ -3254,7 +3254,7 @@ function MAIN() {
   }
   var PLACED = [];
   // the drawing area grows to show every marker and team name in full (not while a marker is being dragged)
-  var VB0 = plan.getAttribute('viewBox').split(' ').map(Number);
+  var VB0 = plan.getAttribute('viewBox').split(' ').map(Number), FIX = null;
   function fitView() {
     if (dragT) return;
     var b = null;
@@ -3264,9 +3264,22 @@ function MAIN() {
     try { b = document.getElementById('teams').getBBox(); } catch (e) {}
     pk.forEach(function (el) { el.style.display = ''; });
     // red flags never change the view: they are placed inside it (set by the user 24 Nov 2026)
-    var v = VB0.slice();
+    // the canvas is fixed (the user 29 Nov 2026): the plan's area plus a ring wide enough for a marker on every side,
+    // so moving or re-placing markers never resizes the plan; it only grows for a longer team name or a marker beyond the ring
+    var hw = 0, hv = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('#teams .team'), function (g) {
+      var bb; try { bb = g.getBBox(); } catch (e) { return; } if (!bb || !bb.width) return;
+      var o = markerBase(g);
+      hw = Math.max(hw, o.x - bb.x, bb.x + bb.width - o.x); hv = Math.max(hv, o.y - bb.y, bb.y + bb.height - o.y);
+    });
+    if (hw && typeof EXT !== 'undefined' && EXT) {
+      var f = [Math.min(VB0[0], EXT[0] - 310 - hw), Math.min(VB0[1], EXT[1] - 230 - hv), Math.max(VB0[0] + VB0[2], EXT[2] + 310 + hw), Math.max(VB0[1] + VB0[3], EXT[3] + 250 + hv)];
+      FIX = FIX ? [Math.min(FIX[0], f[0]), Math.min(FIX[1], f[1]), Math.max(FIX[2], f[2]), Math.max(FIX[3], f[3])] : f;
+    }
+    var v = FIX ? [FIX[0], FIX[1], FIX[2] - FIX[0], FIX[3] - FIX[1]] : VB0.slice();
     if (b && b.width) {
       var x0 = Math.min(v[0], b.x - 30), y0 = Math.min(v[1], b.y - 30), x1 = Math.max(v[0] + v[2], b.x + b.width + 30), y1 = Math.max(v[1] + v[3], b.y + b.height + 30);
+      if (FIX && (x0 < FIX[0] || y0 < FIX[1] || x1 > FIX[2] || y1 > FIX[3])) FIX = [x0, y0, x1, y1];   // a marker beyond the ring: the canvas grows once and stays
       v = [x0, y0, x1 - x0, y1 - y0];
     }
     var s = v.map(function (n) { return Math.round(n); }).join(' ');
