@@ -175,9 +175,9 @@
     var has = !!document.querySelector('#flags .flag');
     flagTog.hidden = false; flagTog.disabled = !has;   // always shown (the user 29 Nov 2026); greyed out when the plan has no flags
     // under the View buttons in the plan's top-right corner (the share icon moved to the right panel, 29 Nov 2026)
-    var zv = document.getElementById('zoomv'), below = zv && zv.parentNode === sec ? zv.offsetTop + zv.offsetHeight + 8 : w.offsetTop + 12;
+    var zv = document.getElementById('zoomv'), below = zv && zv.parentNode === sec ? zv.offsetTop + zv.offsetHeight + 16 : w.offsetTop + 12;
     flagTog.style.top = below + 'px';
-    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.parentNode === sec ? sh.offsetWidth + 8 : 0)) + 'px';
+    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12) + 'px';   // lined up with View, 16 px below it
     flagTog.setAttribute('aria-pressed', flagsShown() ? 'true' : 'false');
   }
   flagTog.addEventListener('click', function () {

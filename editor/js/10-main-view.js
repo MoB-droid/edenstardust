@@ -28,6 +28,25 @@ function MAIN() {
     zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
     if (window.__placeFlagTog) window.__placeFlagTog();   // the flag button sits under View
   }
+  // the top bar: on wide screens in the band above the right panel, level with the layout title, right edges lined up
+  // with the panel; on narrow screens at the top of the right panel, in the flow
+  var tb = document.getElementById('topbar');
+  function placeTop() {
+    if (!tb) return;
+    // kept inside the left section (main's own children must stay the two sections: many rules use :first-child / :last-child)
+    var rs = document.querySelector('main > section.stack:last-child'), br = document.querySelector('.bar.brand'), ls = br && br.parentNode;
+    if (window.innerWidth >= 1200 && rs && br && ls) {
+      if (tb.parentNode !== ls) ls.appendChild(tb);
+      tb.classList.add('ontop');
+      var op = tb.offsetParent || ls, mr = op.getBoundingClientRect(), r = rs.getBoundingClientRect(), b = br.getBoundingClientRect();
+      tb.style.right = (mr.right - r.right) + 'px';
+      tb.style.top = (b.top - mr.top + (b.height - tb.offsetHeight) / 2) + 'px';
+    } else if (rs) {
+      tb.classList.remove('ontop'); tb.style.top = tb.style.right = '';
+      var tr = rs.querySelector(':scope > .totrow'); if (tb.parentNode !== rs) rs.insertBefore(tb, tr ? tr.nextSibling : rs.firstChild);   // after the hidden totals row (it must stay first)
+    }
+  }
+  placeTop(); window.addEventListener('resize', placeTop); setTimeout(placeTop, 300); setTimeout(placeTop, 2000);
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
   window.__applyZoom = applyZoom;

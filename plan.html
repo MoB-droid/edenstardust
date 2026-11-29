@@ -498,6 +498,23 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .laygrp { display: grid; gap: 10px; }
 .laytitle { margin: 0; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: uppercase; }   /* LAY OUT, like PROGRAM */
 .flagtog:disabled { opacity: .4; cursor: default; }
+/* Top bar (the user 29 Nov 2026): Upload layout · Upload program · Link sheet · Update sheet, then Resend · send · share,
+   in the empty band above the right panel, beside the layout title; compact 44 px buttons, one line */
+.topbar { display: flex; gap: 8px; align-items: stretch; justify-content: flex-end; flex-wrap: nowrap; margin-bottom: 12px; }
+.topbar.ontop { position: absolute; z-index: 7; margin: 0; }
+.topbar .ctrl-right { display: block; margin: 0; }
+.topbar .cgroup { padding: 5px; display: flex; gap: 5px; align-items: center; }
+.topbar .rgrp .undo, .topbar .rgrp #sheet { height: 44px; min-width: 0; padding: 0 9px; font-size: 12px !important; line-height: 1.15; border-radius: 7px; white-space: nowrap; }
+.topbar .rgrp .undo, .topbar .rgrp .sheetwrap { flex: 0 0 auto; width: auto !important; }
+.topbar .sendgrp #exp-xlsx { height: 44px; margin: 0; display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 13px; font-weight: 600; border-radius: 7px; }
+.topbar .sendgrp #exp-xlsx .dest { width: auto; height: auto; border: 0; background: none; }
+.topbar .sendgrp #exp-xlsx .dest svg { width: 18px; height: 18px; }
+.topbar .sendgrp #exp-xlsx .dest .pc { fill: currentColor; }
+.topbar .sendgrp #exp-xlsx .dest svg[fill="none"] { stroke: currentColor; }
+.topbar .sendgrp .sheetwrap, .topbar .sendgrp .sharehere { display: block; }
+.topbar .sendgrp .sharehere:empty { display: none; }
+.topbar #chg-program, .topbar .eden-share.inrow { width: 44px !important; height: 44px !important; min-width: 0; padding: 0; display: grid; place-items: center; border-radius: 7px; }
+.topbar #chg-program svg, .topbar .eden-share.inrow svg { width: 20px !important; height: 20px !important; }
 </style>
 <main>
   <section class="stack">
@@ -527,6 +544,21 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
     <div class="totrow">
   <h2 class="tot"><span class="ti">Total seats: <span id="tottot">0</span><span class="sep">·</span></span><span class="ti">Used: <span id="totused">0</span><span class="sep">·</span></span><span class="ti">Available: <span id="totfree">0</span></span></h2>
     </div>
+    <div class="topbar" id="topbar">
+      <div class="ctrl-right">
+        <div class="cgroup rgrp">
+        <div class="btnrow"><button type="button" id="uplayout" class="undo tip span3" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout">Upload<br>layout</button></div>
+        <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
+        <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
+        <div class="btnrow trio"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program">Upload<br>program</button><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="take the program from a Google Sheet (it stays linked)" aria-label="Link a Google Sheet">Link<br>sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
+        <input type="file" id="upfile" accept=".csv,.xlsx,.xls,.txt" hidden>
+        </div>
+</div>
+        <div class="cgroup actgrp sendgrp">
+          <button type="button" id="exp-xlsx" class="undo rsh2 tip" data-tip="send the layout picture and the program again to the same place" aria-label="Resend the layout and the program">Resend<span class="dest" id="dest-program" role="img"></span></button>
+          <span class="sharehere" id="sharehere"></span><span class="sheetwrap"><button type="button" id="chg-program" class="undo chg2 tip" data-tip="choose where to send the layout picture and the program, then send them" aria-label="Choose where to send the layout and the program"><svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span>
+        </div>
+    </div>
     <div class="cgroup msgrp" id="tlinebox" hidden>
       <span class="cglabel" id="tllbl">Scenarios</span>
       <div class="tline" id="tline" hidden aria-labelledby="tllbl"></div>
@@ -537,21 +569,8 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
           <button type="button" id="suggest" class="undo big" aria-label="Generate a seating">Generate</button>
           <button type="button" id="undo" class="undo big tip" data-tip="undo last change" disabled aria-label="Undo last change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
           </div>
-        <div class="cgroup actgrp sendgrp">
-          <button type="button" id="exp-xlsx" class="undo rsh2 tip" data-tip="send the layout picture and the program again to the same place" aria-label="Resend the layout and the program">Resend<span class="dest" id="dest-program" role="img"></span></button>
-          <span class="sharehere" id="sharehere"></span><span class="sheetwrap"><button type="button" id="chg-program" class="undo chg2 tip" data-tip="choose where to send the layout picture and the program, then send them" aria-label="Choose where to send the layout and the program"><svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span>
-        </div>
       </div>
       <div class="summ" id="summ"></div>
-      <div class="ctrl-right">
-        <div class="cgroup rgrp">
-        <div class="btnrow"><button type="button" id="uplayout" class="undo tip span3" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout">Upload<br>layout</button></div>
-        <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
-        <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
-        <div class="btnrow trio"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program">Upload<br>program</button><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="take the program from a Google Sheet (it stays linked)" aria-label="Link a Google Sheet">Link<br>sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
-        <input type="file" id="upfile" accept=".csv,.xlsx,.xls,.txt" hidden>
-        </div>
-</div>
       </div>
     </div>
     <div class="msgbar" role="status" aria-live="polite">
@@ -2651,6 +2670,25 @@ function MAIN() {
     zv.style.right = (sec.clientWidth - (wrap.offsetLeft + wrap.offsetWidth) + 12) + 'px';
     if (window.__placeFlagTog) window.__placeFlagTog();   // the flag button sits under View
   }
+  // the top bar: on wide screens in the band above the right panel, level with the layout title, right edges lined up
+  // with the panel; on narrow screens at the top of the right panel, in the flow
+  var tb = document.getElementById('topbar');
+  function placeTop() {
+    if (!tb) return;
+    // kept inside the left section (main's own children must stay the two sections: many rules use :first-child / :last-child)
+    var rs = document.querySelector('main > section.stack:last-child'), br = document.querySelector('.bar.brand'), ls = br && br.parentNode;
+    if (window.innerWidth >= 1200 && rs && br && ls) {
+      if (tb.parentNode !== ls) ls.appendChild(tb);
+      tb.classList.add('ontop');
+      var op = tb.offsetParent || ls, mr = op.getBoundingClientRect(), r = rs.getBoundingClientRect(), b = br.getBoundingClientRect();
+      tb.style.right = (mr.right - r.right) + 'px';
+      tb.style.top = (b.top - mr.top + (b.height - tb.offsetHeight) / 2) + 'px';
+    } else if (rs) {
+      tb.classList.remove('ontop'); tb.style.top = tb.style.right = '';
+      var tr = rs.querySelector(':scope > .totrow'); if (tb.parentNode !== rs) rs.insertBefore(tb, tr ? tr.nextSibling : rs.firstChild);   // after the hidden totals row (it must stay first)
+    }
+  }
+  placeTop(); window.addEventListener('resize', placeTop); setTimeout(placeTop, 300); setTimeout(placeTop, 2000);
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
   window.__applyZoom = applyZoom;
@@ -3207,9 +3245,9 @@ function MAIN() {
     var has = !!document.querySelector('#flags .flag');
     flagTog.hidden = false; flagTog.disabled = !has;   // always shown (the user 29 Nov 2026); greyed out when the plan has no flags
     // under the View buttons in the plan's top-right corner (the share icon moved to the right panel, 29 Nov 2026)
-    var zv = document.getElementById('zoomv'), below = zv && zv.parentNode === sec ? zv.offsetTop + zv.offsetHeight + 8 : w.offsetTop + 12;
+    var zv = document.getElementById('zoomv'), below = zv && zv.parentNode === sec ? zv.offsetTop + zv.offsetHeight + 16 : w.offsetTop + 12;
     flagTog.style.top = below + 'px';
-    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12 + (sh && sh.parentNode === sec ? sh.offsetWidth + 8 : 0)) + 'px';
+    flagTog.style.right = (sec.clientWidth - (w.offsetLeft + w.offsetWidth) + 12) + 'px';   // lined up with View, 16 px below it
     flagTog.setAttribute('aria-pressed', flagsShown() ? 'true' : 'false');
   }
   flagTog.addEventListener('click', function () {
