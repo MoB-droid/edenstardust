@@ -341,6 +341,10 @@
     var free = Math.max(0, total - used), pct = total ? Math.round(used * 100 / total) : 0, over = used > total;
     var people = teams.reduce(function (a, x) { return a + (x.n || 0); }, 0);
     function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    // Scenarios sits right under the Sitting arrangement title (the user 29 Nov 2026): take it out before the box is
+    // redrawn, put it back after (or in its own place above the controls when there are no teams)
+    var tlb = document.getElementById('tlinebox'), tlHome = document.querySelector('.ctrls');
+    if (tlb && el.contains(tlb)) tlb.parentNode.removeChild(tlb);
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2><div class="sum-stats">'
@@ -365,4 +369,9 @@
           var col = teamColor(x.no);
           return '<li class="tb"><button type="button" class="tbtn" data-t="' + esc(x.t) + '" aria-pressed="' + (SHADED[x.t] ? 'true' : 'false') + '" style="--tc:' + col.c + ';--tci:' + col.ink + '"><span class="tnm">' + esc(x.name || 'Group ' + x.no) + '</span><span class="tct">' + x.n + '</span></button></li>';
         }).join('') + '</ul></div>' : '');   // the Sitting arrangement box: the teams in a thin frame with its title (the user 29 Nov 2026)
+    if (tlb) {
+      var sg = el.querySelector('.sitgrp .laytitle');
+      if (sg) sg.parentNode.insertBefore(tlb, sg.nextSibling);
+      else if (tlHome && tlb.parentNode !== tlHome.parentNode) tlHome.parentNode.insertBefore(tlb, tlHome);
+    }
   }

@@ -499,3 +499,6 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .topbar .sendgrp .sharehere:empty { display: none; }
 .topbar #chg-program, .topbar .eden-share.inrow { width: 44px !important; height: 44px !important; min-width: 0; padding: 0; display: grid; place-items: center; border-radius: 7px; }
 .topbar #chg-program svg, .topbar .eden-share.inrow svg { width: 20px !important; height: 20px !important; }
+.sitgrp .msgrp { margin: 0; }
+/* Scenarios moved into Sitting arrangement: no empty band above Generate */
+main > section.stack:last-child .ctrls { margin-top: 0; }
