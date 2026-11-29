@@ -24,7 +24,7 @@
   function addedIds() { return Object.keys(store.added).sort(function (a, b) { return store.added[a].order - store.added[b].order; }); }
   function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function personRow(pid, i) {
-    return '<tr data-s="' + esc(pid) + '" class="m" hidden><td class="num">' + i + '</td><td class="nm ed" data-k="names" data-id="' + esc(pid) + '" title="Double-click to edit"></td><td class="num">–</td><td class="num ty" title="Click to choose the type: OS, OSH, S, M, C or R2–R10"></td><td class="del"><button type="button" class="delbtn" data-s="' + esc(pid) + '" aria-label="Delete this person">Delete</button></td></tr>';
+    return '<tr data-s="' + esc(pid) + '" class="m" hidden><td class="num">' + i + '</td><td class="nm ed" data-k="names" data-id="' + esc(pid) + '" title="Double-click to edit"></td><td class="num">–</td><td class="num ty" title="Click to choose the type: OS, OSH, S, M, C or R2–R10"></td><td class="del"><button type="button" class="delbtn tip" data-tip="delete person" data-s="' + esc(pid) + '" aria-label="Delete this person"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></td></tr>';
   }
   function syncAdded() {
     var ids = addedIds(), tbl = document.getElementById('srows'), tg = document.getElementById('teams');
@@ -35,7 +35,7 @@
       if (!grp) {
         grp = document.createElement('tbody');
         grp.className = 'grp'; grp.dataset.t = t; grp.dataset.added = '1';
-        grp.innerHTML = '<tr class="gh"><td><button type="button" class="fold" aria-expanded="false"><span class="car" aria-hidden="true"></span>T</button></td><td class="tn ed" data-k="teams" data-id="' + esc(t) + '" title="Double-click to edit"></td><td class="num cnt ed" data-k="need" data-id="' + esc(t) + '" data-def="" title="Double-click to edit"></td><td></td><td class="del"><span class="acts"><button type="button" class="addbtn tip" data-tip="add team member" data-t="' + esc(t) + '" aria-label="Add a person to this team">+</button><button type="button" class="delbtn" data-t="' + esc(t) + '" aria-label="Delete this team">Delete</button></span></td></tr>';
+        grp.innerHTML = '<tr class="gh"><td><button type="button" class="fold" aria-expanded="false"><span class="car" aria-hidden="true"></span>T</button></td><td class="tn ed" data-k="teams" data-id="' + esc(t) + '" title="Double-click to edit"></td><td class="num cnt ed" data-k="need" data-id="' + esc(t) + '" data-def="" title="Double-click to edit"></td><td></td><td class="del"><span class="acts"><button type="button" class="addbtn tip" data-tip="add team member" data-t="' + esc(t) + '" aria-label="Add a person to this team">+</button><button type="button" class="delbtn tip" data-tip="delete team" data-t="' + esc(t) + '" aria-label="Delete this team"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></td></tr>';
         tbl.appendChild(grp);
       } else tbl.appendChild(grp);
       // people rows: one per seat needed
