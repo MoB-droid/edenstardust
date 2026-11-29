@@ -2820,10 +2820,10 @@ function MAIN() {
   anBox.addEventListener('click', function (e) { anPick(e.target.closest('tr.el')); });
   anBox.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest('tr.el'); if (tr) { e.preventDefault(); anPick(tr); } } });
   window.__elReady = function () { anRender(); alignProgram(); };
-  // ANALYSIS is shown to the master account only (set by the user 29 Nov 2026); the check runs in Supabase (rpc is_master).
+  // ANALYSIS is shown only to the master and the rayon account (set by the user 29 Nov 2026); checked in Supabase (rpc sees_analysis).
   // The preview artifact has no Supabase: it shows the table.
-  var AN_OK = !window.__edenMaster;
-  if (window.__edenMaster) window.__edenMaster.then(function (m) { AN_OK = m === true; anRender(); alignProgram(); });
+  var AN_OK = !window.__edenAnalysis;
+  if (window.__edenAnalysis) window.__edenAnalysis.then(function (m) { AN_OK = m === true; anRender(); alignProgram(); });
   anRender();
   window.__relayout = relayout;
   // tapping a team in the team list shades that team on the layout (tap again to clear)

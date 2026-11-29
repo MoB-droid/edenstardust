@@ -10,10 +10,10 @@
   var planId = new URLSearchParams(location.search).get('id') || '';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.__edenSb = sb;
-  // true only for the master account (checked in Supabase; the email is never in the page)
-  window.__edenMaster = sb.auth.getSession().then(function (r) {
+  // true only for accounts allowed to see ANALYSIS: the master + rayon (rpc sees_analysis; emails never in the page)
+  window.__edenAnalysis = sb.auth.getSession().then(function (r) {
     if (!(r && r.data && r.data.session)) return false;
-    return sb.rpc('is_master').then(function (m) { return !m.error && m.data === true; });
+    return sb.rpc('sees_analysis').then(function (m) { return !m.error && m.data === true; });
   }).catch(function () { return false; });
   window.__edenPlanId = planId;
   window.__edenLS = 'edits:' + planId;
