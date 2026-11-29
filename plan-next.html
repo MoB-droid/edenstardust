@@ -2793,7 +2793,7 @@ function MAIN() {
   }
   function anRender() {
     var rows = anRows();
-    anWrap.hidden = !rows.length; if (!rows.length) { anBox.innerHTML = ''; anDraw(); return; }
+    anWrap.hidden = !rows.length || !AN_OK; if (!rows.length || !AN_OK) { anBox.innerHTML = ''; anDraw(); return; }
     var h = '<table class="antab"><thead><tr><th class="num">#</th><th>Element</th><th>On layout</th><th>Location</th><th class="num">Count</th></tr></thead>', sec = 0;
     rows.forEach(function (r) {
       if (r.sec !== sec) { if (sec) h += '</tbody>'; sec = r.sec; h += '<tbody><tr class="sec"><td colspan="5">' + sec + ' · ' + esc(EL_SECTIONS[sec] || '') + '</td></tr>'; }
@@ -2820,6 +2820,10 @@ function MAIN() {
   anBox.addEventListener('click', function (e) { anPick(e.target.closest('tr.el')); });
   anBox.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest('tr.el'); if (tr) { e.preventDefault(); anPick(tr); } } });
   window.__elReady = function () { anRender(); alignProgram(); };
+  // ANALYSIS is shown to the master account only (set by the user 29 Nov 2026); the check runs in Supabase (rpc is_master).
+  // The preview artifact has no Supabase: it shows the table.
+  var AN_OK = !window.__edenMaster;
+  if (window.__edenMaster) window.__edenMaster.then(function (m) { AN_OK = m === true; anRender(); alignProgram(); });
   anRender();
   window.__relayout = relayout;
   // tapping a team in the team list shades that team on the layout (tap again to clear)
