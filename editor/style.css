@@ -477,3 +477,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .ctrl-left .actgrp.sendgrp { grid-template-columns: minmax(0, 1fr) 54px 54px; }
 .ctrl-left .actgrp .sharehere { display: block; }
 .ctrl-left .actgrp .sharehere:empty { visibility: hidden; }
+
+/* Layout box (seat totals + seats by type) */
+.laygrp { display: grid; gap: 10px; }
+.laytitle { margin: 0; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: uppercase; }   /* LAY OUT, like PROGRAM */

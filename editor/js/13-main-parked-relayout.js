@@ -342,7 +342,8 @@
     var people = teams.reduce(function (a, x) { return a + (x.n || 0); }, 0);
     function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     el.innerHTML =
-      '<div class="sum-stats">'
+      // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
+      '<div class="cgroup laygrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
       + '<button type="button" class="st free" data-ty="all" data-k="free" aria-pressed="false" title="Show the available seats on the plan"><b>' + free + '</b><span>Available</span></button>'
@@ -359,6 +360,7 @@
                 }).join('');
             }).join('') + '</div>';
         })()
+      + '</div>'
       + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {
           var col = teamColor(x.no);
           return '<li class="tb"><button type="button" class="tbtn" data-t="' + esc(x.t) + '" aria-pressed="' + (SHADED[x.t] ? 'true' : 'false') + '" style="--tc:' + col.c + ';--tci:' + col.ink + '"><span class="tnm">' + esc(x.name || 'Group ' + x.no) + '</span><span class="tct">' + x.n + '</span></button></li>';

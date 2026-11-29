@@ -493,6 +493,10 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .ctrl-left .actgrp.sendgrp { grid-template-columns: minmax(0, 1fr) 54px 54px; }
 .ctrl-left .actgrp .sharehere { display: block; }
 .ctrl-left .actgrp .sharehere:empty { visibility: hidden; }
+
+/* Layout box (seat totals + seats by type) */
+.laygrp { display: grid; gap: 10px; }
+.laytitle { margin: 0; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: uppercase; }   /* LAY OUT, like PROGRAM */
 </style>
 <main>
   <section class="stack">
@@ -2659,7 +2663,8 @@ function MAIN() {
     t.style.fontSize = Math.max(14, Math.min(80, 100 * avail / w * 0.999)).toFixed(2) + 'px';
     var pt = document.querySelector('.tabletitle h2'); if (pt) pt.style.fontSize = t.style.fontSize;   // PROGRAM title = same text as the totals
     var lt = document.getElementById('ltitle'); if (lt) lt.style.fontSize = t.style.fontSize;          // layout title = same size too
-    var at = document.getElementById('antitle'); if (at) at.style.fontSize = t.style.fontSize;         // ANALYSIS title = PROGRAM title
+    var at = document.getElementById('antitle'); if (at) at.style.fontSize = t.style.fontSize;
+    var lo = document.querySelector('.laytitle'); if (lo) lo.style.fontSize = t.style.fontSize;          // Lay Out title = PROGRAM title         // ANALYSIS title = PROGRAM title
   }
   // wide screens: the right frame has the same top and height as the plan frame
   function alignTotalsTop() {
@@ -3929,7 +3934,8 @@ function MAIN() {
     var people = teams.reduce(function (a, x) { return a + (x.n || 0); }, 0);
     function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     el.innerHTML =
-      '<div class="sum-stats">'
+      // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
+      '<div class="cgroup laygrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
       + '<button type="button" class="st free" data-ty="all" data-k="free" aria-pressed="false" title="Show the available seats on the plan"><b>' + free + '</b><span>Available</span></button>'
@@ -3946,6 +3952,7 @@ function MAIN() {
                 }).join('');
             }).join('') + '</div>';
         })()
+      + '</div>'
       + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {
           var col = teamColor(x.no);
           return '<li class="tb"><button type="button" class="tbtn" data-t="' + esc(x.t) + '" aria-pressed="' + (SHADED[x.t] ? 'true' : 'false') + '" style="--tc:' + col.c + ';--tci:' + col.ink + '"><span class="tnm">' + esc(x.name || 'Group ' + x.no) + '</span><span class="tct">' + x.n + '</span></button></li>';

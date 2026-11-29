@@ -9,7 +9,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 3 | page title, fonts |  |
-| 2 | `style.css` | 479 | all the editor styling |  |
+| 2 | `style.css` | 483 | all the editor styling |  |
 | 3 | `body.html` | 72 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 159 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
@@ -20,10 +20,10 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 10 | `js/07-osh.js` | 353 | OSH = open space hidden (rules C2 23-25, set by the user 24 Nov 2026) | pdfInk, oshGrid, draw, touches, near, onLine, seed, deskFrame, oshFeatures, root, cell, cast, oshDecide, root, hit, oshFromPage, oshFlags, seatRange, backfillOsh |
 | 11 | `js/08-elements.js` | 658 | C3 element inventory (set by the user 25 Nov 2026, version 1) | elRead, elArc, elSpaces, plain, aroundText, dimLine, elLabels, elTags, elKind, elInventory, inB, zone, ctr, ub, grow, out, zones, put, nd, ok, at, closed, lab, tagsOf, tb, room, room2, rk, rname, rloc, tagRow, rt0, elSwings, fit, key, elBoxed, elOfPage, backfillElements, buildLayout, f, planPicture |
 | 12 | `js/09-shell.js` | 178 | The building's shell and core, read from the plan picture, for placing team markers | buildingShell, backfillShell, clearOldSeating |
-| 13 | `js/10-main-view.js` | 121 | MAIN starts here: zoom, fit, pan, row and desk highlight | MAIN, fitWidth, applyZoom, placeZoom, fitTotals, alignTotalsTop, alignProgram, deskOfRow, rowOfDesk, hi, endPan |
+| 13 | `js/10-main-view.js` | 122 | MAIN starts here: zoom, fit, pan, row and desk highlight | MAIN, fitWidth, applyZoom, placeZoom, fitTotals, alignTotalsTop, alignProgram, deskOfRow, rowOfDesk, hi, endPan |
 | 14 | `js/11-main-edit-save.js` | 286 | drag a person, desk click, undo history, painting names and totals, save to the database, shading | dropDeskAt, deskClick, setOpen, keepHist, batch, pushStep, clone, cap, paint, paintEds, paintDeskNames, paintTeamNames, paintFlags, paintTotal, showErr, save, paintShade, shade, shadeTeam |
 | 15 | `js/12-main-teams-markers.js` | 562 | teams: moving, added teams, seat types (single, OSH), flag answers, team markers and where they may stand | moveOf, ctr, needOf, addedIds, esc, personRow, syncAdded, pruneBenches, benchFill, isSingleDesk, rowSingle, isOshDesk, rowHidden, autoType, answerFlag, placeFlagTog, captureKinds, markerBase, leadBase, setLabels, resetMarker, placeOutside, fitView, readShell, paintFloor, paintOutlines, outerBox, cellAt, nearDesk, inCore, spacesOf, walkOut, shellSpot, spreadMarkers, svgBox, hitsBuilding, hitsBox, clearMarkers |
-| 16 | `js/13-main-parked-relayout.js` | 366 | parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type | loadInk, parkMarkers, relayout, paintTyHi, renderSummary |
+| 16 | `js/13-main-parked-relayout.js` | 368 | parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type | loadInk, parkMarkers, relayout, paintTyHi, renderSummary |
 | 17 | `js/14-main-analysis.js` | 184 | ANALYSIS table (C3 element inventory), marker dragging, writing seats, moves and types to the database | anRows, anDraw, anRender, anPick, svgPt, saveMove, endDrag, saveGone, saveDeleted, placeConfirm, closeConfirm, writePseat, writePkind, writePtype, writeAssign, writeMove |
 | 18 | `js/15-main-suggest.js` | 86 | Suggest: seats every team following the rules | brain, linkOf, suggest |
 | 19 | `js/16-main-export.js` | 181 | Download layout (PNG picture with header) and Download program (Excel / CSV) | closeExp, fileBase, offerFile, downloadFile, nextOption, logoData, planImage, rrect, makeLayoutPicture, programRows, makeProgramCsv, makeProgramXlsx, deliverMany |
