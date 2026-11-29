@@ -314,6 +314,20 @@
       downloadFile('EdenStardust program format.xlsx', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     }, function () { layNote('Could not make the format file.'); });
   });
+  // On edenstardust.com a program file is read by the server (the brain, js/eden-shim.js): it answers with one program,
+  // tabs (each its own milestone), or why not (empty, messy, which level). The preview has no server: it reads here.
+  function brainProgram(fname, sheets) {
+    if (!window.__edenBrain) return null;
+    progNote('Reading ' + fname + '…');
+    var body = '{"raw":{},"more":' + JSON.stringify({ sheets: sheets, title: fileBase(), tabs: !!(MS.db && MS.wrapped) }) + '}';
+    return window.__edenBrain('program', body).then(function (a) {
+      if (!a || a.kind === 'empty') { progNote(''); showErr(fname + ' is empty.'); return null; }
+      if (a.kind === 'messy') { progNote(''); showErr(''); showMessy(true); return null; }
+      if (a.kind === 'level') { progNote(''); showErr('Which level is this plan? Write its level (' + (a.levels || []).join(' or ') + ') in the layout title, then read the program again.'); return null; }
+      showErr(''); showMessy(false);
+      return a.kind === 'tabs' ? { tabs: a.tabs } : { res: a.res };
+    }, function () { progNote(''); showErr('The file could not be read: no answer from the server. Check the connection and try again.'); return null; });
+  }
   function readProgram(fname, sheets) {
     if (!sheets.some(function (s) { return filled(s.rows).length; })) { showErr(fname + ' is empty.'); return Promise.resolve(null); }
     // an HR seating file is read by its own rules (hrRead), never by Claude or the column reader
@@ -334,6 +348,8 @@
   upfile.addEventListener('change', function () {
     var file = upfile.files && upfile.files[0]; if (!file) return;
     readSheets(file).then(function (sheets) {
+      var ask = brainProgram(file.name, sheets);
+      if (ask) return ask.then(function (a) { if (!a) return; if (a.tabs) return loadTabs(a.tabs, file.name, false); addProgram(a.res, file.name, a.res.how); });
       var tabs = programTabs(sheets);
       if (tabs) return loadTabs(tabs, file.name, false);
       return readProgram(file.name, sheets).then(function (res) { if (res) addProgram(res, file.name, res.how); });

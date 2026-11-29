@@ -145,6 +145,8 @@
     progNote('Reading ' + sheetMeta.name + ' from Google…');
     return googleReady().then(googleToken).then(function () { return sheetTables(sheetMeta.id); }).then(function (tb) {
       sheetMeta.name = tb.title;
+      var ask = brainProgram(tb.title, tb.sheets);
+      if (ask) return ask.then(function (a) { if (!a) return; if (a.tabs) return loadTabs(a.tabs, tb.title, true); syncProgram(a.res, tb.title, a.res.how); });
       var tabs = programTabs(tb.sheets);
       if (tabs) return loadTabs(tabs, tb.title, true);
       return readProgram(tb.title, tb.sheets).then(function (res) { if (res) syncProgram(res, tb.title, res.how); });
