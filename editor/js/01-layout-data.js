@@ -134,7 +134,7 @@ function renderLayout(L) {
     else if (side === 'E') lead = [cx - 60, y, b[2], cly];
     else lead = [cx + 47, y, b[0], cly];
     tm.push('<line class="lead" data-t="' + m.t + '" x1="' + f1(lead[0]) + '" y1="' + f1(lead[1]) + '" x2="' + f1(lead[2]) + '" y2="' + f1(lead[3]) + '"/>');
-    tm.push('<g class="team" data-t="' + m.t + '" role="button" tabindex="0" aria-pressed="false" aria-label="Shade team ' + lab + '"><rect x="' + f1(cx - tw / 2) + '" y="' + f1(y - 32) + '" width="' + f1(tw) + '" height="64" rx="32"/><text x="' + f1(cx) + '" y="' + f1(y) + '">' + lab + '</text><text class="tname" x="' + f1(cx) + '" y="' + f1(side === 'N' ? y - 100 : y + 100) + '"></text><text class="short" x="' + f1(cx) + '" y="' + f1(side === 'N' ? y - 154 : y + 154) + '"></text></g>');
+    tm.push('<g class="team" data-t="' + m.t + '" role="button" tabindex="0" aria-pressed="false" aria-label="Shade team ' + lab + '"><rect x="' + f1(cx - tw / 2) + '" y="' + f1(y - 32) + '" width="' + f1(tw) + '" height="64" rx="32"/><text x="' + f1(cx) + '" y="' + f1(y) + '">' + lab + '</text><text class="tname" x="' + f1(cx) + '" y="' + f1(side === 'N' ? y - 100 : y + 100) + '"></text><text class="short" x="' + f1(cx) + '" y="' + f1(y + 80) + '"></text></g>');
   });
   document.getElementById('teams').innerHTML = tm.join('');
   scaleMarkers();

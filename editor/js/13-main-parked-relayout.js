@@ -365,10 +365,10 @@
             }).join('') + '</div>';
         })()
       + '</div>'
-      + (teams.length ? '<div class="cgroup laygrp sitgrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Sitting arrangement</h2><ul class="sum-teams">' + teams.map(function (x) {
+      + '<div class="cgroup laygrp sitgrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Sitting arrangement</h2>' + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {
           var col = teamColor(x.no);
           return '<li class="tb"><button type="button" class="tbtn" data-t="' + esc(x.t) + '" aria-pressed="' + (SHADED[x.t] ? 'true' : 'false') + '" style="--tc:' + col.c + ';--tci:' + col.ink + '"><span class="tnm">' + esc(x.name || 'Group ' + x.no) + '</span><span class="tct">' + x.n + '</span></button></li>';
-        }).join('') + '</ul></div>' : '');   // the Sitting arrangement box: the teams in a thin frame with its title (the user 29 Nov 2026)
+        }).join('') + '</ul>' : '') + '</div>';   // the Sitting arrangement box: the teams in a thin frame with its title (the user 29 Nov 2026)
     if (tlb) {
       var sg = el.querySelector('.sitgrp .laytitle');
       if (sg) sg.parentNode.insertBefore(tlb, sg.nextSibling);

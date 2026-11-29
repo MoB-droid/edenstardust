@@ -65,7 +65,7 @@
         g = document.createElementNS(SVGNS, 'g');
         g.setAttribute('class', 'team'); g.setAttribute('data-t', t); g.setAttribute('data-added', '1');
         g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-pressed', 'false');
-        g.innerHTML = '<rect x="' + (cx - 60) + '" y="' + (cy - 32) + '" width="120" height="64" rx="32"></rect><text x="' + cx + '" y="' + cy + '">T</text><text class="tname" x="' + cx + '" y="' + (cy + 100) + '"></text><text class="short" x="' + cx + '" y="' + (cy + 154) + '"></text>';
+        g.innerHTML = '<rect x="' + (cx - 60) + '" y="' + (cy - 32) + '" width="120" height="64" rx="32"></rect><text x="' + cx + '" y="' + cy + '">T</text><text class="tname" x="' + cx + '" y="' + (cy + 100) + '"></text><text class="short" x="' + cx + '" y="' + (cy + 80) + '"></text>';
         var ln = document.createElementNS(SVGNS, 'line');
         ln.setAttribute('class', 'lead'); ln.setAttribute('data-t', t); ln.setAttribute('data-added', '1');
         ['x1', 'y1', 'x2', 'y2'].forEach(function (k) { ln.setAttribute(k, k[0] === 'x' ? cx : cy); });
@@ -221,7 +221,8 @@
     var rx = r ? +r.getAttribute('x') : b.x, rw = r ? +r.getAttribute('width') : 0, a = align || 'middle';
     var lx = a === 'start' ? rx + 4 : a === 'end' ? rx + rw - 4 : b.x;
     if (tn) { tn.setAttribute('y', (north ? b.y - 100 : b.y + 100).toFixed(1)); tn.setAttribute('x', lx.toFixed(1)); tn.style.textAnchor = a; }
-    if (sh) { sh.setAttribute('y', (north ? b.y - 154 : b.y + 154).toFixed(1)); sh.setAttribute('x', lx.toFixed(1)); sh.style.textAnchor = a; }
+    if (sh) { sh.setAttribute('y', (b.y + 80).toFixed(1));   // "seats short" always right under the pill (the user 29 Nov 2026)
+ sh.setAttribute('x', lx.toFixed(1)); sh.style.textAnchor = a; }
   }
   function resetMarker(g, lead) {
     g.removeAttribute('transform');
