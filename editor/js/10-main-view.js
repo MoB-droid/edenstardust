@@ -41,6 +41,9 @@ function MAIN() {
     // the plan box ends 24 px above the bottom of the window, so the page itself never scrolls
     var want = Math.max(320, Math.floor(window.innerHeight - (pw.getBoundingClientRect().top + window.scrollY) - 24));
     if (Math.abs((parseFloat(pw.style.height) || 0) - want) > 1) { pw.style.height = want + 'px'; if (window.__applyZoom) window.__applyZoom(); }
+    // the right frame gets the plan's height first: back from a narrow window it still has its full (long) height,
+    // which made the page look too tall and shrank the plan box for good
+    sec.style.height = want + 'px';
     var over = document.documentElement.scrollHeight - window.innerHeight;
     if (over > 0) { pw.style.height = Math.max(320, (parseFloat(pw.style.height) || want) - over) + 'px'; if (window.__applyZoom) window.__applyZoom(); }
     var cur = parseFloat(sec.style.marginTop) || 0;
