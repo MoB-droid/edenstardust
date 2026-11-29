@@ -117,7 +117,7 @@
   // per person; after Type, "Link to other" on each team's row. No Level column (the plan's level is in its title).
   function infoCols() {
     var cols = store.pcols || [], tbl = document.getElementById('srows'); if (!tbl) return;
-    var anyLink = teamIds.some(function (t) { return store.added[t] && store.added[t].link; });
+    var live = teamIds.filter(function (t) { return !store.deleted[t] && store.added[t]; }), anyLink = live.length > 0;   // always shown: a link can be set here
     tbl.querySelectorAll('.px, .lk').forEach(function (c) { c.remove(); });
     tbl.classList.toggle('wide', !!(cols.length || anyLink));
     function cell(tag, cls, txt) { var c = document.createElement(tag); c.className = cls; c.textContent = txt || ''; return c; }
@@ -129,7 +129,20 @@
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
         cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), ty); });
-        if (anyLink) r.insertBefore(cell('td', 'lk', r.classList.contains('gh') && store.added[t] ? store.added[t].link || '' : ''), ty.nextSibling);
+        if (!anyLink) return;
+        var lc = cell('td', 'lk', '');
+        if (r.classList.contains('gh') && store.added[t]) {
+          // Link to other can be changed here (the user 29 Nov 2026): a list of the other teams, or none
+          var sel = document.createElement('select'), cur = store.added[t].link || '';
+          sel.className = 'lksel'; sel.setAttribute('aria-label', 'Link to other team');
+          var opts = [['', '—']].concat(live.filter(function (x) { return x !== t; }).map(function (x) { var nm = cap(store.teams[x] || '').trim(); return [nm, nm]; }).filter(function (o) { return o[0]; }));
+          if (cur && !opts.some(function (o) { return o[0].toLowerCase() === cur.toLowerCase(); })) opts.push([cur, cur]);
+          opts.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (o[0].toLowerCase() === cur.toLowerCase()) op.selected = true; sel.appendChild(op); });
+          sel.addEventListener('click', function (e) { e.stopPropagation(); });
+          sel.addEventListener('change', function () { if (window.__setLink) window.__setLink(t, sel.value); });
+          lc.appendChild(sel);
+        }
+        r.insertBefore(lc, ty.nextSibling);
       });
     });
   }
