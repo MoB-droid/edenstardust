@@ -473,7 +473,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .ctrl-left .actgrp { grid-column: 1 / -1; }
 
 /* "Share a copy" sits in the Resend row (Resend · share · send), not on the plan (the user 29 Nov 2026) */
-.ctrl-left .actgrp { grid-template-columns: minmax(0, 1fr) 54px 54px; }
-.ctrl-left #suggest { grid-column: 1 / 3; }
+/* Generate + Undo in one box, Resend + share + send in their own box below (the user 29 Nov 2026) */
+.ctrl-left .actgrp.sendgrp { grid-template-columns: minmax(0, 1fr) 54px 54px; }
 .ctrl-left .actgrp .sharehere { display: block; }
 .ctrl-left .actgrp .sharehere:empty { visibility: hidden; }

@@ -10,7 +10,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 3 | page title, fonts |  |
 | 2 | `style.css` | 479 | all the editor styling |  |
-| 3 | `body.html` | 70 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
+| 3 | `body.html` | 72 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 158 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
 | 6 | `js/03-milestones.js` | 187 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
