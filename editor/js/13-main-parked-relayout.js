@@ -243,7 +243,7 @@
       mine = held;
       CUR[t] = mine.map(function (d) { return d.dataset.s; });
       if (short) short.textContent = need > mine.length ? (need - mine.length) + ' seats short' : '';
-      if (need > mine.length) shortList.push('T' + noOf[t] + ' (' + (need - mine.length) + ')');
+      if (need > mine.length) shortList.push((cap(store.teams[t] || '').trim() || 'T' + noOf[t]) + ' (' + (need - mine.length) + ')');   // team names, not T-numbers
       mine.forEach(function (d) { (claim[d.dataset.s] = claim[d.dataset.s] || []).push(t); });
       // table: show as many people rows as seats needed; the Seat column shows the desk each one now has
       rows.forEach(function (r, i) {
@@ -358,6 +358,8 @@
     // redrawn, put it back after (or in its own place above the controls when there are no teams)
     var tlb = document.getElementById('tlinebox'), tlHome = document.querySelector('.ctrls');
     if (tlb && el.contains(tlb)) tlb.parentNode.removeChild(tlb);
+    // "Seats short" sits right above the Sitting arrangement box (the user 29 Nov 2026)
+    var smg = document.getElementById('shortmsg'); if (smg && el.contains(smg)) smg.parentNode.removeChild(smg);
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2><div class="sum-stats">'
@@ -385,6 +387,7 @@
     if (tlb) {
       var sg = el.querySelector('.sitgrp .laytitle');
       if (sg) sg.parentNode.insertBefore(tlb, sg.nextSibling);
+      var sgb = el.querySelector('.sitgrp'); if (smg && sgb) el.insertBefore(smg, sgb);
       else if (tlHome && tlb.parentNode !== tlHome.parentNode) tlHome.parentNode.insertBefore(tlb, tlHome);
     }
   }

@@ -9,7 +9,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 3 | page title, fonts |  |
-| 2 | `style.css` | 517 | all the editor styling |  |
+| 2 | `style.css` | 519 | all the editor styling |  |
 | 3 | `body.html` | 74 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 159 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
@@ -23,7 +23,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 13 | `js/10-main-view.js` | 142 | MAIN starts here: zoom, fit, pan, row and desk highlight | MAIN, fitWidth, applyZoom, placeZoom, placeTop, fitTotals, alignTotalsTop, alignProgram, deskOfRow, rowOfDesk, hi, endPan |
 | 14 | `js/11-main-edit-save.js` | 286 | drag a person, desk click, undo history, painting names and totals, save to the database, shading | dropDeskAt, deskClick, setOpen, keepHist, batch, pushStep, clone, cap, paint, paintEds, paintDeskNames, paintTeamNames, paintFlags, paintTotal, showErr, save, paintShade, shade, shadeTeam |
 | 15 | `js/12-main-teams-markers.js` | 565 | teams: moving, added teams, seat types (single, OSH), flag answers, team markers and where they may stand | moveOf, ctr, needOf, addedIds, esc, personRow, syncAdded, pruneBenches, benchFill, isSingleDesk, rowSingle, isOshDesk, rowHidden, autoType, answerFlag, placeFlagTog, captureKinds, markerBase, leadBase, setLabels, resetMarker, placeOutside, fitView, readShell, paintFloor, paintOutlines, outerBox, cellAt, nearDesk, inCore, spacesOf, walkOut, shellSpot, spreadMarkers, svgBox, hitsBuilding, hitsBox, clearMarkers |
-| 16 | `js/13-main-parked-relayout.js` | 390 | parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type | loadInk, parkMarkers, relayout, paintTyHi, renderSummary |
+| 16 | `js/13-main-parked-relayout.js` | 393 | parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type | loadInk, parkMarkers, relayout, paintTyHi, renderSummary |
 | 17 | `js/14-main-analysis.js` | 184 | ANALYSIS table (C3 element inventory), marker dragging, writing seats, moves and types to the database | anRows, anDraw, anRender, anPick, svgPt, saveMove, endDrag, saveGone, saveDeleted, placeConfirm, closeConfirm, writePseat, writePkind, writePtype, writeAssign, writeMove |
 | 18 | `js/15-main-suggest.js` | 86 | Suggest: seats every team following the rules | brain, linkOf, suggest |
 | 19 | `js/16-main-export.js` | 181 | Download layout (PNG picture with header) and Download program (Excel / CSV) | closeExp, fileBase, offerFile, downloadFile, nextOption, logoData, planImage, rrect, makeLayoutPicture, programRows, makeProgramCsv, makeProgramXlsx, deliverMany |
