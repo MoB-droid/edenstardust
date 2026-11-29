@@ -482,6 +482,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi .elb { fill: none; stroke: #000000; stroke-width: 10; }
 #elhi .eli { fill: none; stroke: #BEAC6E; stroke-width: 6; }
 #elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
+#elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
 .zoom.zoomv { position: absolute; z-index: 8; display: flex; flex-direction: column; width: 44px; border: 1px solid #BEAC6E !important; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
@@ -1866,7 +1867,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026, version 1): on the first analysis of a layout, every C2 element
 // in C3 order: on the layout or not, where, how many. Read from the PDF: paths (lines, curves, fills) and text (labels,
 // furniture tags and their legend). Never a guess: what cannot be read reliably is "not detected yet" (nd), never "no".
-var EL_V = 4;
+var EL_V = 5;
 // one pass over the page: every path (polylines in page points, its fill / stroke colour, door-swing arcs) and every text item
 function elRead(lib, page) {
   var vp = page.getViewport({ scale: 1 });
@@ -4141,6 +4142,11 @@ function MAIN() {
         if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
         h.push('<rect class="elf" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
       });
+      // the core's contour (poly: x, y, x, y, … in plan units)
+      if (Array.isArray(r.poly) && r.poly.length >= 8 && r.poly.every(isFinite)) {
+        var pts = []; for (var i = 0; i < r.poly.length; i += 2) pts.push(f1(r.poly[i]) + ',' + f1(r.poly[i + 1]));
+        h.push('<polygon class="elc" points="' + pts.join(' ') + '"/>');
+      }
       g.innerHTML = h.join(''); return;
     }
     r.boxes.forEach(function (b) {
