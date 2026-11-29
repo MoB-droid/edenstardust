@@ -34,6 +34,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pdrag { position: fixed; z-index: 60; pointer-events: none; background: var(--btn); color: var(--btn-ink); font: 600 13px var(--display); padding: 5px 10px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.2); white-space: nowrap; }
 .planwrap.panning, .planwrap.panning * { cursor: grabbing !important; user-select: none; }
 .planwrap { overflow: auto; border: 1px solid var(--line); background: var(--plan); border-radius: 4px; max-height: 82vh; display: flex; }
+/* the plan is handles to move, never text to select (a click on a team marker turned its name blue; the user 29 Nov 2026) */
+.planwrap, .planwrap * { -webkit-user-select: none; user-select: none; }
+.planwrap input, .planwrap textarea, .planwrap [contenteditable] { -webkit-user-select: text; user-select: text; }
 #plan { display: block; flex: none; width: 100%; height: auto; margin: auto; }
 #plan .bgimg { filter: var(--img-filter); opacity: var(--img-op); }
 /* a layout kept as uploaded: the drawing in its own colours, full strength */
