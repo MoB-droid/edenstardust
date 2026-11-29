@@ -66,6 +66,7 @@
   // bring the program in line with the sheet
   // opt (a tab of a sheet with several tabs): { prev: the team ids that tab made last time }; returns the team ids now
   function syncProgram(res, fname, how, opt) {
+    if (res.cols && window.__writePinfo) window.__writePinfo('_cols', res.cols);
     var prev = opt ? opt.prev || [] : (sheetMeta && sheetMeta.teams) || [], seen = {}, nSeats = 0, nPeople = 0, nNew = 0, nGone = 0;
     batch(function () {
       res.teams.forEach(function (g, gi) {
@@ -81,6 +82,7 @@
         for (var i = 0; i < Math.max(n, oldN); i++) {
           var id = t + '-' + (i + 1), nm = i < n ? (g.people[i] || '') : '', ty = i < n && g.types ? (g.types[i] || '') : '';
           if ((store.names[id] || '') !== cap(nm)) save('names', id, nm);
+          if (window.__writePinfo) { var iv = i < n && g.info ? g.info[i] : null; window.__writePinfo(id, iv && iv.some(Boolean) ? iv : null); }
           if ((store.ptype[id] || '') !== ty) { pushStep([['ptype', id, store.ptype[id] || null]]); writePtype(id, ty || null); }
         }
         if ((store.flags[t] || '') !== (g.flag || '')) save('flags', t, g.flag || '');

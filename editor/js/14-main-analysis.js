@@ -161,6 +161,13 @@
       (on ? ref.set({ on: true }) : ref.delete()).then(function () {}, function () { showErr('Not saved. You may not have edit access to this page.'); });
     } else { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
   }
+  function writePinfo(id, v) {
+    var same = JSON.stringify(id === '_cols' ? store.pcols : store.pinfo[id] || null) === JSON.stringify(v || null);
+    if (same) return;
+    if (id === '_cols') store.pcols = v || []; else if (v) store.pinfo[id] = v; else delete store.pinfo[id];
+    if (db) { var ref = db.collection('pinfo').doc(String(id)); (v ? ref.set(id === '_cols' ? { c: v } : { v: v }) : ref.delete()).then(function () {}, function () {}); }
+  }
+  window.__writePinfo = writePinfo;
   function writePtype(id, val) {
     if (val) store.ptype[id] = val; else delete store.ptype[id];
     if (db) {

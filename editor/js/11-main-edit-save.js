@@ -58,7 +58,7 @@
     var b = g.querySelector('.fold'); b.setAttribute('aria-expanded', open ? 'true' : 'false');
     g.querySelectorAll('tr.m').forEach(function (r) { r.hidden = !open; });
   }
-  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {} }, db = null, LS = "edits:Seat Plan";
+  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {}, pinfo: {}, pcols: [] }, db = null, LS = "edits:Seat Plan";
   // Undo: every change pushes one step (a list of [collection, id, previous value]).
   var hist = [], undoing = false, HK = LS + ':undo' + (MS.active === 'm0' ? '' : ':' + MS.active);
   try { hist = JSON.parse(localStorage.getItem(HK) || '[]') || []; } catch (e) { hist = []; }
@@ -179,6 +179,12 @@
       var n = {};
       snap.docs.forEach(function (doc) { var b = doc.data(); if (b && b.t) n[doc.id] = String(b.t); });
       store.ptype = n; relayout();
+    }, function () {});
+    // the sheet's own columns per person (Sub Department, Team…), shown in PROGRAM (the user 29 Nov 2026); doc _cols = their names
+    d.collection('pinfo').onSnapshot(function (snap) {
+      var n = {}, c = [];
+      snap.docs.forEach(function (doc) { var b = doc.data(); if (!b) return; if (doc.id === '_cols') c = Array.isArray(b.c) ? b.c : []; else if (Array.isArray(b.v)) n[doc.id] = b.v; });
+      store.pinfo = n; store.pcols = c; relayout();
     }, function () {});
     d.collection('pkind').onSnapshot(function (snap) {
       var n = {};

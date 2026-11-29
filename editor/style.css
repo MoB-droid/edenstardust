@@ -527,3 +527,31 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .topbar.ontop .rgrp { width: 100%; box-sizing: border-box; }
 .topbar.ontop .rgrp .undo, .topbar.ontop .rgrp .sheetwrap { flex: 1 1 0 !important; }
 .topbar.ontop .rgrp .sheetwrap #sheet { width: 100% !important; }
+/* PROGRAM mirrors the sheet: smaller type so the extra columns fit (the user 29 Nov 2026) */
+.seats { font-size: 13px; }
+.seats th { font-size: 10px; }
+.seats td.tn, .seats td.nm { font-size: 13px; }
+.seats .px, .seats .lk { font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+.seats tr.gh .lk { color: var(--fg); font-weight: 600; }
+.seats.wide th, .seats.wide td { padding-left: 5px !important; padding-right: 5px !important; }
+.seats.wide .px, .seats.wide .lk { max-width: 96px; }
+.seats.wide td.tn .tnm, .seats.wide td.tn { max-width: 120px; }
+.seats.wide .addbtn { width: 28px !important; padding: 0 !important; }
+.tablewrap { overflow-x: auto; }
+/* name / department and every cell on one line; tighter rows so the wider table fits */
+.seats.wide td, .seats.wide th { white-space: nowrap; padding-top: 4px !important; padding-bottom: 4px !important; }
+.seats.wide .px, .seats.wide .lk { max-width: 72px; }
+.seats.wide td.tn, .seats.wide td.nm { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.seats.wide .tn .pill, .seats.wide td.tn > * { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seats.wide .acts { gap: 4px !important; }
+.seats.wide .px, .seats.wide .lk { max-width: 60px; }
+.seats.wide td.tn, .seats.wide th:nth-child(2) { width: 100px; max-width: 100px; }
+.seats.wide td.tn * { max-width: 100px !important; min-width: 0 !important; box-sizing: border-box; }
+.seats.wide th.px, .seats.wide th.lk { white-space: normal; line-height: 1.1; max-width: 60px; text-overflow: clip; }
+.seats.wide #delprog, .seats.wide .delbtn { width: 26px !important; }
+.seats.wide .addbtn, .seats.wide #addteam { width: 24px !important; min-width: 0 !important; padding: 0 !important; }
+.seats.wide td.tn, .seats.wide th:nth-child(2) { width: 90px; max-width: 90px; }
+.seats.wide td.tn * { max-width: 90px !important; }
+.seats.wide td.num, .seats.wide th.num { padding-left: 3px !important; padding-right: 3px !important; }
+.seats.wide td.del, .seats.wide th.del { padding-right: 4px !important; }
+.seats.wide th.px, .seats.wide th.lk { overflow-wrap: anywhere; overflow: visible; }

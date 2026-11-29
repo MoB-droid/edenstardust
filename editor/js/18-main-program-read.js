@@ -245,6 +245,7 @@
   }
   window.__setLink = setLink;
   function addProgram(res, fname, how) {
+    if (res.cols) writePinfo('_cols', res.cols);
     var groups = res.teams, nPeople = 0, nSeats = 0, nFlag = 0;
     batch(function () {
       groups.forEach(function (g, gi) {
@@ -270,6 +271,7 @@
           if (g.name) save('teams', t, g.name);
           save('need', t, String(n));
           g.people.forEach(function (pn, i) { save('names', t + '-' + (i + 1), pn); });
+          (g.info || []).forEach(function (v, i) { if (i < n) writePinfo(t + '-' + (i + 1), v.some(Boolean) ? v : null); });
           (g.types || []).forEach(function (ty, i) { if (ty && i < n) { pushStep([['ptype', t + '-' + (i + 1), store.ptype[t + '-' + (i + 1)] || null]]); writePtype(t + '-' + (i + 1), ty); } });
         }
         if (g.flag) save('flags', t, g.flag);

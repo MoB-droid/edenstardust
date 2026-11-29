@@ -543,6 +543,34 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .topbar.ontop .rgrp { width: 100%; box-sizing: border-box; }
 .topbar.ontop .rgrp .undo, .topbar.ontop .rgrp .sheetwrap { flex: 1 1 0 !important; }
 .topbar.ontop .rgrp .sheetwrap #sheet { width: 100% !important; }
+/* PROGRAM mirrors the sheet: smaller type so the extra columns fit (the user 29 Nov 2026) */
+.seats { font-size: 13px; }
+.seats th { font-size: 10px; }
+.seats td.tn, .seats td.nm { font-size: 13px; }
+.seats .px, .seats .lk { font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+.seats tr.gh .lk { color: var(--fg); font-weight: 600; }
+.seats.wide th, .seats.wide td { padding-left: 5px !important; padding-right: 5px !important; }
+.seats.wide .px, .seats.wide .lk { max-width: 96px; }
+.seats.wide td.tn .tnm, .seats.wide td.tn { max-width: 120px; }
+.seats.wide .addbtn { width: 28px !important; padding: 0 !important; }
+.tablewrap { overflow-x: auto; }
+/* name / department and every cell on one line; tighter rows so the wider table fits */
+.seats.wide td, .seats.wide th { white-space: nowrap; padding-top: 4px !important; padding-bottom: 4px !important; }
+.seats.wide .px, .seats.wide .lk { max-width: 72px; }
+.seats.wide td.tn, .seats.wide td.nm { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.seats.wide .tn .pill, .seats.wide td.tn > * { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seats.wide .acts { gap: 4px !important; }
+.seats.wide .px, .seats.wide .lk { max-width: 60px; }
+.seats.wide td.tn, .seats.wide th:nth-child(2) { width: 100px; max-width: 100px; }
+.seats.wide td.tn * { max-width: 100px !important; min-width: 0 !important; box-sizing: border-box; }
+.seats.wide th.px, .seats.wide th.lk { white-space: normal; line-height: 1.1; max-width: 60px; text-overflow: clip; }
+.seats.wide #delprog, .seats.wide .delbtn { width: 26px !important; }
+.seats.wide .addbtn, .seats.wide #addteam { width: 24px !important; min-width: 0 !important; padding: 0 !important; }
+.seats.wide td.tn, .seats.wide th:nth-child(2) { width: 90px; max-width: 90px; }
+.seats.wide td.tn * { max-width: 90px !important; }
+.seats.wide td.num, .seats.wide th.num { padding-left: 3px !important; padding-right: 3px !important; }
+.seats.wide td.del, .seats.wide th.del { padding-right: 4px !important; }
+.seats.wide th.px, .seats.wide th.lk { overflow-wrap: anywhere; overflow: visible; }
 </style>
 <main>
   <section class="stack">
@@ -901,7 +929,7 @@ function watchPlan() {
 // the copy; changes then go to that milestone only, earlier ones stay as they were. Switching reloads the page.
 // seat types R2…R10: a desk in a closed room for N people (set by the user 24 Nov 2026)
 var R_TYPES = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
-var MS_COLS = { names: 1, teams: 1, need: 1, moves: 1, assign: 1, deleted: 1, gone: 1, added: 1, flags: 1, pseat: 1, ptype: 1, pkind: 1 };
+var MS_COLS = { names: 1, teams: 1, need: 1, moves: 1, assign: 1, deleted: 1, gone: 1, added: 1, flags: 1, pseat: 1, ptype: 1, pkind: 1, pinfo: 1 };
 var MS = { list: [{ id: 'm0', label: '' }], active: 'm0', db: null };
 function msCol(c, id) { id = id || MS.active; return MS_COLS[c] && id !== 'm0' ? c + '@' + id : c; }
 // the editor's db, routed to the milestone shown. Live listeners are kept so a switch re-points them in place (no reload:
@@ -2870,7 +2898,7 @@ function MAIN() {
     var b = g.querySelector('.fold'); b.setAttribute('aria-expanded', open ? 'true' : 'false');
     g.querySelectorAll('tr.m').forEach(function (r) { r.hidden = !open; });
   }
-  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {} }, db = null, LS = (window.__edenLS || "edits:Seat Plan");
+  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {}, pinfo: {}, pcols: [] }, db = null, LS = (window.__edenLS || "edits:Seat Plan");
   // Undo: every change pushes one step (a list of [collection, id, previous value]).
   var hist = [], undoing = false, HK = LS + ':undo' + (MS.active === 'm0' ? '' : ':' + MS.active);
   try { hist = JSON.parse(localStorage.getItem(HK) || '[]') || []; } catch (e) { hist = []; }
@@ -2991,6 +3019,12 @@ function MAIN() {
       var n = {};
       snap.docs.forEach(function (doc) { var b = doc.data(); if (b && b.t) n[doc.id] = String(b.t); });
       store.ptype = n; relayout();
+    }, function () {});
+    // the sheet's own columns per person (Sub Department, Team…), shown in PROGRAM (the user 29 Nov 2026); doc _cols = their names
+    d.collection('pinfo').onSnapshot(function (snap) {
+      var n = {}, c = [];
+      snap.docs.forEach(function (doc) { var b = doc.data(); if (!b) return; if (doc.id === '_cols') c = Array.isArray(b.c) ? b.c : []; else if (Array.isArray(b.v)) n[doc.id] = b.v; });
+      store.pinfo = n; store.pcols = c; relayout();
     }, function () {});
     d.collection('pkind').onSnapshot(function (snap) {
       var n = {};
@@ -3776,6 +3810,26 @@ function MAIN() {
     }
   }
   if (LAYOUT && LAYOUT.img && !SHELL) loadInk(0);
+  // PROGRAM mirrors the linked sheet (the user 29 Nov 2026): after Seat, the sheet's own columns (Sub Department, Team…)
+  // per person; after Type, "Link to other" on each team's row. No Level column (the plan's level is in its title).
+  function infoCols() {
+    var cols = store.pcols || [], tbl = document.getElementById('srows'); if (!tbl) return;
+    var anyLink = teamIds.some(function (t) { return store.added[t] && store.added[t].link; });
+    tbl.querySelectorAll('.px, .lk').forEach(function (c) { c.remove(); });
+    tbl.classList.toggle('wide', !!(cols.length || anyLink));
+    function cell(tag, cls, txt) { var c = document.createElement(tag); c.className = cls; c.textContent = txt || ''; return c; }
+    var hr = tbl.querySelector('thead tr');
+    if (hr) { var hty = hr.children[3]; cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hty); }); if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); }
+    tbl.querySelectorAll('tbody.grp').forEach(function (g) {
+      var t = g.dataset.t;
+      g.querySelectorAll('tr').forEach(function (r) {
+        var ty = r.children[3]; if (!ty) return;
+        var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
+        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), ty); });
+        if (anyLink) r.insertBefore(cell('td', 'lk', r.classList.contains('gh') && store.added[t] ? store.added[t].link || '' : ''), ty.nextSibling);
+      });
+    });
+  }
   function relayout() {
     PLACED = [];
     syncAdded();
@@ -3976,6 +4030,7 @@ function MAIN() {
       if (s1 && deskBy[s1]) deskBy[s1].classList.add('hi');
     }
     DESKNAME = deskName; paintDeskNames();
+    infoCols();
     allDesks.forEach(function (d) { d.classList.toggle('hasp', d.dataset.s in deskName); });
     var sm = document.getElementById('shortmsg');
     sm.textContent = shortList.length ? 'Seats short: ' + shortList.join(', ') + '.' : '';
@@ -4217,6 +4272,13 @@ function MAIN() {
       (on ? ref.set({ on: true }) : ref.delete()).then(function () {}, function () { showErr('Not saved. You may not have edit access to this page.'); });
     } else { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
   }
+  function writePinfo(id, v) {
+    var same = JSON.stringify(id === '_cols' ? store.pcols : store.pinfo[id] || null) === JSON.stringify(v || null);
+    if (same) return;
+    if (id === '_cols') store.pcols = v || []; else if (v) store.pinfo[id] = v; else delete store.pinfo[id];
+    if (db) { var ref = db.collection('pinfo').doc(String(id)); (v ? ref.set(id === '_cols' ? { c: v } : { v: v }) : ref.delete()).then(function () {}, function () {}); }
+  }
+  window.__writePinfo = writePinfo;
   function writePtype(id, val) {
     if (val) store.ptype[id] = val; else delete store.ptype[id];
     if (db) {
@@ -4854,6 +4916,7 @@ function MAIN() {
   }
   window.__setLink = setLink;
   function addProgram(res, fname, how) {
+    if (res.cols) writePinfo('_cols', res.cols);
     var groups = res.teams, nPeople = 0, nSeats = 0, nFlag = 0;
     batch(function () {
       groups.forEach(function (g, gi) {
@@ -4879,6 +4942,7 @@ function MAIN() {
           if (g.name) save('teams', t, g.name);
           save('need', t, String(n));
           g.people.forEach(function (pn, i) { save('names', t + '-' + (i + 1), pn); });
+          (g.info || []).forEach(function (v, i) { if (i < n) writePinfo(t + '-' + (i + 1), v.some(Boolean) ? v : null); });
           (g.types || []).forEach(function (ty, i) { if (ty && i < n) { pushStep([['ptype', t + '-' + (i + 1), store.ptype[t + '-' + (i + 1)] || null]]); writePtype(t + '-' + (i + 1), ty); } });
         }
         if (g.flag) save('flags', t, g.flag);
@@ -5042,6 +5106,7 @@ function MAIN() {
   // bring the program in line with the sheet
   // opt (a tab of a sheet with several tabs): { prev: the team ids that tab made last time }; returns the team ids now
   function syncProgram(res, fname, how, opt) {
+    if (res.cols && window.__writePinfo) window.__writePinfo('_cols', res.cols);
     var prev = opt ? opt.prev || [] : (sheetMeta && sheetMeta.teams) || [], seen = {}, nSeats = 0, nPeople = 0, nNew = 0, nGone = 0;
     batch(function () {
       res.teams.forEach(function (g, gi) {
@@ -5057,6 +5122,7 @@ function MAIN() {
         for (var i = 0; i < Math.max(n, oldN); i++) {
           var id = t + '-' + (i + 1), nm = i < n ? (g.people[i] || '') : '', ty = i < n && g.types ? (g.types[i] || '') : '';
           if ((store.names[id] || '') !== cap(nm)) save('names', id, nm);
+          if (window.__writePinfo) { var iv = i < n && g.info ? g.info[i] : null; window.__writePinfo(id, iv && iv.some(Boolean) ? iv : null); }
           if ((store.ptype[id] || '') !== ty) { pushStep([['ptype', id, store.ptype[id] || null]]); writePtype(id, ty || null); }
         }
         if ((store.flags[t] || '') !== (g.flag || '')) save('flags', t, g.flag || '');
