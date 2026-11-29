@@ -39,10 +39,10 @@ function MAIN() {
       if (tb.parentNode !== ls) ls.appendChild(tb);
       tb.classList.add('ontop');
       var op = tb.offsetParent || ls, mr = op.getBoundingClientRect(), r = rs.getBoundingClientRect(), b = br.getBoundingClientRect();
-      tb.style.right = (mr.right - r.right) + 'px';
+      tb.style.right = (mr.right - r.right) + 'px'; tb.style.left = (r.left - mr.left) + 'px';   // the bar spans the right panel's width, edges lined up (the user 29 Nov 2026)
       tb.style.top = (b.top - mr.top + (b.height - tb.offsetHeight) / 2) + 'px';
     } else if (rs) {
-      tb.classList.remove('ontop'); tb.style.top = tb.style.right = '';
+      tb.classList.remove('ontop'); tb.style.top = tb.style.right = tb.style.left = '';
       var tr = rs.querySelector(':scope > .totrow'); if (tb.parentNode !== rs) rs.insertBefore(tb, tr ? tr.nextSibling : rs.firstChild);   // after the hidden totals row (it must stay first)
     }
   }
