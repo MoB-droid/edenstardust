@@ -518,6 +518,10 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .sitgrp .msgrp { margin: 0; }
 /* Scenarios moved into Sitting arrangement: no empty band above Generate */
 main > section.stack:last-child .ctrls { margin-top: 0; }
+/* the plan section (it holds the top bar on wide screens) paints above the right panel, so menus that drop from the
+   top bar (Send to…, tips) are not hidden under it (the user 29 Nov 2026) */
+main > section.stack:first-child { position: relative; z-index: 5; }
+@media (min-width: 1200px) { main > section.stack:first-child { position: sticky; } }
 </style>
 <main>
   <section class="stack">
