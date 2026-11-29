@@ -465,6 +465,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi, #elhi * { pointer-events: none; }
 #elhi .elb { fill: none; stroke: #000000; stroke-width: 10; }
 #elhi .eli { fill: none; stroke: #BEAC6E; stroke-width: 6; }
+#elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
 .zoom.zoomv { position: absolute; z-index: 8; display: flex; flex-direction: column; width: 44px; border: 1px solid #BEAC6E !important; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.08); }

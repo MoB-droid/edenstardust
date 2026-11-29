@@ -481,6 +481,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi, #elhi * { pointer-events: none; }
 #elhi .elb { fill: none; stroke: #000000; stroke-width: 10; }
 #elhi .eli { fill: none; stroke: #BEAC6E; stroke-width: 6; }
+#elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
 .zoom.zoomv { position: absolute; z-index: 8; display: flex; flex-direction: column; width: 44px; border: 1px solid #BEAC6E !important; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
@@ -1865,7 +1866,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026, version 1): on the first analysis of a layout, every C2 element
 // in C3 order: on the layout or not, where, how many. Read from the PDF: paths (lines, curves, fills) and text (labels,
 // furniture tags and their legend). Never a guess: what cannot be read reliably is "not detected yet" (nd), never "no".
-var EL_V = 2;
+var EL_V = 3;
 // one pass over the page: every path (polylines in page points, its fill / stroke colour, door-swing arcs) and every text item
 function elRead(lib, page) {
   var vp = page.getViewport({ scale: 1 });
@@ -4134,6 +4135,14 @@ function MAIN() {
     var r = anSel ? anRows().filter(function (x) { return x.id === anSel; })[0] : null;
     if (!r || !Array.isArray(r.boxes) || !r.boxes.length) { g.innerHTML = ''; return; }
     var h = [];
+    // a row of wall pieces (fill = 1, e.g. the core's walls): each piece painted solid, no frame
+    if (r.fill) {
+      r.boxes.forEach(function (b) {
+        if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
+        h.push('<rect class="elf" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
+      });
+      g.innerHTML = h.join(''); return;
+    }
     r.boxes.forEach(function (b) {
       if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
       var x = Math.min(b[0], b[2]) - 6, y = Math.min(b[1], b[3]) - 6, w = Math.abs(b[2] - b[0]) + 12, hh = Math.abs(b[3] - b[1]) + 12;

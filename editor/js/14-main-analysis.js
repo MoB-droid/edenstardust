@@ -8,6 +8,14 @@
     var r = anSel ? anRows().filter(function (x) { return x.id === anSel; })[0] : null;
     if (!r || !Array.isArray(r.boxes) || !r.boxes.length) { g.innerHTML = ''; return; }
     var h = [];
+    // a row of wall pieces (fill = 1, e.g. the core's walls): each piece painted solid, no frame
+    if (r.fill) {
+      r.boxes.forEach(function (b) {
+        if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
+        h.push('<rect class="elf" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
+      });
+      g.innerHTML = h.join(''); return;
+    }
     r.boxes.forEach(function (b) {
       if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
       var x = Math.min(b[0], b[2]) - 6, y = Math.min(b[1], b[3]) - 6, w = Math.abs(b[2] - b[0]) + 12, hh = Math.abs(b[3] - b[1]) + 12;
