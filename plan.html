@@ -576,6 +576,17 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .seats.wide th.px, .seats.wide th.lk { overflow-wrap: normal; word-break: normal; overflow: visible; max-width: none; min-width: min-content; }
 .seats .lksel { font: 600 12px var(--display); max-width: 84px; padding: 2px 2px; border: 1px solid var(--btn-soft); border-radius: 6px; background: var(--paper); color: var(--fg); cursor: pointer; }
 .seats.wide td.lk { max-width: 88px; overflow: visible; }
+/* PROGRAM with sheet columns + Link to other must fit its frame (the user 30 Nov 2026: "info is sticking out"):
+   long headers break at words, the Link select has a fixed width, and if it is still too wide the frame scrolls sideways */
+.seats.wide th.px, .seats.wide th.lk { white-space: normal; overflow-wrap: normal; word-break: normal; min-width: 0; max-width: 66px; font-size: 9px; line-height: 1.15; }
+.seats.wide td.px { max-width: 66px; }
+.seats .lksel { width: 76px; max-width: 76px; text-overflow: ellipsis; }
+.seats.wide td.lk { max-width: 80px; overflow: hidden; }
+.seats.wide th:nth-child(3), .seats.wide td:nth-child(3) { padding-right: 6px !important; }
+.seats.wide td.tn, .seats.wide th:nth-child(2) { width: 84px; max-width: 84px; }
+.seats.wide td.tn * { max-width: 84px !important; }
+.tablewrap:has(> .seats.wide) { overflow-x: auto !important; }
+main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-child .seats.wide td.nm, .seats.wide td.tn, .seats.wide td.nm { min-width: 0 !important; }
 </style>
 <main>
   <section class="stack">
