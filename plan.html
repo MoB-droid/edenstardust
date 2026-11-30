@@ -1393,7 +1393,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 14;
+var EL_V = 15;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
@@ -3047,8 +3047,12 @@ function MAIN() {
       }
       g.innerHTML = h.join(''); return;
     }
-    r.boxes.forEach(function (b) {
+    r.boxes.forEach(function (b, bi) {
       if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
+      // a shaped element (columns): highlighted along its own outline, round or square, not a framing box
+      var shp = Array.isArray(r.shapes) ? r.shapes[bi] : null;
+      if (shp === 'o') { h.push('<ellipse class="eli" cx="' + f1((b[0] + b[2]) / 2) + '" cy="' + f1((b[1] + b[3]) / 2) + '" rx="' + f1(Math.abs(b[2] - b[0]) / 2) + '" ry="' + f1(Math.abs(b[3] - b[1]) / 2) + '"/>'); return; }
+      if (shp === 's') { h.push('<rect class="eli" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>'); return; }
       var x = Math.min(b[0], b[2]) - 6, y = Math.min(b[1], b[3]) - 6, w = Math.abs(b[2] - b[0]) + 12, hh = Math.abs(b[3] - b[1]) + 12;
       var a = ' x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(hh) + '" rx="6"';
       h.push('<rect class="elb"' + a + '/><rect class="eli"' + a + '/>');
