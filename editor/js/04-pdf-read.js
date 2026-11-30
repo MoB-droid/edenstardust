@@ -217,7 +217,7 @@ function brain(op, raw, more) {
 // a new layout from a raw reading: one trip, or three smaller ones when the drawing is too heavy for one
 function readLayout(raw, name) {
   return brain('layout', raw, { name: name }).catch(function (e) {
-    if (!e || e.code !== 'brain' || (e.status && e.status < 500)) throw e;   // no answer at all (status 0) also tries the three smaller trips
+    if (!e || e.code !== 'brain' || (e.status && e.status < 500)) throw e;   // 0 = no answer at all (the server gave up)
     var L;
     return brain('desks', { A: raw.A, texts: raw.texts, ink: raw.ink }, { name: name }).then(function (r) {
       if (r.error) return r;
