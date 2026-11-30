@@ -1,5 +1,5 @@
   // ---- ANALYSIS (C3 element inventory, set by the user 25 Nov 2026): a foldable table above PROGRAM, closed by default,
-  // grouped by the six C3 sections. Tapping a row outlines that element on the plan (gold on black, in #elhi under the
+  // grouped by the six C3 sections. Tapping a row outlines that element on the plan (highlight colour, in #elhi under the
   // markers and the flags); tapping it again clears. The view and the zoom never change.
   var anWrap = document.getElementById('anwrap'), anTog = document.getElementById('antitle'), anBox = document.getElementById('antbl'), anSel = null;
   function anRows() { var E = LAYOUT && LAYOUT.elements; return E && Array.isArray(E.rows) ? E.rows : []; }

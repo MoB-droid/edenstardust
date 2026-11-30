@@ -463,8 +463,9 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .antab td.en { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .antab th, .antab td { padding: 5px 4px; font-size: 13px; } .antab td.fd { white-space: normal; } .antab th { letter-spacing: 0; } }
 #elhi, #elhi * { pointer-events: none; }
-#elhi .elb { fill: none; stroke: #000000; stroke-width: 10; }
-#elhi .eli { fill: none; stroke: #BEAC6E; stroke-width: 6; }
+/* openings, elevators and every other picked element: the highlight colour (as the seat-type highlight), see-through fill (the user 30 Nov 2026) */
+#elhi .elb { display: none; }
+#elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: var(--tyhi); stroke-width: 6; }
 #elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
 #elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
