@@ -479,8 +479,9 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .antab td.en { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .antab th, .antab td { padding: 5px 4px; font-size: 13px; } .antab td.fd { white-space: normal; } .antab th { letter-spacing: 0; } }
 #elhi, #elhi * { pointer-events: none; }
-#elhi .elb { fill: none; stroke: #000000; stroke-width: 10; }
-#elhi .eli { fill: none; stroke: #BEAC6E; stroke-width: 6; }
+/* openings, elevators and every other picked element: the highlight colour (as the seat-type highlight), see-through fill (the user 30 Nov 2026) */
+#elhi .elb { display: none; }
+#elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: var(--tyhi); stroke-width: 6; }
 #elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
 #elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
@@ -1392,7 +1393,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 11;
+var EL_V = 12;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
@@ -3024,7 +3025,7 @@ function MAIN() {
     }
   }
   // ---- ANALYSIS (C3 element inventory, set by the user 25 Nov 2026): a foldable table above PROGRAM, closed by default,
-  // grouped by the six C3 sections. Tapping a row outlines that element on the plan (gold on black, in #elhi under the
+  // grouped by the six C3 sections. Tapping a row outlines that element on the plan (highlight colour, in #elhi under the
   // markers and the flags); tapping it again clears. The view and the zoom never change.
   var anWrap = document.getElementById('anwrap'), anTog = document.getElementById('antitle'), anBox = document.getElementById('antbl'), anSel = null;
   function anRows() { var E = LAYOUT && LAYOUT.elements; return E && Array.isArray(E.rows) ? E.rows : []; }
