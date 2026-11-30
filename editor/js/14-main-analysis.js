@@ -27,6 +27,11 @@
       var a = ' x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(hh) + '" rx="6"';
       h.push('<rect class="elb"' + a + '/><rect class="eli"' + a + '/>');
     });
+    // a row with a contour (e.g. the shell: the outer line of the floor plate)
+    if (Array.isArray(r.poly) && r.poly.length >= 8 && r.poly.every(isFinite)) {
+      var pp = []; for (var j = 0; j < r.poly.length; j += 2) pp.push(f1(r.poly[j]) + ',' + f1(r.poly[j + 1]));
+      h.push('<polygon class="elc" points="' + pp.join(' ') + '"/>');
+    }
     g.innerHTML = h.join('');
   }
   function anRender() {
