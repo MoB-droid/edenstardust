@@ -554,6 +554,6 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .seats.wide td.tn * { max-width: 90px !important; }
 .seats.wide td.num, .seats.wide th.num { padding-left: 3px !important; padding-right: 3px !important; }
 .seats.wide td.del, .seats.wide th.del { padding-right: 4px !important; }
-.seats.wide th.px, .seats.wide th.lk { overflow-wrap: anywhere; overflow: visible; }
+.seats.wide th.px, .seats.wide th.lk { overflow-wrap: normal; word-break: normal; overflow: visible; max-width: none; min-width: min-content; }
 .seats .lksel { font: 600 12px var(--display); max-width: 84px; padding: 2px 2px; border: 1px solid var(--btn-soft); border-radius: 6px; background: var(--paper); color: var(--fg); cursor: pointer; }
 .seats.wide td.lk { max-width: 88px; overflow: visible; }
