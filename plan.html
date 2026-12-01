@@ -1364,7 +1364,7 @@ function readLayout(raw, name) {
 // this page keeps the answer (L.osh), the question flags and the re-check of layouts read with older rules.
 // OSH_V = the version of the OSH rules (the same number as on the server: raise both together); stored layouts with a
 // lower oshv are read again once. ASK_TRANSPARENT: the "Transparent? y / n" question (C2 rule 24), paused by the user.
-var OSH_V = 4, OSH_REV = 0, ASK_TRANSPARENT = false;
+var OSH_V = 5, OSH_REV = 0, ASK_TRANSPARENT = false;
 // OSH seats of a layout from its PDF page: { osh: [seat numbers], ask: [{ seats, at }] } (f = layout units per page point)
 function oshFromPage(lib, page, f, desks, ang, chairs) {
   return pageRaw(lib, page, { ink: 1 }).then(function (raw) { return brain('osh', raw, { f: f || 1, desks: desks, ang: ang || [], chairs: chairs }); });
@@ -1408,7 +1408,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 20;
+var EL_V = 21;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
