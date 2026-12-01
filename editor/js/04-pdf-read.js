@@ -46,7 +46,8 @@ function pdfSegments(lib, page, vp, lo, hi) {
   });
 }
 // every line and curve of the page (curves cut into 8 chords), in page points: [ax, ay, bx, by, curve, lineWidth, coloured, filled]
-// coloured = drawn in a colour (red / blue / green annotations, dimensions): left out of the reading
+// coloured = drawn in a colour (red / blue annotations, dimensions): left out of the reading; 2 = green (the server keeps
+// green lines only where they hatch a wall: a green-hatched wall is a wall, the user 1 Dec 2026)
 function pdfInk(lib, page) {
   var vp = page.getViewport({ scale: 1 });
   return page.getOperatorList().then(function (ol) {
@@ -56,7 +57,8 @@ function pdfInk(lib, page) {
       if (a && typeof a[0] === 'string' && /^#/.test(a[0])) { r = parseInt(a[0].substr(1, 2), 16); g = parseInt(a[0].substr(3, 2), 16); b = parseInt(a[0].substr(5, 2), 16); }
       else if (a && a.length >= 3) { r = +a[0]; g = +a[1]; b = +a[2]; if (r <= 1 && g <= 1 && b <= 1) { r *= 255; g *= 255; b *= 255; } }
       else return 0;
-      return Math.max(r, g, b) - Math.min(r, g, b) > 60 ? 1 : 0;
+      if (Math.max(r, g, b) - Math.min(r, g, b) <= 60) return 0;
+      return g > r + 40 && g > b + 40 ? 2 : 1;
     }
     var PAINT = {}; ['stroke', 'closeStroke', 'fill', 'eoFill', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'].forEach(function (k) { if (O[k] !== undefined) PAINT[O[k]] = k; });
     for (var i = 0; i < fn.length; i++) {

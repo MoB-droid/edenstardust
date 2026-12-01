@@ -481,8 +481,10 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi, #elhi * { pointer-events: none; }
 /* openings, elevators and every other picked element: the highlight colour (as the seat-type highlight), see-through fill (the user 30 Nov 2026) */
 #elhi .elb { display: none; }
-#elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: var(--tyhi); stroke-width: 6; }
+#elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: none; }   /* on the item itself: no frame round it (the user 1 Dec 2026) */
 #elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
+/* gypsum walls (2a): each wall piece painted in the highlight colour, on the wall itself, no frame (the user 1 Dec 2026) */
+#elhi .elh { fill: var(--tyhi); fill-opacity: 0.85; stroke: none; }
 #elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
@@ -1174,7 +1176,8 @@ function pdfSegments(lib, page, vp, lo, hi) {
   });
 }
 // every line and curve of the page (curves cut into 8 chords), in page points: [ax, ay, bx, by, curve, lineWidth, coloured, filled]
-// coloured = drawn in a colour (red / blue / green annotations, dimensions): left out of the reading
+// coloured = drawn in a colour (red / blue annotations, dimensions): left out of the reading; 2 = green (the server keeps
+// green lines only where they hatch a wall: a green-hatched wall is a wall, the user 1 Dec 2026)
 function pdfInk(lib, page) {
   var vp = page.getViewport({ scale: 1 });
   return page.getOperatorList().then(function (ol) {
@@ -1184,7 +1187,8 @@ function pdfInk(lib, page) {
       if (a && typeof a[0] === 'string' && /^#/.test(a[0])) { r = parseInt(a[0].substr(1, 2), 16); g = parseInt(a[0].substr(3, 2), 16); b = parseInt(a[0].substr(5, 2), 16); }
       else if (a && a.length >= 3) { r = +a[0]; g = +a[1]; b = +a[2]; if (r <= 1 && g <= 1 && b <= 1) { r *= 255; g *= 255; b *= 255; } }
       else return 0;
-      return Math.max(r, g, b) - Math.min(r, g, b) > 60 ? 1 : 0;
+      if (Math.max(r, g, b) - Math.min(r, g, b) <= 60) return 0;
+      return g > r + 40 && g > b + 40 ? 2 : 1;
     }
     var PAINT = {}; ['stroke', 'closeStroke', 'fill', 'eoFill', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'].forEach(function (k) { if (O[k] !== undefined) PAINT[O[k]] = k; });
     for (var i = 0; i < fn.length; i++) {
@@ -1360,7 +1364,7 @@ function readLayout(raw, name) {
 // this page keeps the answer (L.osh), the question flags and the re-check of layouts read with older rules.
 // OSH_V = the version of the OSH rules (the same number as on the server: raise both together); stored layouts with a
 // lower oshv are read again once. ASK_TRANSPARENT: the "Transparent? y / n" question (C2 rule 24), paused by the user.
-var OSH_V = 3, OSH_REV = 0, ASK_TRANSPARENT = false;
+var OSH_V = 4, OSH_REV = 0, ASK_TRANSPARENT = false;
 // OSH seats of a layout from its PDF page: { osh: [seat numbers], ask: [{ seats, at }] } (f = layout units per page point)
 function oshFromPage(lib, page, f, desks, ang, chairs) {
   return pageRaw(lib, page, { ink: 1 }).then(function (raw) { return brain('osh', raw, { f: f || 1, desks: desks, ang: ang || [], chairs: chairs }); });
@@ -1404,7 +1408,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 19;
+var EL_V = 20;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
@@ -3049,7 +3053,7 @@ function MAIN() {
     if (r.fill) {
       r.boxes.forEach(function (b) {
         if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
-        h.push('<rect class="elf" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
+        h.push('<rect class="' + (r.fill === 2 ? 'elh' : 'elf') + '" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
       });
       // the core's contour (poly: x, y, x, y, … in plan units)
       if (Array.isArray(r.poly) && r.poly.length >= 8 && r.poly.every(isFinite)) {
@@ -3064,8 +3068,9 @@ function MAIN() {
       var shp = Array.isArray(r.shapes) ? r.shapes[bi] : null;
       if (shp === 'o') { h.push('<ellipse class="eli" cx="' + f1((b[0] + b[2]) / 2) + '" cy="' + f1((b[1] + b[3]) / 2) + '" rx="' + f1(Math.abs(b[2] - b[0]) / 2) + '" ry="' + f1(Math.abs(b[3] - b[1]) / 2) + '"/>'); return; }
       if (shp === 's') { h.push('<rect class="eli" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>'); return; }
-      var x = Math.min(b[0], b[2]) - 6, y = Math.min(b[1], b[3]) - 6, w = Math.abs(b[2] - b[0]) + 12, hh = Math.abs(b[3] - b[1]) + 12;
-      var a = ' x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(hh) + '" rx="6"';
+      // the highlight sits on the item itself, no margin round it (the user 1 Dec 2026)
+      var x = Math.min(b[0], b[2]), y = Math.min(b[1], b[3]), w = Math.abs(b[2] - b[0]), hh = Math.abs(b[3] - b[1]);
+      var a = ' x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(hh) + '"';
       h.push('<rect class="elb"' + a + '/><rect class="eli"' + a + '/>');
     });
     // a row with a contour (e.g. the shell: the outer line of the floor plate)

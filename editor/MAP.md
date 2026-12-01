@@ -10,12 +10,12 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 3 | page title, fonts |  |
-| 2 | `style.css` | 573 | all the editor styling |  |
+| 2 | `style.css` | 575 | all the editor styling |  |
 | 3 | `body.html` | 74 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 159 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
 | 6 | `js/03-milestones.js` | 187 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
-| 7 | `js/04-pdf-read.js` | 230 | Reading an uploaded PDF. This page only reads what is drawn (lines, curves, fills, text) and draws the plan | loadScript, loadPdf, pdfSegments, pdfInk, elRead, elArc, planPicture, pageRaw, brain, readLayout |
+| 7 | `js/04-pdf-read.js` | 232 | Reading an uploaded PDF. This page only reads what is drawn (lines, curves, fills, text) and draws the plan | loadScript, loadPdf, pdfSegments, pdfInk, elRead, elArc, planPicture, pageRaw, brain, readLayout |
 | 8 | `js/07-osh.js` | 45 | OSH = open space hidden (rules C2 23-25) | oshFromPage, oshFlags, seatRange, backfillOsh |
 | 9 | `js/08-elements.js` | 30 | C3 element inventory (set by the user 25 Nov 2026) | elOfPage, backfillElements |
 | 10 | `js/09-shell.js` | 178 | The building's shell and core, read from the plan picture, for placing team markers | buildingShell, backfillShell, clearOldSeating |
@@ -23,7 +23,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 12 | `js/11-main-edit-save.js` | 292 | drag a person, desk click, undo history, painting names and totals, save to the database, shading | dropDeskAt, deskClick, setOpen, keepHist, batch, pushStep, clone, cap, paint, paintEds, paintDeskNames, paintTeamNames, paintFlags, paintTotal, showErr, save, paintShade, shade, shadeTeam |
 | 13 | `js/12-main-teams-markers.js` | 565 | teams: moving, added teams, seat types (single, OSH), flag answers, team markers and where they may stand | moveOf, ctr, needOf, addedIds, esc, personRow, syncAdded, pruneBenches, benchFill, isSingleDesk, rowSingle, isOshDesk, rowHidden, autoType, answerFlag, placeFlagTog, captureKinds, markerBase, leadBase, setLabels, resetMarker, placeOutside, fitView, readShell, paintFloor, paintOutlines, outerBox, cellAt, nearDesk, inCore, spacesOf, walkOut, shellSpot, spreadMarkers, svgBox, hitsBuilding, hitsBox, clearMarkers |
 | 14 | `js/13-main-parked-relayout.js` | 427 | parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type | loadInk, parkMarkers, infoCols, relayout, paintTyHi, renderSummary |
-| 15 | `js/14-main-analysis.js` | 213 | ANALYSIS table (C3 element inventory), marker dragging, writing seats, moves and types to the database | anRows, anDraw, anRender, anPick, svgPt, saveMove, endDrag, saveGone, saveDeleted, placeConfirm, closeConfirm, writePseat, writePkind, writePinfo, writePtype, writeAssign, writeMove |
+| 15 | `js/14-main-analysis.js` | 214 | ANALYSIS table (C3 element inventory), marker dragging, writing seats, moves and types to the database | anRows, anDraw, anRender, anPick, svgPt, saveMove, endDrag, saveGone, saveDeleted, placeConfirm, closeConfirm, writePseat, writePkind, writePinfo, writePtype, writeAssign, writeMove |
 | 16 | `js/15-main-suggest.js` | 86 | Suggest: seats every team following the rules | brain, linkOf, suggest |
 | 17 | `js/16-main-export.js` | 181 | Download layout (PNG picture with header) and Download program (Excel / CSV) | closeExp, fileBase, offerFile, downloadFile, nextOption, logoData, planImage, rrect, makeLayoutPicture, programRows, makeProgramCsv, makeProgramXlsx, deliverMany |
 | 18 | `js/17-main-title-upload.js` | 102 | layout title, Upload layout, Delete program, CSV and Excel file loading | paintTitle, saveTitle, layNote, parseCSV, loadXLSX |

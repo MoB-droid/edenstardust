@@ -12,7 +12,7 @@
     if (r.fill) {
       r.boxes.forEach(function (b) {
         if (!Array.isArray(b) || b.length < 4 || !b.every(isFinite)) return;
-        h.push('<rect class="elf" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
+        h.push('<rect class="' + (r.fill === 2 ? 'elh' : 'elf') + '" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>');
       });
       // the core's contour (poly: x, y, x, y, … in plan units)
       if (Array.isArray(r.poly) && r.poly.length >= 8 && r.poly.every(isFinite)) {
@@ -27,8 +27,9 @@
       var shp = Array.isArray(r.shapes) ? r.shapes[bi] : null;
       if (shp === 'o') { h.push('<ellipse class="eli" cx="' + f1((b[0] + b[2]) / 2) + '" cy="' + f1((b[1] + b[3]) / 2) + '" rx="' + f1(Math.abs(b[2] - b[0]) / 2) + '" ry="' + f1(Math.abs(b[3] - b[1]) / 2) + '"/>'); return; }
       if (shp === 's') { h.push('<rect class="eli" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>'); return; }
-      var x = Math.min(b[0], b[2]) - 6, y = Math.min(b[1], b[3]) - 6, w = Math.abs(b[2] - b[0]) + 12, hh = Math.abs(b[3] - b[1]) + 12;
-      var a = ' x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(hh) + '" rx="6"';
+      // the highlight sits on the item itself, no margin round it (the user 1 Dec 2026)
+      var x = Math.min(b[0], b[2]), y = Math.min(b[1], b[3]), w = Math.abs(b[2] - b[0]), hh = Math.abs(b[3] - b[1]);
+      var a = ' x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(hh) + '"';
       h.push('<rect class="elb"' + a + '/><rect class="eli"' + a + '/>');
     });
     // a row with a contour (e.g. the shell: the outer line of the floor plate)

@@ -465,8 +465,10 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi, #elhi * { pointer-events: none; }
 /* openings, elevators and every other picked element: the highlight colour (as the seat-type highlight), see-through fill (the user 30 Nov 2026) */
 #elhi .elb { display: none; }
-#elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: var(--tyhi); stroke-width: 6; }
+#elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: none; }   /* on the item itself: no frame round it (the user 1 Dec 2026) */
 #elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
+/* gypsum walls (2a): each wall piece painted in the highlight colour, on the wall itself, no frame (the user 1 Dec 2026) */
+#elhi .elh { fill: var(--tyhi); fill-opacity: 0.85; stroke: none; }
 #elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
