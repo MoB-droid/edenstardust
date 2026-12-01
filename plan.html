@@ -1364,7 +1364,7 @@ function readLayout(raw, name) {
 // this page keeps the answer (L.osh), the question flags and the re-check of layouts read with older rules.
 // OSH_V = the version of the OSH rules (the same number as on the server: raise both together); stored layouts with a
 // lower oshv are read again once. ASK_TRANSPARENT: the "Transparent? y / n" question (C2 rule 24), paused by the user.
-var OSH_V = 5, OSH_REV = 0, ASK_TRANSPARENT = false;
+var OSH_V = 6, OSH_REV = 0, ASK_TRANSPARENT = false;
 // OSH seats of a layout from its PDF page: { osh: [seat numbers], ask: [{ seats, at }] } (f = layout units per page point)
 function oshFromPage(lib, page, f, desks, ang, chairs) {
   return pageRaw(lib, page, { ink: 1 }).then(function (raw) { return brain('osh', raw, { f: f || 1, desks: desks, ang: ang || [], chairs: chairs }); });
@@ -1408,7 +1408,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 24;
+var EL_V = 25;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
@@ -2200,7 +2200,21 @@ function MAIN() {
   }
   function rowHidden(id) { return store.ptype[id] === 'OSH'; }
   // a desk's own type when nobody with a program type sits there: OSH, S (a single desk) or OS
-  function autoType(d) { return isOshDesk(d) ? 'OSH' : isSingleDesk(d) ? 'S' : 'OS'; }
+  // a desk's own type: the room it stands in as the layout reading found it (M, S, C, R2–R10), else OSH / S / OS
+  function roomType(d) {
+    var E = LAYOUT && LAYOUT.elements, s0 = +d.dataset.s, D0 = LAYOUT && LAYOUT.desks && LAYOUT.desks[s0 - 1];
+    if (!E || !Array.isArray(E.rows) || !D0) return null;
+    var c = [(D0[0] + D0[2]) / 2, (D0[1] + D0[3]) / 2], hit = null;
+    E.rows.forEach(function (r) {
+      var t = r.id === '5a' ? 'M' : r.id === '5b' ? 'S' : r.id === '5d' ? 'C' : r.id === '5c' ? 'R' : null; if (!t || hit || !Array.isArray(r.boxes)) return;
+      r.boxes.forEach(function (b) { if (hit || !(c[0] > b[0] && c[0] < b[2] && c[1] > b[1] && c[1] < b[3])) return;
+        if (t !== 'R') { hit = t; return; }
+        var n = LAYOUT.desks.filter(function (q) { var x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }).length;
+        hit = n >= 2 && n <= 10 ? 'R' + n : null; });
+    });
+    return hit;
+  }
+  function autoType(d) { return roomType(d) || (isOshDesk(d) ? 'OSH' : isSingleDesk(d) ? 'S' : 'OS'); }
   window.__oshReady = function () { oshKey = null; relayout(); };
   // "Transparent? y / n" red flags: y = glass (the seats stay OS), n = opaque (they become OSH); the same answer again
   // takes it back. Saved with the layout (plan/current, field flags) for everyone.
@@ -2972,7 +2986,7 @@ function MAIN() {
     // seats by type: a desk's type is the program type of the person sitting there, else its own (OSH, S or OS)
     var byTy = {}, sets = { all: { total: [], used: [], free: [] } };
     allDesks.forEach(function (d) {
-      var s0 = d.dataset.s, ty = deskTy[s0] || autoType(d), k = claim[s0] ? 'used' : 'free';
+      var s0 = d.dataset.s, ty = autoType(d), k = claim[s0] ? 'used' : 'free';   // the layout's own type (the user 1 Dec 2026: every type shown, OSH apart)
       var g = byTy[ty] = byTy[ty] || { total: [], used: [], free: [] };
       g.total.push(s0); g[k].push(s0); sets.all.total.push(s0); sets.all[k].push(s0);
     });
@@ -3027,6 +3041,17 @@ function MAIN() {
                 }).join('');
             }).join('') + '</div>';
         })()
+      // meeting rooms and phone booths from the layout reading (the user 1 Dec 2026): rooms and their seats
+      + (function () {
+          var E = LAYOUT && LAYOUT.elements, rows = E && Array.isArray(E.rows) ? E.rows : [];
+          var M = [['3d', 'Big meeting rooms'], ['3e', 'Mid meeting rooms'], ['3f', 'Small meeting rooms'], ['3g', 'Lounge meeting rooms'], ['3j', 'Phone booths']].map(function (p) {
+            var r = rows.filter(function (x) { return x.id === p[0]; })[0]; if (!r || !(r.n > 0)) return null;
+            var seats = ((r.note || '').match(/:\s*([\d,\s]+)$/) || [])[1];
+            var n = seats ? seats.split(',').reduce(function (a, v) { return a + (+v || 0); }, 0) : (p[0] === '3j' ? r.n : null);
+            return '<span class="tl">' + esc(p[1]) + '</span><span class="tt">' + r.n + '</span><span class="tt">' + (n == null ? '–' : n) + '</span><span></span>';
+          }).filter(Boolean);
+          return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
+        })()
       + '</div>'
       + '<div class="cgroup laygrp sitgrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Sitting arrangement</h2>' + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {
           var col = teamColor(x.no);
@@ -3049,6 +3074,15 @@ function MAIN() {
     var r = anSel ? anRows().filter(function (x) { return x.id === anSel; })[0] : null;
     if (!r || !Array.isArray(r.boxes) || !r.boxes.length) { g.innerHTML = ''; return; }
     var h = [];
+    // rooms, areas and corridors drawn along their own outline (polys: [[x, y, x, y, …], …] in plan units; the user 1 Dec 2026)
+    if (Array.isArray(r.polys) && r.polys.length) {
+      r.polys.forEach(function (P) {
+        if (!Array.isArray(P) || P.length < 6 || !P.every(isFinite)) return;
+        var q = []; for (var i = 0; i < P.length; i += 2) q.push(f1(P[i]) + ',' + f1(P[i + 1]));
+        h.push('<polygon class="elh" points="' + q.join(' ') + '"/>');
+      });
+      g.innerHTML = h.join(''); return;
+    }
     // a row of wall pieces (fill = 1, e.g. the core's walls): each piece painted solid, no frame
     if (r.fill) {
       r.boxes.forEach(function (b) {

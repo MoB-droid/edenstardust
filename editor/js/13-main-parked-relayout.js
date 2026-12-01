@@ -358,7 +358,7 @@
     // seats by type: a desk's type is the program type of the person sitting there, else its own (OSH, S or OS)
     var byTy = {}, sets = { all: { total: [], used: [], free: [] } };
     allDesks.forEach(function (d) {
-      var s0 = d.dataset.s, ty = deskTy[s0] || autoType(d), k = claim[s0] ? 'used' : 'free';
+      var s0 = d.dataset.s, ty = autoType(d), k = claim[s0] ? 'used' : 'free';   // the layout's own type (the user 1 Dec 2026: every type shown, OSH apart)
       var g = byTy[ty] = byTy[ty] || { total: [], used: [], free: [] };
       g.total.push(s0); g[k].push(s0); sets.all.total.push(s0); sets.all[k].push(s0);
     });
@@ -412,6 +412,17 @@
                   return '<button type="button" class="tt ' + k[0] + '" data-ty="' + t + '" data-k="' + k[0] + '" aria-pressed="false" aria-label="' + esc(nm + ' · ' + k[1] + ': ' + g[k[0]].length) + '" title="Show ' + esc(nm.toLowerCase() + ' · ' + k[1].toLowerCase()) + ' on the plan">' + g[k[0]].length + '</button>';
                 }).join('');
             }).join('') + '</div>';
+        })()
+      // meeting rooms and phone booths from the layout reading (the user 1 Dec 2026): rooms and their seats
+      + (function () {
+          var E = LAYOUT && LAYOUT.elements, rows = E && Array.isArray(E.rows) ? E.rows : [];
+          var M = [['3d', 'Big meeting rooms'], ['3e', 'Mid meeting rooms'], ['3f', 'Small meeting rooms'], ['3g', 'Lounge meeting rooms'], ['3j', 'Phone booths']].map(function (p) {
+            var r = rows.filter(function (x) { return x.id === p[0]; })[0]; if (!r || !(r.n > 0)) return null;
+            var seats = ((r.note || '').match(/:\s*([\d,\s]+)$/) || [])[1];
+            var n = seats ? seats.split(',').reduce(function (a, v) { return a + (+v || 0); }, 0) : (p[0] === '3j' ? r.n : null);
+            return '<span class="tl">' + esc(p[1]) + '</span><span class="tt">' + r.n + '</span><span class="tt">' + (n == null ? '–' : n) + '</span><span></span>';
+          }).filter(Boolean);
+          return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
         })()
       + '</div>'
       + '<div class="cgroup laygrp sitgrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Sitting arrangement</h2>' + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {

@@ -151,7 +151,21 @@
   }
   function rowHidden(id) { return store.ptype[id] === 'OSH'; }
   // a desk's own type when nobody with a program type sits there: OSH, S (a single desk) or OS
-  function autoType(d) { return isOshDesk(d) ? 'OSH' : isSingleDesk(d) ? 'S' : 'OS'; }
+  // a desk's own type: the room it stands in as the layout reading found it (M, S, C, R2–R10), else OSH / S / OS
+  function roomType(d) {
+    var E = LAYOUT && LAYOUT.elements, s0 = +d.dataset.s, D0 = LAYOUT && LAYOUT.desks && LAYOUT.desks[s0 - 1];
+    if (!E || !Array.isArray(E.rows) || !D0) return null;
+    var c = [(D0[0] + D0[2]) / 2, (D0[1] + D0[3]) / 2], hit = null;
+    E.rows.forEach(function (r) {
+      var t = r.id === '5a' ? 'M' : r.id === '5b' ? 'S' : r.id === '5d' ? 'C' : r.id === '5c' ? 'R' : null; if (!t || hit || !Array.isArray(r.boxes)) return;
+      r.boxes.forEach(function (b) { if (hit || !(c[0] > b[0] && c[0] < b[2] && c[1] > b[1] && c[1] < b[3])) return;
+        if (t !== 'R') { hit = t; return; }
+        var n = LAYOUT.desks.filter(function (q) { var x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }).length;
+        hit = n >= 2 && n <= 10 ? 'R' + n : null; });
+    });
+    return hit;
+  }
+  function autoType(d) { return roomType(d) || (isOshDesk(d) ? 'OSH' : isSingleDesk(d) ? 'S' : 'OS'); }
   window.__oshReady = function () { oshKey = null; relayout(); };
   // "Transparent? y / n" red flags: y = glass (the seats stay OS), n = opaque (they become OSH); the same answer again
   // takes it back. Saved with the layout (plan/current, field flags) for everyone.

@@ -8,6 +8,15 @@
     var r = anSel ? anRows().filter(function (x) { return x.id === anSel; })[0] : null;
     if (!r || !Array.isArray(r.boxes) || !r.boxes.length) { g.innerHTML = ''; return; }
     var h = [];
+    // rooms, areas and corridors drawn along their own outline (polys: [[x, y, x, y, …], …] in plan units; the user 1 Dec 2026)
+    if (Array.isArray(r.polys) && r.polys.length) {
+      r.polys.forEach(function (P) {
+        if (!Array.isArray(P) || P.length < 6 || !P.every(isFinite)) return;
+        var q = []; for (var i = 0; i < P.length; i += 2) q.push(f1(P[i]) + ',' + f1(P[i + 1]));
+        h.push('<polygon class="elh" points="' + q.join(' ') + '"/>');
+      });
+      g.innerHTML = h.join(''); return;
+    }
     // a row of wall pieces (fill = 1, e.g. the core's walls): each piece painted solid, no frame
     if (r.fill) {
       r.boxes.forEach(function (b) {

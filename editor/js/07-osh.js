@@ -2,7 +2,7 @@
 // this page keeps the answer (L.osh), the question flags and the re-check of layouts read with older rules.
 // OSH_V = the version of the OSH rules (the same number as on the server: raise both together); stored layouts with a
 // lower oshv are read again once. ASK_TRANSPARENT: the "Transparent? y / n" question (C2 rule 24), paused by the user.
-var OSH_V = 5, OSH_REV = 0, ASK_TRANSPARENT = false;
+var OSH_V = 6, OSH_REV = 0, ASK_TRANSPARENT = false;
 // OSH seats of a layout from its PDF page: { osh: [seat numbers], ask: [{ seats, at }] } (f = layout units per page point)
 function oshFromPage(lib, page, f, desks, ang, chairs) {
   return pageRaw(lib, page, { ink: 1 }).then(function (raw) { return brain('osh', raw, { f: f || 1, desks: desks, ang: ang || [], chairs: chairs }); });
