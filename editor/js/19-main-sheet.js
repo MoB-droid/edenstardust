@@ -215,7 +215,7 @@
     if (progBusy) return progBusy;
     var lv = (LAYOUT && LAYOUT.v) || 0, seats = seatList();
     progBusy = sheetsCall('make', { seats: seats, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
-      progSheet = { id: r.id, url: r.url, lv: lv, teams: [], at: new Date().toISOString() }; saveProg();
+      progSheet = { id: r.id, url: r.url, lv: lv, plan: window.__edenPlanId || '', teams: [], at: new Date().toISOString() }; saveProg();
       progNote('Program table made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
       progBusy = null;
       // the server checks the sheet against the saved link: read it back only once that link is saved
@@ -250,6 +250,17 @@
   function autoProg(tries) {
     if (!onSite() || !progMeta) return;
     if (!(LAYOUT && LAYOUT.desks && LAYOUT.desks.length && LAYOUT.v)) { if ((tries || 0) < 30) setTimeout(function () { autoProg((tries || 0) + 1); }, 1000); return; }
+    var me = window.__edenPlanId || '';
+    // a plan shared with this user carries the sender's sheet: make this plan its own copy of it, names included
+    if (progSheet && progSheet.id && progSheet.plan && me && progSheet.plan !== me) {
+      if (progTried['clone']) return; progTried['clone'] = 1;
+      sheetsCall('clone', { id: progSheet.id, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
+        progSheet = Object.assign({}, progSheet, { id: r.id, url: r.url, plan: me, at: new Date().toISOString() }); saveProg();
+        progNote('Program table: your own copy was made (from the shared plan) \u00b7 shared with you by email.');
+      }, function () {});
+      return;
+    }
+    if (progSheet && progSheet.id && !progSheet.plan && me) { progSheet.plan = me; saveProg(); }   // sheets made before 2 Dec 2026 (evening)
     if ((progSheet && progSheet.id && progSheet.lv === LAYOUT.v) || progTried[LAYOUT.v]) return;
     progTried[LAYOUT.v] = 1;
     makeProg().catch(function () {});
