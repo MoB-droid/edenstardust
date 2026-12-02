@@ -606,6 +606,13 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .tabletitle #pushsheet { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 #srows tbody.freeseats input.fsin { width: 100%; min-width: 60px; box-sizing: border-box; border: 1px solid transparent; background: transparent; font: inherit; color: var(--fg, #000); padding: 3px 4px; border-radius: 4px; }
 #srows tbody.freeseats input.fsin:hover, #srows tbody.freeseats input.fsin:focus { border-color: var(--line, #d9d8d3); background: #fff; outline: none; }
+/* PROGRAM scrolls inside its own frame (the user 2 Dec 2026): the right-hand buttons stay reachable; the sideways
+   slider sits at the bottom of the frame, always on screen; the column titles stay on top while scrolling */
+.tablewrap:has(> #srows) { overflow: auto !important; max-height: 75vh; scrollbar-width: auto; scrollbar-color: #8C8C8C transparent; }
+.tablewrap:has(> #srows)::-webkit-scrollbar { width: 12px; height: 12px; }
+.tablewrap:has(> #srows)::-webkit-scrollbar-thumb { background: #8C8C8C; border-radius: 6px; border: 2px solid #fff; }
+.tablewrap:has(> #srows)::-webkit-scrollbar-track { background: transparent; }
+#srows thead th { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); }
 </style>
 <main>
   <section class="stack">
