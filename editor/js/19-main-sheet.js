@@ -313,7 +313,14 @@
   });
 
   // PROGRAM shows every seat of the layout (the user 2 Dec 2026): the seats nobody holds are listed at the end, "Free
-  // seats", each with its seat number and its type from the layout; names are filled in the program table. Display only.
+  // seats", each with its seat number and its type from the layout. Their name and the other columns can be typed freely
+  // (saved with the plan, collection seatinfo: { seat: { name, dep, sub, level, link } }); the sheet changes only on Push to sheet.
+  var seatInfo = {}, FS_KEYS = [['name', /^name$/i], ['dep', /^department$/i], ['sub', /^sub\s*department$/i], ['level', /^level$/i], ['link', /^link\s*to\s*other$/i]];
+  if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
+    if (!d) return;
+    d.collection('seatinfo').onSnapshot(function (snap) { var n = {}; snap.docs.forEach(function (doc) { n[doc.id] = doc.data() || {}; }); seatInfo = n; fillFree(); }, function () {});
+  });
+  function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = seatInfo[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
   function freeRows(claim) {
     var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
     if (!tbl) return;
@@ -321,10 +328,36 @@
     else tbl.appendChild(tb);   // always last
     var free = allDesks.filter(function (d) { return !(claim && claim[d.dataset.s]); }).sort(function (a, b) { return a.dataset.s - b.dataset.s; });
     if (!free.length || !(LAYOUT && LAYOUT.desks && LAYOUT.desks.length)) { tb.innerHTML = ''; return; }
-    var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5;
+    var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5, key = free.map(function (d) { return d.dataset.s + autoType(d); }).join(',') + '|' + nC;
+    if (tb.dataset.key === key && tb.contains(document.activeElement)) return;   // typing: keep the rows as they are
     var iSeat = 2, iTy = ths.findIndex(function (h) { return /^\s*type\s*$/i.test(h.textContent); }); if (iTy < 0) iTy = 3;
-    function cells(vals) { var o = ''; for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (vals[i] || '') + '</td>'; return o; }
+    var kOf = ths.map(function (h, i) { if (i === 0 || i === iSeat || i === iTy) return null; var t = h.textContent.trim(), k = FS_KEYS.filter(function (p) { return p[1].test(t); })[0]; return k ? k[0] : null; });
     var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
-    free.forEach(function (d) { var v = {}; v[iSeat] = d.dataset.s; v[iTy] = autoType(d); h += '<tr class="fs" data-seat="' + d.dataset.s + '">' + cells(v) + '</tr>'; });
-    tb.innerHTML = h;
+    free.forEach(function (d) {
+      var n = d.dataset.s, o = '';
+      for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
+      h += '<tr class="fs" data-seat="' + n + '">' + o + '</tr>';
+    });
+    tb.innerHTML = h; tb.dataset.key = key; fillFree();
   }
+  document.getElementById('srows').addEventListener('change', function (e) {
+    var i = e.target; if (!i.classList || !i.classList.contains('fsin')) return;
+    var n = i.dataset.seat, v = Object.assign({}, seatInfo[n] || {}); v[i.dataset.k] = i.value.trim(); if (!v[i.dataset.k]) delete v[i.dataset.k];
+    seatInfo[n] = v;
+    if (db) { var ref = db.collection('seatinfo').doc(String(n)); (Object.keys(v).length ? ref.set(v) : ref.delete()).then(function () {}, function () { showErr('Not saved. You may not have edit access to this page.'); }); }
+  });
+  // Push to sheet (the user 2 Dec 2026): PROGRAM as it is now goes into the program table, by seat number, after a yes
+  function pinfoOf(id, name) { var c = store.pcols || [], k = c.findIndex(function (x) { return String(x).trim().toLowerCase() === name; }), v = store.pinfo[id] || []; return k >= 0 ? (v[k] || '') : ''; }
+  document.getElementById('pushsheet').addEventListener('click', function () {
+    if (!progSheet || !progSheet.id) { showErr(progWhy({ error: onSite() ? 'nosheet' : 'nosite' })); return; }
+    if (!window.confirm('Are you sure? It will change the values in the sheet.')) return;
+    var b = this, bySeat = {};
+    document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m').forEach(function (r) {
+      if (r.classList.contains('unused') || r.classList.contains('pgone')) return;
+      var n = deskOfRow(r), g = r.closest('tbody.grp'), t = g && g.dataset.t, id = r.dataset.s; if (!n) return;
+      bySeat[n] = [cap(store.names[id] || ''), pinfoOf(id, 'department'), pinfoOf(id, 'sub department'), cap(store.teams[t] || ''), '', pinfoOf(id, 'level'), (store.flags && '') || ''];
+    });
+    Object.keys(seatInfo).forEach(function (n) { if (bySeat[n]) return; var v = seatInfo[n]; bySeat[n] = [v.name || '', v.dep || '', v.sub || '', '', '', v.level || '', v.link || '']; });
+    busy(b, true);
+    sheetsCall('fill', { id: progSheet.id, bySeat: bySeat }).then(function (r) { busy(b, false); progNote('Pushed to the program table: ' + r.written + ' seats written.'); }, function (e) { busy(b, false); showErr(progWhy(e)); });
+  });

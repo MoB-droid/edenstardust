@@ -601,6 +601,11 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 /* PROGRAM: the free seats of the layout, after the teams (the user 2 Dec 2026) */
 #srows tbody.freeseats tr.fshead td { padding-top: 14px; color: var(--muted, #6b6a65); }
 #srows tbody.freeseats tr.fs td { color: var(--muted, #6b6a65); }
+/* Push to sheet, right of the PROGRAM title (the user 2 Dec 2026) */
+.tabletitle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tabletitle #pushsheet { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+#srows tbody.freeseats input.fsin { width: 100%; min-width: 60px; box-sizing: border-box; border: 1px solid transparent; background: transparent; font: inherit; color: var(--fg, #000); padding: 3px 4px; border-radius: 4px; }
+#srows tbody.freeseats input.fsin:hover, #srows tbody.freeseats input.fsin:focus { border-color: var(--line, #d9d8d3); background: #fff; outline: none; }
 </style>
 <main>
   <section class="stack">
@@ -665,7 +670,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
       <p class="saveerr" id="saveerr" hidden></p>
       <p class="saveerr messy" id="messymsg" hidden>Your table is messy. I can't understand the information in it. Please use my format. <button type="button" class="undo dlfmt" id="dlfmt">Download format</button></p>
     </div>
-    <div class="totrow tabletitle"><h2>PROGRAM</h2></div>
+    <div class="totrow tabletitle"><h2>PROGRAM</h2><button type="button" id="pushsheet" class="undo tip" data-tip="write PROGRAM into the program table (Google Sheet)">Push to sheet</button></div>
     <p class="prognote" id="prognote" hidden></p>
     <div class="tablewrap"><table class="seats" id="srows">
       <thead><tr><th class="num" aria-label="Open"></th><th>Name</th><th class="num">Seat</th><th class="num">Type</th><th class="del"><span class="acts"><button type="button" id="addteam" class="undo tip" data-tip="add team" aria-label="Add team">+</button><span class="delwrap"><button type="button" id="delprog" class="delbtn tip" data-tip="delete the whole program" aria-label="Delete all"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></span></th></tr></thead>
@@ -4357,7 +4362,14 @@ function MAIN() {
   });
 
   // PROGRAM shows every seat of the layout (the user 2 Dec 2026): the seats nobody holds are listed at the end, "Free
-  // seats", each with its seat number and its type from the layout; names are filled in the program table. Display only.
+  // seats", each with its seat number and its type from the layout. Their name and the other columns can be typed freely
+  // (saved with the plan, collection seatinfo: { seat: { name, dep, sub, level, link } }); the sheet changes only on Push to sheet.
+  var seatInfo = {}, FS_KEYS = [['name', /^name$/i], ['dep', /^department$/i], ['sub', /^sub\s*department$/i], ['level', /^level$/i], ['link', /^link\s*to\s*other$/i]];
+  if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
+    if (!d) return;
+    d.collection('seatinfo').onSnapshot(function (snap) { var n = {}; snap.docs.forEach(function (doc) { n[doc.id] = doc.data() || {}; }); seatInfo = n; fillFree(); }, function () {});
+  });
+  function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = seatInfo[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
   function freeRows(claim) {
     var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
     if (!tbl) return;
@@ -4365,13 +4377,39 @@ function MAIN() {
     else tbl.appendChild(tb);   // always last
     var free = allDesks.filter(function (d) { return !(claim && claim[d.dataset.s]); }).sort(function (a, b) { return a.dataset.s - b.dataset.s; });
     if (!free.length || !(LAYOUT && LAYOUT.desks && LAYOUT.desks.length)) { tb.innerHTML = ''; return; }
-    var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5;
+    var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5, key = free.map(function (d) { return d.dataset.s + autoType(d); }).join(',') + '|' + nC;
+    if (tb.dataset.key === key && tb.contains(document.activeElement)) return;   // typing: keep the rows as they are
     var iSeat = 2, iTy = ths.findIndex(function (h) { return /^\s*type\s*$/i.test(h.textContent); }); if (iTy < 0) iTy = 3;
-    function cells(vals) { var o = ''; for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (vals[i] || '') + '</td>'; return o; }
+    var kOf = ths.map(function (h, i) { if (i === 0 || i === iSeat || i === iTy) return null; var t = h.textContent.trim(), k = FS_KEYS.filter(function (p) { return p[1].test(t); })[0]; return k ? k[0] : null; });
     var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
-    free.forEach(function (d) { var v = {}; v[iSeat] = d.dataset.s; v[iTy] = autoType(d); h += '<tr class="fs" data-seat="' + d.dataset.s + '">' + cells(v) + '</tr>'; });
-    tb.innerHTML = h;
+    free.forEach(function (d) {
+      var n = d.dataset.s, o = '';
+      for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
+      h += '<tr class="fs" data-seat="' + n + '">' + o + '</tr>';
+    });
+    tb.innerHTML = h; tb.dataset.key = key; fillFree();
   }
+  document.getElementById('srows').addEventListener('change', function (e) {
+    var i = e.target; if (!i.classList || !i.classList.contains('fsin')) return;
+    var n = i.dataset.seat, v = Object.assign({}, seatInfo[n] || {}); v[i.dataset.k] = i.value.trim(); if (!v[i.dataset.k]) delete v[i.dataset.k];
+    seatInfo[n] = v;
+    if (db) { var ref = db.collection('seatinfo').doc(String(n)); (Object.keys(v).length ? ref.set(v) : ref.delete()).then(function () {}, function () { showErr('Not saved. You may not have edit access to this page.'); }); }
+  });
+  // Push to sheet (the user 2 Dec 2026): PROGRAM as it is now goes into the program table, by seat number, after a yes
+  function pinfoOf(id, name) { var c = store.pcols || [], k = c.findIndex(function (x) { return String(x).trim().toLowerCase() === name; }), v = store.pinfo[id] || []; return k >= 0 ? (v[k] || '') : ''; }
+  document.getElementById('pushsheet').addEventListener('click', function () {
+    if (!progSheet || !progSheet.id) { showErr(progWhy({ error: onSite() ? 'nosheet' : 'nosite' })); return; }
+    if (!window.confirm('Are you sure? It will change the values in the sheet.')) return;
+    var b = this, bySeat = {};
+    document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m').forEach(function (r) {
+      if (r.classList.contains('unused') || r.classList.contains('pgone')) return;
+      var n = deskOfRow(r), g = r.closest('tbody.grp'), t = g && g.dataset.t, id = r.dataset.s; if (!n) return;
+      bySeat[n] = [cap(store.names[id] || ''), pinfoOf(id, 'department'), pinfoOf(id, 'sub department'), cap(store.teams[t] || ''), '', pinfoOf(id, 'level'), (store.flags && '') || ''];
+    });
+    Object.keys(seatInfo).forEach(function (n) { if (bySeat[n]) return; var v = seatInfo[n]; bySeat[n] = [v.name || '', v.dep || '', v.sub || '', '', '', v.level || '', v.link || '']; });
+    busy(b, true);
+    sheetsCall('fill', { id: progSheet.id, bySeat: bySeat }).then(function (r) { busy(b, false); progNote('Pushed to the program table: ' + r.written + ' seats written.'); }, function (e) { busy(b, false); showErr(progWhy(e)); });
+  });
   // ---- Where downloads go: each Download button (layout, program) has its own place, shown as one icon
   // (this computer or Google Drive) with a Change button that lists the places. Google Drive asks for a folder;
   // a file with the same name in that folder is updated. Saved in db meta/dest: { layout: {to, folder}, program: {to, folder} }.
