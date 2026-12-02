@@ -575,3 +575,10 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .seats.wide td.tn * { max-width: 84px !important; }
 .tablewrap:has(> .seats.wide) { overflow-x: auto !important; }
 main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-child .seats.wide td.nm, .seats.wide td.tn, .seats.wide td.nm { min-width: 0 !important; }
+
+/* LAY OUT header: Program table + Refresh on the right (the user 2 Dec 2026) */
+.layhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progbtns { display: flex; gap: 6px; align-items: center; }
+.progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
+.progbtns button[aria-busy="true"] { opacity: .5; cursor: progress; }

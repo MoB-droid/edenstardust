@@ -591,6 +591,13 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .seats.wide td.tn * { max-width: 84px !important; }
 .tablewrap:has(> .seats.wide) { overflow-x: auto !important; }
 main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-child .seats.wide td.nm, .seats.wide td.tn, .seats.wide td.nm { min-width: 0 !important; }
+
+/* LAY OUT header: Program table + Refresh on the right (the user 2 Dec 2026) */
+.layhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progbtns { display: flex; gap: 6px; align-items: center; }
+.progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
+.progbtns button[aria-busy="true"] { opacity: .5; cursor: progress; }
 </style>
 <main>
   <section class="stack">
@@ -626,7 +633,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
         <div class="btnrow"><button type="button" id="uplayout" class="undo tip span3" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout">Upload<br>layout</button></div>
         <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
         <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
-        <div class="btnrow trio"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program">Upload<br>program</button><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="take the program from a Google Sheet (it stays linked)" aria-label="Link a Google Sheet">Link<br>sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
+        <div class="btnrow trio"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program">Upload<br>program</button><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
         <input type="file" id="upfile" accept=".csv,.xlsx,.xls,.txt" hidden>
         </div>
 </div>
@@ -3027,7 +3034,9 @@ function MAIN() {
     var smg = document.getElementById('shortmsg'); if (smg && el.contains(smg)) smg.parentNode.removeChild(smg);
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
-      '<div class="cgroup laygrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2><div class="sum-stats">'
+      '<div class="cgroup laygrp"><div class="layhead"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2>'
+      // the layout's seating program sheet (the user 2 Dec 2026): open it in a new window; Refresh reads it back into PROGRAM
+      + '<span class="progbtns"><button type="button" id="progtab" class="undo">Program table</button><button type="button" id="progref" class="undo tip" data-tip="Refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
       + '<button type="button" class="st free" data-ty="all" data-k="free" aria-pressed="false" title="Show the available seats on the plan"><b>' + free + '</b><span>Available</span></button>'
@@ -3588,8 +3597,9 @@ function MAIN() {
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
     d.collection('meta').onSnapshot(function (snap) {
-      var v = null, sh = null, fo = null, de = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
+      var v = null, sh = null, fo = null, de = null, ps = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'progsheet' && b && b.id) ps = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
       if (window.__setSheetMeta) window.__setSheetMeta(sh);
+      if (window.__setProgSheet) window.__setProgSheet(ps);
       if (window.__setDest) window.__setDest(de, fo);
       titleVal = v; paintTitle();
     }, function () {});
@@ -4037,8 +4047,8 @@ function MAIN() {
   var sheetBtn = document.getElementById('sheet'), sheetUp = document.getElementById('sheet-up');
   function paintSheet() {
     var on = !!(sheetMeta && sheetMeta.id);
-    sheetBtn.innerHTML = on ? 'Link<br>sheet ✓' : 'Link<br>sheet';
-    sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'take the program from a Google Sheet (it stays linked)';
+    sheetBtn.innerHTML = on ? 'Upload<br>G.sheet ✓' : 'Upload<br>G.sheet';
+    sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'optional: read your own Google Sheet into the layout’s program table';
     sheetBtn.title = on ? sheetMeta.name : '';
     sheetUp.hidden = true; sheetUp.disabled = !on;   // Update sheet is the first option of the Link sheet menu
   }
@@ -4128,6 +4138,8 @@ function MAIN() {
     progNote('Linked to ' + fname + ' (Google Sheet) · updated ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' +
       res.teams.length + ' teams · ' + nSeats + ' seats' + (nPeople ? ' · ' + nPeople + ' people' : '') +
       (nNew ? ' · ' + nNew + ' new' : '') + (nGone ? ' · ' + nGone + ' removed' : '') + (how ? ' · ' + how : '') + '.');
+
+    pushToProg();
   }
   window.__syncProgram = function (res, name) { sheetMeta = sheetMeta || { id: 'test', name: name, teams: [] }; syncProgram(res, name, ''); };   // for tests
   // ---- Sheet tabs = milestones (set by the user 24 Nov 2026): a Google Sheet or an Excel file with two or more tabs
@@ -4224,6 +4236,96 @@ function MAIN() {
   sheetUp.addEventListener('click', updateFromSheet);
   window.__setSheetMeta = function (v) { sheetMeta = v; paintSheet(); };
 
+
+  // ---- The layout's seating program sheet (the user 2 Dec 2026). Every new layout gets its own Google Sheet: a copy of
+  // the template "SEATING PROGRAM FORMAT" in the site's Drive folder, one row per seat (locked seat number + seat type),
+  // shared with the plan's owner. "Program table" opens it in a new window; Refresh reads it back into PROGRAM (people
+  // keep the seat number written next to them). Upload G.sheet (optional) reads the user's own sheet into it.
+  var progSheet = null, progMeta = false, progBusy = null, progTried = {};
+  function sheetsCall(op, q) { return window.__edenSheets ? window.__edenSheets(op, q) : Promise.reject({ error: 'nosite' }); }
+  function progWhy(e) {
+    e = e || {};
+    return e.error === 'noeden' ? 'The program table is not switched on yet: the site\u2019s Google account is not connected.'
+      : e.error === 'nosheet' ? 'No program table for this layout yet.' : e.error === 'nosite' ? 'The program table works on edenstardust.com.'
+      : 'Could not reach the program table. Try again.';
+  }
+  function seatList() { return ((LAYOUT && LAYOUT.desks) || []).map(function (_, i) { var d = deskBy[String(i + 1)]; return [i + 1, d ? autoType(d) : 'OS']; }); }
+  function saveProg() { if (db && progSheet) db.collection('meta').doc('progsheet').set(progSheet).then(function () {}, function () {}); }
+  function makeProg() {
+    if (progBusy) return progBusy;
+    var lv = (LAYOUT && LAYOUT.v) || 0, seats = seatList();
+    progBusy = sheetsCall('make', { seats: seats, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
+      progSheet = { id: r.id, url: r.url, lv: lv, teams: [], at: new Date().toISOString() }; saveProg();
+      progNote('Program table made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
+      progBusy = null; return refreshProg();
+    }, function (e) { progBusy = null; throw e; });
+    return progBusy;
+  }
+  function refreshProg() {
+    if (!progSheet || !progSheet.id) return makeProg();
+    return sheetsCall('read', { id: progSheet.id }).then(function (res) {
+      if (!res.teams || !res.teams.length) { progNote('Program table: ' + res.seats + ' seats · no names or teams yet. Fill it in, then press Refresh.'); return; }
+      var ids = syncProgram(res, 'Program table', '', { prev: progSheet.teams || [] }) || [];
+      batch(function () { res.teams.forEach(function (g, gi) { var t = ids[gi]; if (!t) return; (g.seatNo || []).forEach(function (n, i) { var id = t + '-' + (i + 1); if ((store.pseat[id] || '') !== String(n)) writePseat(id, n); }); }); });
+      progSheet.teams = ids; progSheet.read = new Date().toISOString(); saveProg();
+      relayout(); suggest();
+      progNote('Program table read: ' + res.teams.length + ' teams · ' + res.people + ' people · ' + res.seats + ' seats.');
+    });
+  }
+  // after the user's own sheet was read (Upload G.sheet): the seating goes into the program table, by seat number
+  function pushToProg() {
+    if (!progSheet || !progSheet.id) return;
+    suggestDone.then(function () {
+      var bySeat = {};
+      document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m').forEach(function (r) {
+        if (r.classList.contains('unused') || r.classList.contains('pgone')) return;
+        var n = deskOfRow(r), t = r.closest('tbody.grp') && r.closest('tbody.grp').dataset.t; if (!n) return;
+        bySeat[n] = [cap(store.names[r.dataset.s] || ''), '', '', store.teams[t] || '', '', '', ''];
+      });
+      return sheetsCall('fill', { id: progSheet.id, bySeat: bySeat });
+    }).then(function (r) { if (r) progNote('Program table updated: ' + r.written + ' seats written.'); }, function (e) { showErr(progWhy(e)); });
+  }
+  function autoProg(tries) {
+    if (!onSite() || !progMeta) return;
+    if (!(LAYOUT && LAYOUT.desks && LAYOUT.desks.length && LAYOUT.v)) { if ((tries || 0) < 30) setTimeout(function () { autoProg((tries || 0) + 1); }, 1000); return; }
+    if ((progSheet && progSheet.id && progSheet.lv === LAYOUT.v) || progTried[LAYOUT.v]) return;
+    progTried[LAYOUT.v] = 1;
+    makeProg().catch(function () {});
+  }
+  window.__setProgSheet = function (v) { progSheet = v; progMeta = true; autoProg(0); };
+  // the master connects the site's Google account once (eden@edenstardust.com, Drive): Google's own sign-in window
+  function connectEden() {
+    return googleReady().then(function () { return new Promise(function (ok, bad) {
+      window.google.accounts.oauth2.initCodeClient({ client_id: GSHEET.clientId, scope: 'openid email https://www.googleapis.com/auth/drive',
+        ux_mode: 'popup', hint: 'eden@edenstardust.com', select_account: true,
+        callback: function (r) { if (r && r.code) ok(r.code); else bad({ error: 'denied' }); },
+        error_callback: function () { bad({ error: 'denied' }); } }).requestCode();
+    }); }).then(function (code) { return sheetsCall('connect', { code: code }); });
+  }
+  function offerConnect(er) {
+    if (!er || er.error !== 'noeden') { showErr(progWhy(er)); return; }
+    sheetsCall('status').then(function (st) {
+      if (!st.master) { showErr(progWhy(er)); return; }
+      if (!st.secret) { showErr('Program table: the Google client secret is not on the server yet (GOOGLE_CLIENT_SECRET).'); return; }
+      if (!window.confirm('Connect the site\u2019s Google account now? Sign in as eden@edenstardust.com in the next window.')) return;
+      connectEden().then(function () { progNote('eden@edenstardust.com connected. Making the program table\u2026'); progTried = {}; return makeProg(); })
+        .then(function () { if (progSheet && progSheet.url) window.open(progSheet.url, '_blank', 'noopener'); }, function (e) { showErr('Not connected: ' + ((e && (e.why || e.error)) || 'try again') + (e && e.email ? ' (signed in as ' + e.email + ')' : '')); });
+    }, function () { showErr(progWhy(er)); });
+  }
+  function busy(b, on) { if (b) { b.setAttribute('aria-busy', on ? 'true' : 'false'); b.disabled = !!on; } }
+  document.getElementById('summ').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#progtab, #progref'); if (!b) return;
+    e.preventDefault();
+    if (b.id === 'progtab') {
+      if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
+      var w = window.open('', '_blank'); busy(b, true);
+      makeProg().then(function () { busy(b, false); if (progSheet && progSheet.url && w) w.location = progSheet.url; else if (w) w.close(); },
+        function (er) { busy(b, false); if (w) w.close(); offerConnect(er); });
+      return;
+    }
+    busy(b, true);
+    refreshProg().then(function () { busy(b, false); }, function (er) { busy(b, false); offerConnect(er); });
+  });
   // ---- Where downloads go: each Download button (layout, program) has its own place, shown as one icon
   // (this computer or Google Drive) with a Change button that lists the places. Google Drive asks for a folder;
   // a file with the same name in that folder is updated. Saved in db meta/dest: { layout: {to, folder}, program: {to, folder} }.

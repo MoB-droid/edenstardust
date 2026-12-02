@@ -256,6 +256,16 @@
     }, function (e) { throw (e && e.code) ? e : { code: 'brain', status: 0 }; });
   };
 
+  // The seating program sheet (the user 2 Dec 2026): the "sheets" function makes, reads and fills the layout's own Google
+  // Sheet (a copy of the template in the site's Drive folder). op = 'status' | 'make' | 'read' | 'fill'.
+  window.__edenSheets = function (op, q) {
+    return sb.auth.getSession().then(function (r) {
+      var tok = r && r.data && r.data.session && r.data.session.access_token;
+      if (!tok) throw { code: 'signin' };
+      return fetch(SUPABASE_URL + '/functions/v1/sheets', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: SUPABASE_KEY, 'x-op': op, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ plan: planId }, q || {})) });
+    }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw j || { error: 'failed' }; return j; }); });
+  };
+
   window.claude = {
     use: function (name) {
       if (name === 'db') return ready.then(function () { return dbApi; });

@@ -29,8 +29,9 @@
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
     d.collection('meta').onSnapshot(function (snap) {
-      var v = null, sh = null, fo = null, de = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
+      var v = null, sh = null, fo = null, de = null, ps = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'progsheet' && b && b.id) ps = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
       if (window.__setSheetMeta) window.__setSheetMeta(sh);
+      if (window.__setProgSheet) window.__setProgSheet(ps);
       if (window.__setDest) window.__setDest(de, fo);
       titleVal = v; paintTitle();
     }, function () {});

@@ -7,8 +7,8 @@
   var sheetBtn = document.getElementById('sheet'), sheetUp = document.getElementById('sheet-up');
   function paintSheet() {
     var on = !!(sheetMeta && sheetMeta.id);
-    sheetBtn.innerHTML = on ? 'Link<br>sheet ✓' : 'Link<br>sheet';
-    sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'take the program from a Google Sheet (it stays linked)';
+    sheetBtn.innerHTML = on ? 'Upload<br>G.sheet ✓' : 'Upload<br>G.sheet';
+    sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'optional: read your own Google Sheet into the layout’s program table';
     sheetBtn.title = on ? sheetMeta.name : '';
     sheetUp.hidden = true; sheetUp.disabled = !on;   // Update sheet is the first option of the Link sheet menu
   }
@@ -98,6 +98,8 @@
     progNote('Linked to ' + fname + ' (Google Sheet) · updated ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' +
       res.teams.length + ' teams · ' + nSeats + ' seats' + (nPeople ? ' · ' + nPeople + ' people' : '') +
       (nNew ? ' · ' + nNew + ' new' : '') + (nGone ? ' · ' + nGone + ' removed' : '') + (how ? ' · ' + how : '') + '.');
+
+    pushToProg();
   }
   window.__syncProgram = function (res, name) { sheetMeta = sheetMeta || { id: 'test', name: name, teams: [] }; syncProgram(res, name, ''); };   // for tests
   // ---- Sheet tabs = milestones (set by the user 24 Nov 2026): a Google Sheet or an Excel file with two or more tabs
@@ -194,3 +196,93 @@
   sheetUp.addEventListener('click', updateFromSheet);
   window.__setSheetMeta = function (v) { sheetMeta = v; paintSheet(); };
 
+
+  // ---- The layout's seating program sheet (the user 2 Dec 2026). Every new layout gets its own Google Sheet: a copy of
+  // the template "SEATING PROGRAM FORMAT" in the site's Drive folder, one row per seat (locked seat number + seat type),
+  // shared with the plan's owner. "Program table" opens it in a new window; Refresh reads it back into PROGRAM (people
+  // keep the seat number written next to them). Upload G.sheet (optional) reads the user's own sheet into it.
+  var progSheet = null, progMeta = false, progBusy = null, progTried = {};
+  function sheetsCall(op, q) { return window.__edenSheets ? window.__edenSheets(op, q) : Promise.reject({ error: 'nosite' }); }
+  function progWhy(e) {
+    e = e || {};
+    return e.error === 'noeden' ? 'The program table is not switched on yet: the site\u2019s Google account is not connected.'
+      : e.error === 'nosheet' ? 'No program table for this layout yet.' : e.error === 'nosite' ? 'The program table works on edenstardust.com.'
+      : 'Could not reach the program table. Try again.';
+  }
+  function seatList() { return ((LAYOUT && LAYOUT.desks) || []).map(function (_, i) { var d = deskBy[String(i + 1)]; return [i + 1, d ? autoType(d) : 'OS']; }); }
+  function saveProg() { if (db && progSheet) db.collection('meta').doc('progsheet').set(progSheet).then(function () {}, function () {}); }
+  function makeProg() {
+    if (progBusy) return progBusy;
+    var lv = (LAYOUT && LAYOUT.v) || 0, seats = seatList();
+    progBusy = sheetsCall('make', { seats: seats, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
+      progSheet = { id: r.id, url: r.url, lv: lv, teams: [], at: new Date().toISOString() }; saveProg();
+      progNote('Program table made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
+      progBusy = null; return refreshProg();
+    }, function (e) { progBusy = null; throw e; });
+    return progBusy;
+  }
+  function refreshProg() {
+    if (!progSheet || !progSheet.id) return makeProg();
+    return sheetsCall('read', { id: progSheet.id }).then(function (res) {
+      if (!res.teams || !res.teams.length) { progNote('Program table: ' + res.seats + ' seats · no names or teams yet. Fill it in, then press Refresh.'); return; }
+      var ids = syncProgram(res, 'Program table', '', { prev: progSheet.teams || [] }) || [];
+      batch(function () { res.teams.forEach(function (g, gi) { var t = ids[gi]; if (!t) return; (g.seatNo || []).forEach(function (n, i) { var id = t + '-' + (i + 1); if ((store.pseat[id] || '') !== String(n)) writePseat(id, n); }); }); });
+      progSheet.teams = ids; progSheet.read = new Date().toISOString(); saveProg();
+      relayout(); suggest();
+      progNote('Program table read: ' + res.teams.length + ' teams · ' + res.people + ' people · ' + res.seats + ' seats.');
+    });
+  }
+  // after the user's own sheet was read (Upload G.sheet): the seating goes into the program table, by seat number
+  function pushToProg() {
+    if (!progSheet || !progSheet.id) return;
+    suggestDone.then(function () {
+      var bySeat = {};
+      document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m').forEach(function (r) {
+        if (r.classList.contains('unused') || r.classList.contains('pgone')) return;
+        var n = deskOfRow(r), t = r.closest('tbody.grp') && r.closest('tbody.grp').dataset.t; if (!n) return;
+        bySeat[n] = [cap(store.names[r.dataset.s] || ''), '', '', store.teams[t] || '', '', '', ''];
+      });
+      return sheetsCall('fill', { id: progSheet.id, bySeat: bySeat });
+    }).then(function (r) { if (r) progNote('Program table updated: ' + r.written + ' seats written.'); }, function (e) { showErr(progWhy(e)); });
+  }
+  function autoProg(tries) {
+    if (!onSite() || !progMeta) return;
+    if (!(LAYOUT && LAYOUT.desks && LAYOUT.desks.length && LAYOUT.v)) { if ((tries || 0) < 30) setTimeout(function () { autoProg((tries || 0) + 1); }, 1000); return; }
+    if ((progSheet && progSheet.id && progSheet.lv === LAYOUT.v) || progTried[LAYOUT.v]) return;
+    progTried[LAYOUT.v] = 1;
+    makeProg().catch(function () {});
+  }
+  window.__setProgSheet = function (v) { progSheet = v; progMeta = true; autoProg(0); };
+  // the master connects the site's Google account once (eden@edenstardust.com, Drive): Google's own sign-in window
+  function connectEden() {
+    return googleReady().then(function () { return new Promise(function (ok, bad) {
+      window.google.accounts.oauth2.initCodeClient({ client_id: GSHEET.clientId, scope: 'openid email https://www.googleapis.com/auth/drive',
+        ux_mode: 'popup', hint: 'eden@edenstardust.com', select_account: true,
+        callback: function (r) { if (r && r.code) ok(r.code); else bad({ error: 'denied' }); },
+        error_callback: function () { bad({ error: 'denied' }); } }).requestCode();
+    }); }).then(function (code) { return sheetsCall('connect', { code: code }); });
+  }
+  function offerConnect(er) {
+    if (!er || er.error !== 'noeden') { showErr(progWhy(er)); return; }
+    sheetsCall('status').then(function (st) {
+      if (!st.master) { showErr(progWhy(er)); return; }
+      if (!st.secret) { showErr('Program table: the Google client secret is not on the server yet (GOOGLE_CLIENT_SECRET).'); return; }
+      if (!window.confirm('Connect the site\u2019s Google account now? Sign in as eden@edenstardust.com in the next window.')) return;
+      connectEden().then(function () { progNote('eden@edenstardust.com connected. Making the program table\u2026'); progTried = {}; return makeProg(); })
+        .then(function () { if (progSheet && progSheet.url) window.open(progSheet.url, '_blank', 'noopener'); }, function (e) { showErr('Not connected: ' + ((e && (e.why || e.error)) || 'try again') + (e && e.email ? ' (signed in as ' + e.email + ')' : '')); });
+    }, function () { showErr(progWhy(er)); });
+  }
+  function busy(b, on) { if (b) { b.setAttribute('aria-busy', on ? 'true' : 'false'); b.disabled = !!on; } }
+  document.getElementById('summ').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#progtab, #progref'); if (!b) return;
+    e.preventDefault();
+    if (b.id === 'progtab') {
+      if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
+      var w = window.open('', '_blank'); busy(b, true);
+      makeProg().then(function () { busy(b, false); if (progSheet && progSheet.url && w) w.location = progSheet.url; else if (w) w.close(); },
+        function (er) { busy(b, false); if (w) w.close(); offerConnect(er); });
+      return;
+    }
+    busy(b, true);
+    refreshProg().then(function () { busy(b, false); }, function (er) { busy(b, false); offerConnect(er); });
+  });
