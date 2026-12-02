@@ -315,12 +315,14 @@
   // PROGRAM shows every seat of the layout (the user 2 Dec 2026): the seats nobody holds are listed at the end, "Free
   // seats", each with its seat number and its type from the layout. Their name and the other columns can be typed freely
   // (saved with the plan, collection seatinfo: { seat: { name, dep, sub, level, link } }); the sheet changes only on Push to sheet.
-  var seatInfo = {}, FS_KEYS = [['name', /^name$/i], ['dep', /^department$/i], ['sub', /^sub\s*department$/i], ['level', /^level$/i], ['link', /^link\s*to\s*other$/i]];
+  var seatInfo = {};
+  // (freeRows runs in the first relayout, before this part's lines have run: its names live inside functions)
+  function fsKeys() { return [['name', /^name$/i], ['dep', /^department$/i], ['sub', /^sub\s*department$/i], ['level', /^level$/i], ['link', /^link\s*to\s*other$/i]]; }
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
     d.collection('seatinfo').onSnapshot(function (snap) { var n = {}; snap.docs.forEach(function (doc) { n[doc.id] = doc.data() || {}; }); seatInfo = n; fillFree(); }, function () {});
   });
-  function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = seatInfo[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
+  function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = (seatInfo || {})[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
   function freeRows(claim) {
     var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
     if (!tbl) return;
@@ -331,7 +333,7 @@
     var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5, key = free.map(function (d) { return d.dataset.s + autoType(d); }).join(',') + '|' + nC;
     if (tb.dataset.key === key && tb.contains(document.activeElement)) return;   // typing: keep the rows as they are
     var iSeat = 2, iTy = ths.findIndex(function (h) { return /^\s*type\s*$/i.test(h.textContent); }); if (iTy < 0) iTy = 3;
-    var kOf = ths.map(function (h, i) { if (i === 0 || i === iSeat || i === iTy) return null; var t = h.textContent.trim(), k = FS_KEYS.filter(function (p) { return p[1].test(t); })[0]; return k ? k[0] : null; });
+    var kOf = ths.map(function (h, i) { if (i === 0 || i === iSeat || i === iTy) return null; var t = h.textContent.trim(), k = fsKeys().filter(function (p) { return p[1].test(t); })[0]; return k ? k[0] : null; });
     var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
     free.forEach(function (d) {
       var n = d.dataset.s, o = '';
