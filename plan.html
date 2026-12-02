@@ -613,6 +613,11 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .tablewrap:has(> #srows)::-webkit-scrollbar-thumb { background: #8C8C8C; border-radius: 6px; border: 2px solid #fff; }
 .tablewrap:has(> #srows)::-webkit-scrollbar-track { background: transparent; }
 #srows thead th { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); }
+/* no "add person" + on team rows (the user 2 Dec 2026): people come from the program table */
+.seats tbody.grp .addbtn { display: none !important; }
+/* drag a person to another team (the user 2 Dec 2026) */
+#srows tr.m[draggable="true"] { cursor: grab; }
+#srows tbody.grp.dropto tr.gh td { box-shadow: inset 0 -3px 0 var(--accent, #BEAC6E); }
 </style>
 <main>
   <section class="stack">
@@ -4380,6 +4385,7 @@ function MAIN() {
   });
   function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = (seatInfo || {})[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
   function freeRows(claim) {
+    document.querySelectorAll('#srows tbody.grp tr.m').forEach(function (r) { if (!r.draggable) r.draggable = true; });
     var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
     if (!tbl) return;
     if (!tb) { tb = document.createElement('tbody'); tb.id = 'freeseats'; tb.className = 'freeseats'; tbl.appendChild(tb); }
@@ -4418,6 +4424,51 @@ function MAIN() {
     Object.keys(seatInfo).forEach(function (n) { if (bySeat[n]) return; var v = seatInfo[n]; bySeat[n] = [v.name || '', v.dep || '', v.sub || '', '', '', v.level || '', v.link || '']; });
     busy(b, true);
     sheetsCall('fill', { id: progSheet.id, bySeat: bySeat }).then(function (r) { busy(b, false); progNote('Pushed to the program table: ' + r.written + ' seats written.'); }, function (e) { busy(b, false); showErr(progWhy(e)); });
+  });
+
+  // drag a person to another team (the user 2 Dec 2026): the person joins that team (department / sub department /
+  // team) and keeps their seat; seats move only by dragging on the plan or in the program table
+  var dragRow = null;
+  var srowsEl = document.getElementById('srows');
+  srowsEl.addEventListener('dragstart', function (e) {
+    var r = e.target.closest && e.target.closest('tr.m'); if (!r || r.classList.contains('unused')) return;
+    dragRow = r; try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.dataset.s); } catch (x) {}
+  });
+  srowsEl.addEventListener('dragover', function (e) {
+    if (!dragRow) return; var g = e.target.closest && e.target.closest('tbody.grp'); if (!g) return;
+    e.preventDefault(); document.querySelectorAll('#srows tbody.dropto').forEach(function (x) { if (x !== g) x.classList.remove('dropto'); }); g.classList.add('dropto');
+  });
+  srowsEl.addEventListener('dragend', function () { dragRow = null; document.querySelectorAll('#srows tbody.dropto').forEach(function (x) { x.classList.remove('dropto'); }); });
+  srowsEl.addEventListener('drop', function (e) {
+    var r = dragRow; dragRow = null; document.querySelectorAll('#srows tbody.dropto').forEach(function (x) { x.classList.remove('dropto'); });
+    var g = e.target.closest && e.target.closest('tbody.grp'), from = r && r.closest('tbody.grp'); if (!r || !g || !from) return;
+    e.preventDefault();
+    var A = from.dataset.t, B = g.dataset.t; if (A === B) return;
+    var rowsA = Array.prototype.slice.call(from.querySelectorAll('tr.m')).filter(function (x) { return !x.classList.contains('unused'); }), i = rowsA.indexOf(r);
+    if (i < 0) return;
+    var id = r.dataset.s, seat = deskOfRow(r) || store.pseat[id] || '', nB = +(store.need[B] || 0), nA = +(store.need[A] || 0), nid = B + '-' + (nB + 1);
+    var carry = { name: store.names[id] || '', ty: store.ptype[id] || '', info: store.pinfo[id] || null };
+    batch(function () {
+      // into B: one more seat needed, the person's name, type, columns and seat
+      save('need', B, String(nB + 1));
+      save('names', nid, carry.name);
+      if (carry.ty) writePtype(nid, carry.ty);
+      if (carry.info) writePinfo(nid, carry.info);
+      if (seat) writePseat(nid, seat);
+      // out of A: the people after them move up one place, A needs one seat less
+      for (var k = i; k < rowsA.length - 1; k++) {
+        var a = rowsA[k].dataset.s, b = rowsA[k + 1].dataset.s;
+        save('names', a, store.names[b] || '');
+        writePtype(a, store.ptype[b] || null);
+        writePinfo(a, store.pinfo[b] || null);
+        writePseat(a, store.pseat[b] || null);
+      }
+      var last = rowsA[rowsA.length - 1].dataset.s;
+      save('names', last, ''); writePtype(last, null); writePinfo(last, null); writePseat(last, null);
+      save('need', A, String(Math.max(0, nA - 1)));
+    });
+    relayout();
+    progNote(cap(carry.name || 'The person') + ' moved to ' + (cap(store.teams[B] || '') || 'the other team') + (seat ? ', still at seat ' + seat : '') + '. Push to sheet to update the program table.');
   });
   // ---- Where downloads go: each Download button (layout, program) has its own place, shown as one icon
   // (this computer or Google Drive) with a Change button that lists the places. Google Drive asks for a folder;

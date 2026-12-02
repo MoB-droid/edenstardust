@@ -597,3 +597,8 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .tablewrap:has(> #srows)::-webkit-scrollbar-thumb { background: #8C8C8C; border-radius: 6px; border: 2px solid #fff; }
 .tablewrap:has(> #srows)::-webkit-scrollbar-track { background: transparent; }
 #srows thead th { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); }
+/* no "add person" + on team rows (the user 2 Dec 2026): people come from the program table */
+.seats tbody.grp .addbtn { display: none !important; }
+/* drag a person to another team (the user 2 Dec 2026) */
+#srows tr.m[draggable="true"] { cursor: grab; }
+#srows tbody.grp.dropto tr.gh td { box-shadow: inset 0 -3px 0 var(--accent, #BEAC6E); }
