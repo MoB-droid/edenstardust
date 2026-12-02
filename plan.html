@@ -4257,7 +4257,9 @@ function MAIN() {
     progBusy = sheetsCall('make', { seats: seats, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
       progSheet = { id: r.id, url: r.url, lv: lv, teams: [], at: new Date().toISOString() }; saveProg();
       progNote('Program table made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
-      progBusy = null; return refreshProg();
+      progBusy = null;
+      // the server checks the sheet against the saved link: read it back only once that link is saved
+      return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(refreshProg);
     }, function (e) { progBusy = null; throw e; });
     return progBusy;
   }
