@@ -602,3 +602,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 /* drag a person to another team (the user 2 Dec 2026) */
 #srows tr.m[draggable="true"] { cursor: grab; }
 #srows tbody.grp.dropto tr.gh td { box-shadow: inset 0 -3px 0 var(--accent, #BEAC6E); }
+/* drag handle on every PROGRAM row (the user 2 Dec 2026) */
+#srows .grip { display: inline-block; cursor: grab; color: #8C8C8C; font-size: 16px; line-height: 1; margin-right: 6px; user-select: none; vertical-align: middle; }
+#srows .grip:hover { color: var(--fg, #000); }
+#srows tr.fs[draggable="true"] { cursor: grab; }

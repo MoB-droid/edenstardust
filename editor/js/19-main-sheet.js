@@ -324,7 +324,7 @@
   });
   function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = (seatInfo || {})[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
   function freeRows(claim) {
-    document.querySelectorAll('#srows tbody.grp tr.m').forEach(function (r) { if (!r.draggable) r.draggable = true; });
+    document.querySelectorAll('#srows tbody.grp tr.m').forEach(function (r) { if (!r.draggable) r.draggable = true; var c = r.children[0]; if (c && !c.querySelector('.grip')) c.insertAdjacentHTML('afterbegin', '<span class="grip" title="Drag to another team" aria-hidden="true">\u283f</span>'); });
     var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
     if (!tbl) return;
     if (!tb) { tb = document.createElement('tbody'); tb.id = 'freeseats'; tb.className = 'freeseats'; tbl.appendChild(tb); }
@@ -339,7 +339,7 @@
     free.forEach(function (d) {
       var n = d.dataset.s, o = '';
       for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
-      h += '<tr class="fs" data-seat="' + n + '">' + o + '</tr>';
+      h += '<tr class="fs" data-seat="' + n + '">' + o.replace('<td>', '<td><span class="grip" draggable="true" title="Drag to a team" aria-hidden="true">\u283f</span>') + '</tr>';
     });
     tb.innerHTML = h; tb.dataset.key = key; fillFree();
   }
@@ -370,7 +370,7 @@
   var dragRow = null;
   var srowsEl = document.getElementById('srows');
   srowsEl.addEventListener('dragstart', function (e) {
-    var r = e.target.closest && e.target.closest('tr.m'); if (!r || r.classList.contains('unused')) return;
+    var r = e.target.closest && e.target.closest('tr.m, tr.fs'); if (!r || r.classList.contains('unused')) return;
     dragRow = r; try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.dataset.s); } catch (x) {}
   });
   srowsEl.addEventListener('dragover', function (e) {
@@ -380,7 +380,9 @@
   srowsEl.addEventListener('dragend', function () { dragRow = null; document.querySelectorAll('#srows tbody.dropto').forEach(function (x) { x.classList.remove('dropto'); }); });
   srowsEl.addEventListener('drop', function (e) {
     var r = dragRow; dragRow = null; document.querySelectorAll('#srows tbody.dropto').forEach(function (x) { x.classList.remove('dropto'); });
-    var g = e.target.closest && e.target.closest('tbody.grp'), from = r && r.closest('tbody.grp'); if (!r || !g || !from) return;
+    var g = e.target.closest && e.target.closest('tbody.grp'), from = r && r.closest('tbody.grp'); if (!r || !g) return;
+    if (r.classList.contains('fs')) { e.preventDefault(); freeToTeam(r.dataset.seat, g.dataset.t); return; }
+    if (!from) return;
     e.preventDefault();
     var A = from.dataset.t, B = g.dataset.t; if (A === B) return;
     var rowsA = Array.prototype.slice.call(from.querySelectorAll('tr.m')).filter(function (x) { return !x.classList.contains('unused'); }), i = rowsA.indexOf(r);
@@ -409,3 +411,17 @@
     relayout();
     progNote(cap(carry.name || 'The person') + ' moved to ' + (cap(store.teams[B] || '') || 'the other team') + (seat ? ', still at seat ' + seat : '') + '. Push to sheet to update the program table.');
   });
+
+  // a free seat dragged onto a team: what was typed there joins the team as a person, at that seat
+  function freeToTeam(seat, B) {
+    var v = seatInfo[seat] || {}, nB = +(store.need[B] || 0), nid = B + '-' + (nB + 1), cols = store.pcols || [], info = null;
+    if (cols.length) { info = cols.map(function (c) { c = String(c).trim().toLowerCase(); return c === 'department' ? v.dep || '' : c === 'sub department' ? v.sub || '' : c === 'level' ? v.level || '' : ''; }); if (!info.some(Boolean)) info = null; }
+    batch(function () {
+      save('need', B, String(nB + 1)); save('names', nid, v.name || '');
+      if (info) writePinfo(nid, info);
+      writePseat(nid, seat);
+    });
+    delete seatInfo[seat]; if (db) db.collection('seatinfo').doc(String(seat)).delete().then(function () {}, function () {});
+    relayout();
+    progNote((cap(v.name || '') || 'Seat ' + seat) + ' joined ' + (cap(store.teams[B] || '') || 'the team') + ' at seat ' + seat + '. Push to sheet to update the program table.');
+  }
