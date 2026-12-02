@@ -252,7 +252,29 @@
     progTried[LAYOUT.v] = 1;
     makeProg().catch(function () {});
   }
-  window.__setProgSheet = function (v) { progSheet = v; progMeta = true; autoProg(0); };
+  var edenState = null;   // { connected, secret, master } from the server
+  function paintProgBtn() { var b = document.getElementById('progtab'); if (!b) return; var c = edenState && edenState.master && edenState.secret && !edenState.connected; b.textContent = c ? 'Connect eden@' : 'Program table'; b.title = c ? 'Connect the site\u2019s Google account (eden@edenstardust.com) once' : ''; }
+  window.__progLabel = function () { return edenState && edenState.master && edenState.secret && !edenState.connected ? 'Connect eden@' : 'Program table'; };
+  function loadEdenState() {
+    if (!onSite()) return;
+    sheetsCall('status').then(function (st) { edenState = st; paintProgBtn(); if (st.master && st.secret && !st.connected) googleReady().catch(function () {}); }, function () {});
+  }
+  window.__setProgSheet = function (v) { progSheet = v; if (!progMeta) loadEdenState(); progMeta = true; autoProg(0); };
+  // the Google sign-in window must open straight from the click (browsers block it after a wait): GIS is loaded ahead
+  function connectNow(b) {
+    if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) { showErr('Google is still loading. Press again in a moment.'); googleReady().catch(function () {}); return; }
+    busy(b, true);
+    window.google.accounts.oauth2.initCodeClient({ client_id: GSHEET.clientId, scope: 'openid email https://www.googleapis.com/auth/drive', ux_mode: 'popup', hint: 'eden@edenstardust.com', select_account: true,
+      callback: function (r) {
+        if (!r || !r.code) { busy(b, false); showErr('Not connected: Google sign-in was closed.'); return; }
+        sheetsCall('connect', { code: r.code }).then(function () {
+          edenState.connected = true; paintProgBtn(); busy(b, false); progTried = {};
+          progNote('eden@edenstardust.com connected. Making the program table\u2026');
+          return makeProg().then(function () { progNote('Program table ready: press Program table to open it.'); });
+        }).catch(function (e) { busy(b, false); showErr('Not connected: ' + ((e && (e.why || e.error)) || 'try again') + (e && e.email ? ' (signed in as ' + e.email + ', use eden@edenstardust.com)' : '')); });
+      },
+      error_callback: function () { busy(b, false); showErr('Not connected: the Google window was blocked or closed. Allow pop-ups for edenstardust.com and press again.'); } }).requestCode();
+  }
   // the master connects the site's Google account once (eden@edenstardust.com, Drive): Google's own sign-in window
   function connectEden() {
     return googleReady().then(function () { return new Promise(function (ok, bad) {
@@ -277,6 +299,7 @@
     var b = e.target.closest && e.target.closest('#progtab, #progref'); if (!b) return;
     e.preventDefault();
     if (b.id === 'progtab') {
+      if (edenState && edenState.master && edenState.secret && !edenState.connected) { connectNow(b); return; }
       if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
       var w = window.open('', '_blank'); busy(b, true);
       makeProg().then(function () { busy(b, false); if (progSheet && progSheet.url && w) w.location = progSheet.url; else if (w) w.close(); },
