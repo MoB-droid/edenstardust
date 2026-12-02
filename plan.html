@@ -68,6 +68,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .dk text.pn { font: 700 20px var(--display); }
 .dk.hi rect { fill: var(--pill); fill-opacity: 1; stroke: var(--accent); stroke-width: 3; }
 .dk.hi text { fill: var(--pill-ink); }
+/* seat numbers: bold, dark red, on every desk (set by the user 2 Dec 2026) */
+.dk text.dn, .dk.hi text.dn { fill: #8B0000; font-weight: 800; }
 .team rect { fill: var(--tc, var(--pill)); }
 /* no letter-spacing on plan text: Safari then draws Hebrew letters one by one, left to right (reversed) */
 .team text { fill: var(--tci, var(--pill-ink)); font: 600 24px var(--display); text-anchor: middle; dominant-baseline: central; letter-spacing: normal; unicode-bidi: plaintext; }
@@ -1408,7 +1410,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 26;
+var EL_V = 27;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
@@ -2214,7 +2216,8 @@ function MAIN() {
     });
     return hit;
   }
-  function autoType(d) { return roomType(d) || (isOshDesk(d) ? 'OSH' : isSingleDesk(d) ? 'S' : 'OS'); }
+  // the place decides the type (the user 2 Dec 2026): a desk standing alone in the open space is OS; S only in a room read as single
+  function autoType(d) { return roomType(d) || (isOshDesk(d) ? 'OSH' : 'OS'); }
   window.__oshReady = function () { oshKey = null; relayout(); };
   // "Transparent? y / n" red flags: y = glass (the seats stay OS), n = opaque (they become OSH); the same answer again
   // takes it back. Saved with the layout (plan/current, field flags) for everyone.

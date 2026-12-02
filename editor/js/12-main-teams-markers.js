@@ -165,7 +165,8 @@
     });
     return hit;
   }
-  function autoType(d) { return roomType(d) || (isOshDesk(d) ? 'OSH' : isSingleDesk(d) ? 'S' : 'OS'); }
+  // the place decides the type (the user 2 Dec 2026): a desk standing alone in the open space is OS; S only in a room read as single
+  function autoType(d) { return roomType(d) || (isOshDesk(d) ? 'OSH' : 'OS'); }
   window.__oshReady = function () { oshKey = null; relayout(); };
   // "Transparent? y / n" red flags: y = glass (the seats stay OS), n = opaque (they become OSH); the same answer again
   // takes it back. Saved with the layout (plan/current, field flags) for everyone.
