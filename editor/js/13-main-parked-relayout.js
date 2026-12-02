@@ -366,6 +366,7 @@
     TYSETS = sets;
     renderSummary(allDesks.length, used, teamSum, sets);
     paintTyHi();
+    freeRows(claim);
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })

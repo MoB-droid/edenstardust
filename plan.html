@@ -598,6 +598,9 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
 .progbtns button[aria-busy="true"] { opacity: .5; cursor: progress; }
+/* PROGRAM: the free seats of the layout, after the teams (the user 2 Dec 2026) */
+#srows tbody.freeseats tr.fshead td { padding-top: 14px; color: var(--muted, #6b6a65); }
+#srows tbody.freeseats tr.fs td { color: var(--muted, #6b6a65); }
 </style>
 <main>
   <section class="stack">
@@ -3004,6 +3007,7 @@ function MAIN() {
     TYSETS = sets;
     renderSummary(allDesks.length, used, teamSum, sets);
     paintTyHi();
+    freeRows(claim);
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })
@@ -4351,6 +4355,23 @@ function MAIN() {
     busy(b, true);
     refreshProg().then(function () { busy(b, false); }, function (er) { busy(b, false); offerConnect(er); });
   });
+
+  // PROGRAM shows every seat of the layout (the user 2 Dec 2026): the seats nobody holds are listed at the end, "Free
+  // seats", each with its seat number and its type from the layout; names are filled in the program table. Display only.
+  function freeRows(claim) {
+    var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
+    if (!tbl) return;
+    if (!tb) { tb = document.createElement('tbody'); tb.id = 'freeseats'; tb.className = 'freeseats'; tbl.appendChild(tb); }
+    else tbl.appendChild(tb);   // always last
+    var free = allDesks.filter(function (d) { return !(claim && claim[d.dataset.s]); }).sort(function (a, b) { return a.dataset.s - b.dataset.s; });
+    if (!free.length || !(LAYOUT && LAYOUT.desks && LAYOUT.desks.length)) { tb.innerHTML = ''; return; }
+    var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5;
+    var iSeat = 2, iTy = ths.findIndex(function (h) { return /^\s*type\s*$/i.test(h.textContent); }); if (iTy < 0) iTy = 3;
+    function cells(vals) { var o = ''; for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (vals[i] || '') + '</td>'; return o; }
+    var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
+    free.forEach(function (d) { var v = {}; v[iSeat] = d.dataset.s; v[iTy] = autoType(d); h += '<tr class="fs" data-seat="' + d.dataset.s + '">' + cells(v) + '</tr>'; });
+    tb.innerHTML = h;
+  }
   // ---- Where downloads go: each Download button (layout, program) has its own place, shown as one icon
   // (this computer or Google Drive) with a Change button that lists the places. Google Drive asks for a folder;
   // a file with the same name in that folder is updated. Saved in db meta/dest: { layout: {to, folder}, program: {to, folder} }.

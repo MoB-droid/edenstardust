@@ -311,3 +311,20 @@
     busy(b, true);
     refreshProg().then(function () { busy(b, false); }, function (er) { busy(b, false); offerConnect(er); });
   });
+
+  // PROGRAM shows every seat of the layout (the user 2 Dec 2026): the seats nobody holds are listed at the end, "Free
+  // seats", each with its seat number and its type from the layout; names are filled in the program table. Display only.
+  function freeRows(claim) {
+    var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
+    if (!tbl) return;
+    if (!tb) { tb = document.createElement('tbody'); tb.id = 'freeseats'; tb.className = 'freeseats'; tbl.appendChild(tb); }
+    else tbl.appendChild(tb);   // always last
+    var free = allDesks.filter(function (d) { return !(claim && claim[d.dataset.s]); }).sort(function (a, b) { return a.dataset.s - b.dataset.s; });
+    if (!free.length || !(LAYOUT && LAYOUT.desks && LAYOUT.desks.length)) { tb.innerHTML = ''; return; }
+    var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')), nC = ths.length || 5;
+    var iSeat = 2, iTy = ths.findIndex(function (h) { return /^\s*type\s*$/i.test(h.textContent); }); if (iTy < 0) iTy = 3;
+    function cells(vals) { var o = ''; for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (vals[i] || '') + '</td>'; return o; }
+    var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
+    free.forEach(function (d) { var v = {}; v[iSeat] = d.dataset.s; v[iTy] = autoType(d); h += '<tr class="fs" data-seat="' + d.dataset.s + '">' + cells(v) + '</tr>'; });
+    tb.innerHTML = h;
+  }
