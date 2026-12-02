@@ -425,3 +425,19 @@
     relayout();
     progNote((cap(v.name || '') || 'Seat ' + seat) + ' joined ' + (cap(store.teams[B] || '') || 'the team') + ' at seat ' + seat + '. Push to sheet to update the program table.');
   }
+
+  // the sideways slider of PROGRAM, pinned to the bottom of the window (the user 2 Dec 2026)
+  function hbarSync() {
+    var tw = srowsEl.parentNode, bar = document.getElementById('hbar');
+    if (!tw) return;
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'hbar'; bar.className = 'hbar'; bar.innerHTML = '<div></div>'; tw.insertAdjacentElement('afterend', bar);
+      var lock = false;
+      bar.addEventListener('scroll', function () { if (lock) { lock = false; return; } lock = true; tw.scrollLeft = bar.scrollLeft; });
+      tw.addEventListener('scroll', function () { if (lock) { lock = false; return; } lock = true; bar.scrollLeft = tw.scrollLeft; });
+    }
+    bar.firstChild.style.width = tw.scrollWidth + 'px'; bar.style.width = tw.clientWidth + 'px';
+    bar.hidden = tw.scrollWidth <= tw.clientWidth + 1;
+  }
+  window.addEventListener('resize', hbarSync);
+  if (window.ResizeObserver) new ResizeObserver(hbarSync).observe(srowsEl);
