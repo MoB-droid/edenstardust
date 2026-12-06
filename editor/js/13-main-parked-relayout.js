@@ -370,7 +370,8 @@
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })
-  var TYHI = null, TYSETS = {};
+  var TYHI = null, TYSETS = {}, LAYDET_OPEN = false;
+  try { LAYDET_OPEN = localStorage.getItem('eden:laydet') === '1'; } catch (e) {}
   var TY_NAMES = { OS: 'Open space', OSH: 'Open space hidden', S: 'Single room', M: 'Manager room', C: 'C-level room' };
   R_TYPES.forEach(function (t) { TY_NAMES[t] = 'Room for ' + t.slice(1); });
   var TY_ORDER = ['OS', 'OSH', 'S', 'M', 'C'].concat(R_TYPES);
@@ -405,6 +406,8 @@
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
       + '<button type="button" class="st free" data-ty="all" data-k="free" aria-pressed="false" title="Show the available seats on the plan"><b>' + free + '</b><span>Available</span></button>'
       + '</div>'
+      // seats by type and meeting rooms fold away under one line (the user 6 Dec 2026); open or closed is remembered
+      + '<div class="laydet"><button type="button" class="fold laydet-tog" aria-expanded="' + (LAYDET_OPEN ? 'true' : 'false') + '" aria-controls="laydet-body"><span class="car" aria-hidden="true"></span><span>Seats by type and rooms</span></button><div class="laydet-body" id="laydet-body"' + (LAYDET_OPEN ? '' : ' hidden') + '>'
       + (function () {
           var ts = TY_ORDER.filter(function (t) { return sets[t] && sets[t].total.length; });
           if (!ts.length) return '';
@@ -431,6 +434,7 @@
           }).filter(Boolean);
           return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
         })()
+      + '</div></div>'
       + '</div>'
       + '<div class="cgroup laygrp sitgrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Sitting arrangement</h2>' + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {
           var col = teamColor(x.no);

@@ -92,6 +92,14 @@
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');
+    var lt = e.target.closest('.laydet-tog');
+    if (lt) {
+      LAYDET_OPEN = lt.getAttribute('aria-expanded') !== 'true';
+      lt.setAttribute('aria-expanded', LAYDET_OPEN ? 'true' : 'false');
+      var lb = document.getElementById('laydet-body'); if (lb) lb.hidden = !LAYDET_OPEN;
+      try { localStorage.setItem('eden:laydet', LAYDET_OPEN ? '1' : '0'); } catch (err) {}
+      alignProgram(); return;
+    }
     var eb = e.target.closest('[data-el]');
     if (eb) { elPick(eb.dataset.el); return; }
     if (tb) { var same = TYHI && TYHI.t === tb.dataset.ty && TYHI.k === tb.dataset.k; TYHI = same ? null : { t: tb.dataset.ty, k: tb.dataset.k }; if (TYHI && anSel) elPick(anSel); paintTyHi(); return; }
