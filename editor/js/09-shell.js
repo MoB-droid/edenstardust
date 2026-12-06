@@ -136,7 +136,7 @@ function clearOldSeating(db) {
 window.__autoLayout = function (file, db, recId) {
   if (!db) { lnote('Layout received, but automatic analysis needs the page database. Ask Claude to “process the new layout”.'); return; }
   ANALYZING = true;
-  var lib, page, L;
+  var lib, page, L, busyEnd = window.__busy('Reading the layout…');   // stays up until the page reloads with the new plan
   lnote('Analyzing ' + file.name + '… reading the drawing', true);
   loadPdf().then(function (l) { lib = l; return file.arrayBuffer(); })
     .then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; })
@@ -165,7 +165,7 @@ window.__autoLayout = function (file, db, recId) {
       setTimeout(function () { location.reload(); }, 900);
     })
     .catch(function (e) {
-      ANALYZING = false;
+      ANALYZING = false; busyEnd();
       var c = e && e.code;
       if (recId) db.collection('layouts').doc(recId).update({ status: 'waiting for Claude' }).catch(function () {});
       lnote(c === 'nobrain' ? 'Reading a layout works on edenstardust.com (this page is a preview).'

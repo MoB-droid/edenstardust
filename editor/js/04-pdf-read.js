@@ -214,7 +214,7 @@ function pageRaw(lib, page, want) {
 function brain(op, raw, more) {
   if (!window.__edenBrain) return Promise.reject({ code: 'nobrain' });
   var body = '{"raw":' + JSON.stringify(raw || {}, function (k, v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v; }) + ',"more":' + JSON.stringify(more || {}) + '}';
-  return window.__edenBrain(op, body);
+  return busyWhile(busyLabel(op), window.__edenBrain(op, body));
 }
 // a new layout from a raw reading: one trip, or three smaller ones when the drawing is too heavy for one
 function readLayout(raw, name) {

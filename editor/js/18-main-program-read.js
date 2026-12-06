@@ -331,7 +331,7 @@
     if (!window.__edenBrain) return null;
     progNote('Reading ' + fname + '…');
     var body = '{"raw":{},"more":' + JSON.stringify({ sheets: sheets, title: fileBase(), tabs: !!(MS.db && MS.wrapped) }) + '}';
-    return window.__edenBrain('program', body).then(function (a) {
+    return busyWhile(busyLabel('program'), window.__edenBrain('program', body)).then(function (a) {
       if (!a || a.kind === 'empty') { progNote(''); showErr(fname + ' is empty.'); return null; }
       if (a.kind === 'messy') { progNote(''); showErr(''); showMessy(true); return null; }
       if (a.kind === 'level') { progNote(''); showErr('Which level is this plan? Write its level (' + (a.levels || []).join(' or ') + ') in the layout title, then read the program again.'); return null; }

@@ -12,7 +12,7 @@
   var suggesting = false, suggestAgain = false, suggestDone = Promise.resolve();
   function brain(op, raw, more) {
     if (!window.__edenBrain) return Promise.reject({ code: 'nobrain' });
-    return window.__edenBrain(op, '{"raw":{},"more":' + JSON.stringify(more || {}) + '}');
+    return busyWhile(busyLabel(op), window.__edenBrain(op, '{"raw":{},"more":' + JSON.stringify(more || {}) + '}'));
   }
   // the team this one is linked to ("Link to other" in the program), matched by name
   function linkOf(t, live) {
