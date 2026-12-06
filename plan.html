@@ -1440,7 +1440,7 @@ function readLayout(raw, name) {
   return brain('layout', raw, { name: name }).catch(function (e) {
     if (!e || e.code !== 'brain' || (e.status && e.status < 500)) throw e;   // 0 = no answer at all (the server gave up)
     var L;
-    return brain('desks', { A: raw.A, texts: raw.texts, ink: raw.ink }, { name: name }).then(function (r) {
+    return brain('desks', { A: raw.A, texts: raw.texts, ink: raw.ink, el: raw.el ? { text: raw.el.text } : undefined }, { name: name }).then(function (r) {
       if (r.error) return r;
       L = r.L;
       return brain('osh', { ink: raw.ink }, { f: L.pscale, desks: L.desks, ang: L.ang, chairs: L.chairs }).then(function (o) { L.osh = o.osh; L.oshv = o.oshv; L.ask = o.ask; }, function () { L.osh = []; })
