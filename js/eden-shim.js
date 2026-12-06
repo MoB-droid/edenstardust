@@ -304,7 +304,15 @@
       return list.reduce(function (pr, pth) {
         return pr.then(function () { return sb.storage.from(BUCKET).copy(pth, 'shared/' + id + '/' + pth.split('/').pop()); });
       }, Promise.resolve());
-    }).then(function () { return sb.rpc('share_ready', { p_share: id }); }).then(function (r) { if (r.error) throw r.error; });
+    }).then(function () { return sb.rpc('share_ready', { p_share: id }); }).then(function (r) { if (r.error) throw r.error; })
+      // email the link from eden@edenstardust.com (function share-mail, the user 6 Dec 2026); the share itself is done
+      // even if the email fails: then the result says so (mailed: false)
+      .then(function () { return sb.auth.getSession(); })
+      .then(function (r) {
+        var tok = r && r.data && r.data.session && r.data.session.access_token;
+        return fetch(SUPABASE_URL + '/functions/v1/share-mail', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ share: id }) })
+          .then(function (x) { return { mailed: x.ok }; }, function () { return { mailed: false }; });
+      });
   }
   document.addEventListener('DOMContentLoaded', function () {
     var wrap = document.getElementById('wrap'), sec = wrap && wrap.parentNode;
@@ -362,9 +370,10 @@
       var email = input.value.trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('Enter a valid email address.', true); return; }
       go.disabled = true; say('Sharing…');
-      sharePlan(email).then(function () {
+      sharePlan(email).then(function (res) {
         go.disabled = false; input.value = ''; no.textContent = 'Done';   // after a share the box closes with Done
-        say('Shared with ' + email + '. It appears in their My seat plans next time they open it (after they sign up, if they have not yet).');
+        say(res && res.mailed ? 'Shared with ' + email + '. We emailed them a link to My layouts.'
+          : 'Shared with ' + email + '. It appears in their My layouts next time they open it (the email could not be sent).');
       }, function (err) {
         go.disabled = false;
         var m = String(err && err.message || '');
