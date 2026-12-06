@@ -152,6 +152,8 @@ tbody.grp.gone { display: none; }
 .tip::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); white-space: nowrap; pointer-events: none;
   font: 500 12px var(--display); color: var(--bg); background: var(--fg); padding: 3px 8px; border-radius: 4px; opacity: 0; transition: opacity .12s; }
 .tip:hover::after, .tip:focus-visible::after { opacity: 1; }
+/* tip opens to the right on the leftmost button, so it is not cut off at the screen edge (the user 6 Dec 2026) */
+.tip.tip-l::after { left: 0; right: auto; }
 @media (prefers-reduced-motion: reduce) { .tip::after { transition: none; } }
 .delwrap { position: relative; display: inline-block; }
 .ltitle { cursor: text; }
@@ -658,7 +660,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
     <div class="topbar" id="topbar">
       <div class="ctrl-right">
         <div class="cgroup rgrp">
-        <div class="btnrow"><button type="button" id="uplayout" class="undo tip span3" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout">Upload<br>layout</button></div>
+        <div class="btnrow"><button type="button" id="uplayout" class="undo tip tip-l span3" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout">Upload<br>layout</button></div>
         <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
         <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
         <div class="btnrow trio"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program">Upload<br>program</button><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
