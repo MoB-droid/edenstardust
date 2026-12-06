@@ -648,11 +648,11 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .trio .laysplit .sheetmenu { left: auto; right: 0; }   /* Upload program sits at the right: its menu opens leftward */
 /* Working indicator (the user 6 Dec 2026): the logo, wings beating and stars twinkling (arms and body stay still) */
 .busy { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 60; display: grid; justify-items: center; gap: 10px;
-  padding: 18px 26px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.16); pointer-events: none; }
+  padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.16); pointer-events: none; }
 .busy[hidden] { display: none; }
 .busy-logo { position: relative; width: 84px; height: 84px; }
 .busy-logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.busy-text { font: 500 13px var(--mono); }
+.busy-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* no visible text (the user 6 Dec 2026); screen readers still hear it */
 .busy .wing-l { transform-origin: 31% 31%; animation: busy-wl .7s ease-in-out infinite; }
 .busy .wing-r { transform-origin: 69% 31%; animation: busy-wr .7s ease-in-out infinite; }
 .busy .star-0 { transform-origin: 18% 56%; } .busy .star-1 { transform-origin: 81% 56%; } .busy .star-2 { transform-origin: 32.5% 72%; }
