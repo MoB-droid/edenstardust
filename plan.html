@@ -4539,8 +4539,20 @@ function MAIN() {
     teams = teams.filter(function (g) { return g.seats; });
     return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'] } : null;
   }
+  // Eden’s own format (no program uploaded yet): one row per seat, people keep the seat number written next to them
+  function refreshSeats() {
+    return sheetsCall('read', { id: progSheet.id }).then(function (res) {
+      if (!res.teams || !res.teams.length) { progNote('Eden’s table: ' + res.seats + ' seats · no names or teams yet. Fill it in, then press Refresh.'); return; }
+      var ids = syncProgram(res, 'Eden’s table', '', { prev: progSheet.teams || [] }) || [];
+      batch(function () { res.teams.forEach(function (g, gi) { var t = ids[gi]; if (!t) return; (g.seatNo || []).forEach(function (n, i) { var id = t + '-' + (i + 1); if ((store.pseat[id] || '') !== String(n)) writePseat(id, n); }); }); });
+      progSheet.teams = ids; progSheet.read = new Date().toISOString(); saveProg();
+      relayout(); suggest();
+      progNote('Eden’s table read: ' + res.teams.length + ' teams · ' + res.people + ' people · ' + res.seats + ' seats.');
+    });
+  }
   function refreshProg() {
     if (!progSheet || !progSheet.id) return makeProg();
+    if (progSheet.fmt !== 2) return refreshSeats();
     return sheetsCall('readtabs', { id: progSheet.id }).then(function (r) {
       var tabs = (r.sheets || []).map(function (sh) { return { name: sh.name, res: edenRead(sh) }; }).filter(function (t) { return t.res; });
       if (!tabs.length) { progNote('Eden’s table: no names or teams yet. Fill it in, then press Refresh.'); return; }
@@ -4619,13 +4631,8 @@ function MAIN() {
     e.preventDefault();
     if (b.id === 'progtab') {
       if (edenState && edenState.master && edenState.secret && !edenState.connected) { connectNow(b); return; }
-      // Eden’s table shows the program the seating is made from (the user 6 Dec 2026): brought up to date, then opened
-      if (progSheet && progSheet.url) {
-        var w0 = window.open('', '_blank'), go = function () { busy(b, false); if (w0) w0.location = progSheet.url; };
-        busy(b, true);
-        writeEden(false).then(function (r) { if (r && r.edited) progNote('Eden’s table has edits of yours: press Refresh to bring them in.'); go(); }, go);
-        return;
-      }
+      // Eden’s table only opens the sheet (the user 6 Dec 2026): it is written when the layout is uploaded (made) and when
+      // an outside program is uploaded and converted; changes made in the sheet come in with Refresh
       if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
       var w = window.open('', '_blank'); busy(b, true);
       makeProg().then(function () { busy(b, false); if (progSheet && progSheet.url && w) w.location = progSheet.url; else if (w) w.close(); },
