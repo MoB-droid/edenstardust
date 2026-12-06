@@ -4252,8 +4252,9 @@ function MAIN() {
   function syncProgram(res, fname, how, opt) {
     if (res.cols && window.__writePinfo) window.__writePinfo('_cols', res.cols);
     var prev = opt ? opt.prev || [] : (sheetMeta && sheetMeta.teams) || [], seen = {}, nSeats = 0, nPeople = 0, nNew = 0, nGone = 0;
-    var seatNow = {};   // seats before the update: a seat number the sheet changes pins the person to it (the user 6 Dec 2026)
-    document.querySelectorAll('#srows tr.m').forEach(function (r) { var n = deskOfRow(r); if (n) seatNow[r.dataset.s] = n; });
+    // Refresh from Eden’s table (opt.seats, the user 6 Dec 2026): the sheet's seat numbers are the seating. Each team
+    // gets the seats written next to its people, each person their own seat; Generate is not run (it would re-seat all)
+    var bySeats = !!(opt && opt.seats) && res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }); });
     batch(function () {
       res.teams.forEach(function (g, gi) {
         var n = Math.max(g.people.length, g.seats), t = null;
@@ -4270,14 +4271,19 @@ function MAIN() {
           if ((store.names[id] || '') !== cap(nm)) save('names', id, nm);
           if (window.__writePinfo) { var iv = i < n && g.info ? g.info[i] : null; window.__writePinfo(id, iv && iv.some(Boolean) ? iv : null); }
           if ((store.ptype[id] || '') !== ty) { pushStep([['ptype', id, store.ptype[id] || null]]); writePtype(id, ty || null); }
-          var sn = i < n && g.seatNo ? String(g.seatNo[i] || '') : '';
-          if (sn && deskBy[sn] && sn !== (seatNow[id] || '') && (store.pseat[id] || '') !== sn) { pushStep([['pseat', id, store.pseat[id] || null]]); writePseat(id, sn); }
+          var sn = bySeats && i < n && g.seatNo ? String(g.seatNo[i] || '') : '';
+          if (bySeats && (store.pseat[id] || '') !== (sn && deskBy[sn] ? sn : '')) { pushStep([['pseat', id, store.pseat[id] || null]]); writePseat(id, sn && deskBy[sn] ? sn : null); }
+        }
+        if (bySeats) {
+          var seats = (g.seatNo || []).filter(function (x) { return x && deskBy[x]; });
+          if (JSON.stringify(store.assign[t] || null) !== JSON.stringify(seats)) { pushStep([['assign', t, clone(store.assign[t])]]); writeAssign(t, seats); }
+          if (store.moves[t]) writeMove(t, null);
         }
         if ((store.flags[t] || '') !== (g.flag || '')) save('flags', t, g.flag || '');
       });
       prev.forEach(function (t) { if (!seen[t] && store.added[t] && !store.deleted[t]) { shade(t, false); saveDeleted(t, true); nGone++; } });
       syncAdded(); paint(); relayout();
-      suggest();
+      if (!bySeats) suggest();
     });
     showErr('');
     if (opt) return Object.keys(seen);
@@ -4316,7 +4322,7 @@ function MAIN() {
     tabs.forEach(function (tab, i) {
       p = p.then(function () { return new Promise(function (ok) { msShow(ids[i], ok); }); }).then(function () {
         // a sheet linked before it was read by tabs (no tabs map yet): the teams it made are this tab's to update or remove
-        if (keep) map[ids[i]] = syncProgram(tab.res, tab.name, '', { prev: keep.prev(ids[i]) });
+        if (keep) map[ids[i]] = syncProgram(tab.res, tab.name, '', { prev: keep.prev(ids[i]), seats: true });
         else if (sheet) map[ids[i]] = syncProgram(tab.res, tab.name, '', { prev: prevTabs[ids[i]] || (sm && !sm.tabs ? sm.teams || [] : []) });
         else addProgram(tab.res, fname, '');
         return suggestDone;   // the tab's teams are seated before the next milestone opens
@@ -4421,12 +4427,12 @@ function MAIN() {
     }, function (e) { progBusy = null; throw e; });
     return progBusy;
   }
-  // ---- Eden’s table in the user's own program format (the user 6 Dec 2026): one tab per scenario (milestone), each
-  // Name, Department, COUNT, Sub Department, Team, Type, (empty), Level, Link to other; a bold row per team (its name and
-  // count), then its people. Written whenever the program changes and when it is opened; never over the user's own
-  // edits in the sheet (the server compares the sheet with what was written last: Refresh brings those edits in first).
-  var EDEN_TY = { OS: 'Open space', OSH: 'Open space hidden', S: 'Single', M: 'Manager', C: 'C level' };
-  function edenTy(t) { var m = /^R(\d+)$/.exec(t || ''); return m ? 'Room for ' + m[1] : (EDEN_TY[t] || 'Open space'); }
+  // ---- Eden’s table (the pipeline, set by the user 6 Dec 2026). Item 1 the uploaded layout; item 3 Eden’s generic format
+  // (the template: Seat number, Seat Type, Name, Department, Sub Department, Team, Level, Link to other), made once the
+  // layout's seats are known (makeProg); item 2 the company's program as uploaded; item 4 = item 2 converted and written
+  // into the same sheet in item 3's format, one tab per scenario. The button only opens the sheet; Refresh brings the
+  // user's edits (names, seat numbers…) into the seating. Never written over the user's edits (the server compares the
+  // sheet with what was written last).
   function edenFloor() { var m = /(?:^|[^a-z0-9])(?:f|flr|floor|level|l)[ -]?(\d{1,3})(?![0-9])/i.exec(titleVal || (LAYOUT && LAYOUT.heading) || ''); return m ? +m[1] : ''; }
   // a milestone's program data: the one shown from the editor, the others read from the plan's saved collections
   function msData(id) {
@@ -4449,10 +4455,12 @@ function MAIN() {
     })).then(function () { return D; });
   }
   // one tab: rows (under the header) and which of them are team rows
+  // one tab: a row per seat of the layout [seat, type code, name, department, sub department, team, '', level, link],
+  // then the people with no seat
   function edenTab(D) {
     var cols = D.pcols || [], ci = function (re) { for (var i = 0; i < cols.length; i++) if (re.test(String(cols[i]).trim())) return i; return -1; };
     var iDep = ci(/^department$/i), iSub = ci(/^sub ?department$/i), iTeam = ci(/^team$/i), iLvl = ci(/^(level|floor)$/i), floor = edenFloor();
-    var rows = [], groups = [];
+    var bySeat = {}, extra = [];
     var base = [].map.call(document.querySelectorAll('#srows tbody.grp:not([data-added])'), function (g) { return g.dataset.t; });
     var added = Object.keys(D.added).sort(function (a, b) { return D.added[a].order - D.added[b].order; });
     base.concat(added).forEach(function (t) {
@@ -4468,23 +4476,23 @@ function MAIN() {
       if (!ids.length) return;
       var tn = cap(D.teams[t] || (grp && grp.querySelector('.tn') ? grp.querySelector('.tn').textContent.trim() : '') || 'Team');
       var link = D.added[t] ? D.added[t].link || '' : '';
-      // the seat number (the user 6 Dec 2026): as on the plan for the scenario shown; for the others, a person's own seat
-      // (pseat) else the team's seats in order
+      // the seat: as on the plan for the scenario shown; for the others, a person's own seat (pseat) else the team's seats in order
       var seatOf = {};
       if (!D.shown) {
         var used = {}, mine = (D.assign[t] || []).slice();
         ids.forEach(function (id) { var o = D.pseat[id]; if (o) { seatOf[id] = o; used[o] = 1; } });
         ids.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
       }
-      groups.push(rows.length);
-      rows.push([tn, tn, ids.length, tn, tn, '', '', floor, link]);
       ids.forEach(function (id) {
-        var v = D.pinfo[id] || [], at = function (k) { return k >= 0 ? String(v[k] || '') : ''; }, ty = D.ptype[id] || '';
-        if (D.shown) { var r = document.querySelector('#srows tr.m[data-s="' + id + '"]'), n = r && deskOfRow(r); if (n) seatOf[id] = n; if (!ty && n && deskBy[n]) ty = autoType(deskBy[n]); }
-        rows.push([cap(D.names[id] || ''), at(iDep) || tn, 1, at(iSub), at(iTeam), edenTy(ty), seatOf[id] ? +seatOf[id] : '', at(iLvl) || floor, '']);
+        var v = D.pinfo[id] || [], at = function (k) { return k >= 0 ? String(v[k] || '') : ''; };
+        if (D.shown) { var r = document.querySelector('#srows tr.m[data-s="' + id + '"]'), n = r && deskOfRow(r); if (n) seatOf[id] = n; }
+        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, link], ty = D.ptype[id] || '', sn = seatOf[id];
+        if (sn && deskBy[sn] && !bySeat[sn]) bySeat[sn] = { ty: ty, row: row }; else extra.push({ ty: ty, row: row });
       });
     });
-    return { rows: rows, groups: groups };
+    var rows = seatList().map(function (x) { var p = bySeat[String(x[0])]; return [x[0], (p && p.ty) || x[1]].concat(p ? p.row : ['', '', '', '', '', '', '']); });
+    extra.forEach(function (p) { rows.push(['', p.ty || 'OS'].concat(p.row)); });
+    return { rows: rows, people: Object.keys(bySeat).length + extra.length };
   }
   function edenTabs() {
     var list = MS.list && MS.list.length ? MS.list : [{ id: 'm0', label: '' }];
@@ -4499,17 +4507,12 @@ function MAIN() {
     if (edenWriting) { edenAgain = edenAgain || (force ? 'force' : true); return edenWriting; }
     var f = force || !progSheet.fmt;
     edenWriting = suggestDone.then(edenTabs).then(function (tabs) {
-      // no program yet: Eden’s table stays Eden’s own format, the layout's seats one per row (the user 6 Dec 2026);
-      // a table already in the program format is made again from the layout
-      if (!tabs.some(function (t) { return t.rows.length; })) {
-        if (!progSheet.fmt) return null;
-        progSheet = { id: '', lv: 0 }; progBusy = null;
-        return makeProg().then(function () { return { remade: true }; });
-      }
+      // no program yet: the sheet made from the layout (item 3) stays as it is
+      if (!progSheet.fmt && !tabs.some(function (t) { return t.people; })) return null;
       return sheetsCall('tabs', { id: progSheet.id, tabs: tabs, hash: progSheet.hash || '', force: !!f });
     }).then(function (r) {
       edenWriting = null;
-      if (r && r.hash && progSheet) { progSheet.hash = r.hash; progSheet.fmt = 3; progSheet.filled = new Date().toISOString(); saveProg(); }
+      if (r && r.hash && progSheet) { progSheet.hash = r.hash; progSheet.fmt = 4; progSheet.filled = new Date().toISOString(); saveProg(); }
       if (edenAgain) { var a = edenAgain; edenAgain = false; return writeEden(a === 'force'); }
       return r;
     }, function (e) { edenWriting = null; edenAgain = false; throw e; });
@@ -4532,47 +4535,42 @@ function MAIN() {
   }
   window.__edenTabs = edenTabs;   // for tests
   // Refresh: Eden’s table → the program, every tab into its scenario (a tab with a new name makes a new scenario)
+  // a seat type word of the sheet (the template's chips, e.g. "Singel ", "Hidden open space") → the layout's code
+  function edenType(w) {
+    var v = String(w || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return { 'hidden open space': 'OSH', 'hidden op': 'OSH', 'singel': 'S', 'c class': 'C' }[v] || normType(v) || '';
+  }
+  // one tab of Eden’s table (item 3 / item 4) → the program: a team per Department (else Team, else Sub Department),
+  // each person with the seat number written next to them
   function edenRead(sheet) {
-    var rows = (sheet.rows || []).filter(function (r) { return r && r.some(function (v) { return String(v || '').trim(); }); });
-    var h = (rows[0] || []).map(function (v) { return String(v || '').trim().toLowerCase(); }), col = function (re) { for (var j = 0; j < h.length; j++) if (re.test(h[j])) return j; return -1; };
-    var cN = col(/^name$/), cD = col(/^department$/), cC = col(/^count$/), cS = col(/^sub ?department$/), cT = col(/^team$/), cY = col(/^type$/), cL = col(/^link/), cP = col(/^seat( ?(number|no\.?|#))?$/);
-    if (cN < 0 || cD < 0) return null;
-    var at = function (r, j) { return j < 0 ? '' : String(r[j] == null ? '' : r[j]).trim(); }, by = {}, teams = [], cur = null;
-    rows.slice(1).forEach(function (r) {
-      var c = at(r, cC), nm = at(r, cN), dep = at(r, cD);
-      if (c && +c !== 1 && /^\d+$/.test(c) || (nm && nm === dep && !at(r, cY))) {   // a team row
-        var k = dep.toLowerCase() || nm.toLowerCase();
-        cur = by[k] || (by[k] = { name: dep || nm, people: [], types: [], info: [], seatNo: [], link: at(r, cL) }); if (teams.indexOf(cur) < 0) teams.push(cur);
-        return;
-      }
-      var key = (dep || (cur && cur.name) || '').toLowerCase(); if (!key) return;
-      var g = by[key] || (by[key] = { name: dep, people: [], types: [], info: [], seatNo: [], link: '' }); if (teams.indexOf(g) < 0) teams.push(g);
-      g.people.push(nm); g.types.push(normType(at(r, cY)) || ''); g.info.push([at(r, cS), at(r, cT)]); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
+    var rows = sheet.rows || [], hi = -1;
+    for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) if ((rows[i] || []).some(function (v) { return /^seat\s*number$/i.test(String(v || '').trim()); })) hi = i;
+    if (hi < 0) return null;
+    var h = rows[hi].map(function (v) { return String(v || '').trim().toLowerCase(); }), col = function (re) { for (var j = 0; j < h.length; j++) if (re.test(h[j])) return j; return -1; };
+    var cP = col(/^seat\s*number$/), cY = col(/^(seat )?type$/), cN = col(/^name$/), cD = col(/^department$/), cS = col(/^sub ?department$/), cT = col(/^team$/), cL = col(/^link/), cC = col(/^count$/);
+    if (cN < 0) return null;
+    var at = function (r, j) { return j < 0 ? '' : String(r[j] == null ? '' : r[j]).trim(); }, by = {}, teams = [];
+    rows.slice(hi + 1).forEach(function (r) {
+      if (!r) return;
+      if (cC >= 0 && /^\d+$/.test(at(r, cC)) && +at(r, cC) > 1) return;   // a team total row (older tables)
+      var nm = at(r, cN), dep = at(r, cD), team = at(r, cT), sub = at(r, cS), key = dep || team || sub;
+      if (!key) return;   // a free seat
+      var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '' });
+      if (teams.indexOf(g) < 0) teams.push(g);
+      g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team]); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
+      if (!g.link && at(r, cL)) g.link = at(r, cL);
     });
     teams.forEach(function (g) { g.seats = g.people.length; g.flag = ''; });
-    teams = teams.filter(function (g) { return g.seats; });
-    return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'] } : null;
-  }
-  // Eden’s own format (no program uploaded yet): one row per seat, people keep the seat number written next to them
-  function refreshSeats() {
-    return sheetsCall('read', { id: progSheet.id }).then(function (res) {
-      if (!res.teams || !res.teams.length) { progNote('Eden’s table: ' + res.seats + ' seats · no names or teams yet. Fill it in, then press Refresh.'); return; }
-      var ids = syncProgram(res, 'Eden’s table', '', { prev: progSheet.teams || [] }) || [];
-      batch(function () { res.teams.forEach(function (g, gi) { var t = ids[gi]; if (!t) return; (g.seatNo || []).forEach(function (n, i) { var id = t + '-' + (i + 1); if ((store.pseat[id] || '') !== String(n)) writePseat(id, n); }); }); });
-      progSheet.teams = ids; progSheet.read = new Date().toISOString(); saveProg();
-      relayout(); suggest();
-      progNote('Eden’s table read: ' + res.teams.length + ' teams · ' + res.people + ' people · ' + res.seats + ' seats.');
-    });
+    return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'], item3: cY >= 0 && h[cY] !== 'type' } : null;
   }
   function refreshProg() {
     if (!progSheet || !progSheet.id) return makeProg();
-    if (!progSheet.fmt) return refreshSeats();
     return sheetsCall('readtabs', { id: progSheet.id }).then(function (r) {
       var tabs = (r.sheets || []).map(function (sh) { return { name: sh.name, res: edenRead(sh) }; }).filter(function (t) { return t.res; });
       if (!tabs.length) { progNote('Eden’s table: no names or teams yet. Fill it in, then press Refresh.'); return; }
-      var keep = progSheet.tabs || (sheetMeta && sheetMeta.tabs) || {}, done = function (map) { progSheet.tabs = map; progSheet.hash = r.hash; progSheet.fmt = 3; progSheet.read = new Date().toISOString(); saveProg(); };
+      var keep = progSheet.tabs || (sheetMeta && sheetMeta.tabs) || {}, done = function (map) { progSheet.tabs = map; progSheet.hash = r.hash; if (tabs.every(function (t) { return t.res.item3; })) progSheet.fmt = 4; progSheet.read = new Date().toISOString(); saveProg(); };
       if (tabs.length === 1 && (MS.list || []).length <= 1) {
-        var ids = syncProgram(tabs[0].res, 'Eden’s table', '', { prev: keep[MS.active] || [] }) || [], map = {}; map[MS.active] = ids; done(map);
+        var ids = syncProgram(tabs[0].res, 'Eden’s table', '', { prev: keep[MS.active] || [], seats: true }) || [], map = {}; map[MS.active] = ids; done(map);
         progNote('Eden’s table read: ' + tabs[0].res.teams.length + ' teams.');
         return;
       }
@@ -4649,8 +4647,8 @@ function MAIN() {
       // an outside program is uploaded and converted; changes made in the sheet come in with Refresh
       // safety net: a program is in but its upload never reached the sheet (the user 6 Dec 2026): it goes in first
       var hasProg = Object.keys(store.added).some(function (t) { return !store.deleted[t]; });
-      // a table written before it had seat numbers (fmt 2) gets them, unless the user edited it since
-      if (progSheet && progSheet.url && hasProg && progSheet.fmt !== 3) {
+      // a table in an older format (fmt 2, 3) is written in Eden’s format, unless the user edited it since
+      if (progSheet && progSheet.url && hasProg && progSheet.fmt !== 4) {
         var w0 = window.open('', '_blank'), go = function () { busy(b, false); if (w0) w0.location = progSheet.url; };
         busy(b, true); writeEden(!progSheet.fmt).then(function (r) { if (r && r.edited) progNote('Eden’s table has edits of yours: press Refresh to bring them in.'); go(); }, function (e) { go(); showErr(progWhy(e)); });
         return;
