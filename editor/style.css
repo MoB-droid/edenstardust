@@ -50,8 +50,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .dk { cursor: pointer; }
 /* person names on desks: bigger and bold (set by the user 18 Nov 2026) */
 .dk text.pn { font: 700 20px var(--display); }
-.dk.hi rect { fill: var(--pill); fill-opacity: 1; stroke: var(--accent); stroke-width: 3; }
-.dk.hi text { fill: var(--pill-ink); }
+.dk.hi rect { fill: var(--team-hi); fill-opacity: 1; stroke: var(--team-hi-ink); stroke-width: 3; }   /* a pressed seat: the default highlight (the user 6 Dec 2026) */
+.dk.hi text { fill: var(--team-hi-ink); }
 /* seat numbers: bold, dark red, on every desk (set by the user 2 Dec 2026) */
 .dk text.dn, .dk.hi text.dn { fill: #8B0000; font-weight: 800; }
 .team rect { fill: var(--tc, var(--pill)); }
