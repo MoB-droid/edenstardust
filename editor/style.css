@@ -124,6 +124,8 @@ main > section.stack:last-child { border: 1px solid var(--line); border-radius: 
 /* "Are you sure?" pops up right on top of the Delete button pressed (placed by placeConfirm), in the site font */
 .confirm { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; z-index: 5;
   font: 600 14px var(--display); color: #ffffff; background: var(--clash); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+.confirm.confirm-note { transform: none; white-space: normal; display: grid; gap: 2px; text-align: left; width: max-content; max-width: 280px; }
+.confirm.confirm-note span { font: 500 13px var(--display); }
 .seats tbody.on .delbtn { color: var(--team-hi-ink); border-color: var(--team-hi-ink); }
 tbody.grp.gone { display: none; }
 .seats tr.m.pgone { display: none; }

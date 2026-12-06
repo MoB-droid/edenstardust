@@ -517,12 +517,29 @@
     if (db) { var ref = db.collection('seatinfo').doc(String(n)); (Object.keys(v).length ? ref.set(v) : ref.delete()).then(function () {}, function () { showErr('Not saved. You may not have edit access to this page.'); }); }
   });
   // Push to sheet (the user 2 Dec 2026): PROGRAM as it is now goes into Eden’s table (every scenario), after a yes
-  document.getElementById('pushsheet').addEventListener('click', function () {
+  // the red "Are you sure?" (the user 6 Dec 2026), with what it does, shown in full under the button
+  document.getElementById('pushsheet').addEventListener('click', function (e) {
+    e.stopPropagation();
     if (!progSheet || !progSheet.id) { showErr(progWhy({ error: onSite() ? 'nosheet' : 'nosite' })); return; }
-    if (!window.confirm('Are you sure? It will change the values in the sheet.')) return;
-    var b = this;
-    busy(b, true);
-    writeEden(true).then(function (r) { busy(b, false); if (r) progNote('Pushed to Eden’s table: ' + r.tabs + ' tab' + (r.tabs > 1 ? 's' : '') + ' · ' + r.rows + ' rows.'); }, function (e) { busy(b, false); showErr(progWhy(e)); });
+    var btn = this, wrap = btn.parentNode, open = wrap.querySelector('.confirm');
+    closeConfirm(); if (open) return;
+    var c = document.createElement('button');
+    c.type = 'button'; c.className = 'confirm confirm-note';
+    c.innerHTML = '<b>Are you sure?</b><span>Info in the linked sheet will be changed.</span>';
+    c.addEventListener('click', function (ev) {
+      ev.stopPropagation(); closeConfirm();
+      busy(btn, true);
+      writeEden(true).then(function (r) { busy(btn, false); if (r) progNote('Pushed to Eden’s table: ' + r.tabs + ' tab' + (r.tabs > 1 ? 's' : '') + ' · ' + r.rows + ' rows.'); }, function (er) { busy(btn, false); showErr(progWhy(er)); });
+    });
+    wrap.appendChild(c);
+    // right edge on the button's right edge, just under it, kept inside the panel
+    var op = c.offsetParent;
+    if (op) {
+      var b = btn.getBoundingClientRect(), o = op.getBoundingClientRect();
+      c.style.left = Math.max(0, b.right - o.left - op.clientLeft - c.offsetWidth) + 'px';
+      c.style.top = (b.bottom - o.top - op.clientTop + 6) + 'px';
+    }
+    c.focus();
   });
 
   // drag a person to another team (the user 2 Dec 2026): the person joins that team (department / sub department /
