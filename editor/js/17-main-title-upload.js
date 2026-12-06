@@ -29,7 +29,7 @@
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
     d.collection('meta').onSnapshot(function (snap) {
-      var v = null, sh = null, fo = null, de = null, ps = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'progsheet' && b && b.id) ps = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'laysrc' && b && window.__setLaySrc) window.__setLaySrc(b); if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
+      var v = null, sh = null, fo = null, de = null, ps = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'progsheet' && b && b.id) ps = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if ((doc.id === 'laysrc' || doc.id === 'progsrc') && b && window.__setUpSrc) window.__setUpSrc(doc.id, b); if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
       if (window.__setSheetMeta) window.__setSheetMeta(sh);
       if (window.__setProgSheet) window.__setProgSheet(ps);
       if (window.__setDest) window.__setDest(de, fo);
@@ -42,7 +42,7 @@
   // Upload layout is a split button (the user 6 Dec 2026): the main part opens the place chosen last (this computer or a
   // Google Drive folder); the arrow next to it lists the places. The Drive part is in 20-main-downloads-drop.js.
   window.__layPickPC = function () { layfile.value = ''; layfile.click(); };
-  document.getElementById('uplayout').addEventListener('click', function () { if (window.__layUpload) window.__layUpload(); else window.__layPickPC(); });
+  document.getElementById('uplayout').addEventListener('click', function () { if (window.__upFrom) window.__upFrom('layout'); else window.__layPickPC(); });
   layfile.addEventListener('change', function () {
     var f = layfile.files && layfile.files[0]; if (!f) return;
     var type = /[.]pdf$/i.test(f.name) ? 'application/pdf' : /[.]png$/i.test(f.name) ? 'image/png' : 'image/jpeg';
@@ -80,7 +80,8 @@
   });
   // ---- Upload a table (Excel or CSV): adds its teams and people to the program, then runs Suggest.
   var upfile = document.getElementById('upfile');
-  document.getElementById('upload').addEventListener('click', function () { upfile.value = ''; upfile.click(); });
+  window.__progPickPC = function () { upfile.value = ''; upfile.click(); };
+  document.getElementById('upload').addEventListener('click', function () { if (window.__upFrom) window.__upFrom('program'); else window.__progPickPC(); });
   function parseCSV(text) {
     var first = text.split(/\r?\n/)[0] || '', sep = [',', ';', '\t'].sort(function (a, b) { return first.split(b).length - first.split(a).length; })[0];
     var rows = [], row = [], cur = '', q = false;

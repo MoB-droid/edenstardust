@@ -615,14 +615,14 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 
 /* Upload layout split button (the user 6 Dec 2026): main part = the place chosen last (icon), arrow = the list of places */
 .laysplit { display: flex !important; align-items: stretch; }
-.topbar .rgrp .laysplit #uplayout, .ctrl-right .rgrp .laysplit #uplayout { flex: 1 1 auto !important; border-radius: 7px 0 0 7px; display: flex; align-items: center; justify-content: center; gap: 7px; text-align: left; }
-.topbar .rgrp .laysplit #laysrc, .ctrl-right .rgrp .laysplit #laysrc, .topbar.ontop .rgrp .laysplit #laysrc { flex: 0 0 22px !important; width: 22px !important; min-width: 0; padding: 0 !important; border-radius: 0 7px 7px 0; border-left: 1px solid #444; font-size: 11px !important; }
+.topbar .rgrp .laysplit > .undo:first-child, .ctrl-right .rgrp .laysplit > .undo:first-child { flex: 1 1 auto !important; border-radius: 7px 0 0 7px; display: flex; align-items: center; justify-content: center; gap: 7px; text-align: left; }
+.topbar .rgrp .laysplit > .laysrc, .ctrl-right .rgrp .laysplit > .laysrc, .topbar.ontop .rgrp .laysplit > .laysrc { flex: 0 0 22px !important; width: 22px !important; min-width: 0; padding: 0 !important; border-radius: 0 7px 7px 0; border-left: 1px solid #444; font-size: 11px !important; }
 .laysplit .srcic { display: inline-flex; flex: none; }
 .laysplit .srcic svg { width: 16px; height: 16px; display: block; }
 .laysplit .srcic .pc { fill: currentColor; }
 .laysplit .sheetmenu { left: 0; right: auto; min-width: 230px; }
 .topbar.ontop .rgrp .laysplit, .topbar .rgrp .laysplit, .ctrl-right .rgrp .laysplit { flex: 0 0 auto !important; }
-.topbar .rgrp .laysplit #uplayout { padding: 0 9px !important; }
-.topbar .rgrp .laysplit #uplayout { padding: 0 6px !important; gap: 5px; }
+.topbar .rgrp .laysplit > .undo:first-child { padding: 0 9px !important; }
+.topbar .rgrp .laysplit > .undo:first-child { padding: 0 6px !important; gap: 5px; }
 .laysplit .srcic svg { width: 14px; height: 14px; }
-.topbar .rgrp .laysplit #laysrc, .topbar.ontop .rgrp .laysplit #laysrc { flex-basis: 18px !important; width: 18px !important; }
+.topbar .rgrp .laysplit > .laysrc, .topbar.ontop .rgrp .laysplit > .laysrc { flex-basis: 18px !important; width: 18px !important; }
