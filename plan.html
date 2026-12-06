@@ -4412,15 +4412,15 @@ function MAIN() {
       if (!res.teams || !res.teams.length) { progNote('Eden’s table: ' + res.seats + ' seats · no names or teams yet. Fill it in, then press Refresh.'); return; }
       var ids = syncProgram(res, 'Eden’s table', '', { prev: progSheet.teams || [] }) || [];
       batch(function () { res.teams.forEach(function (g, gi) { var t = ids[gi]; if (!t) return; (g.seatNo || []).forEach(function (n, i) { var id = t + '-' + (i + 1); if ((store.pseat[id] || '') !== String(n)) writePseat(id, n); }); }); });
-      progSheet.teams = ids; progSheet.read = new Date().toISOString(); saveProg();
+      progSheet.teams = ids; progSheet.read = progSheet.filled = new Date().toISOString(); saveProg();
       relayout(); suggest();
       progNote('Eden’s table read: ' + res.teams.length + ' teams · ' + res.people + ' people · ' + res.seats + ' seats.');
     });
   }
   // after the user's own sheet was read (Upload G.sheet): the seating goes into the program table, by seat number
   function pushToProg(add) {
-    if (!progSheet || !progSheet.id) return;
-    suggestDone.then(function () {
+    if (!progSheet || !progSheet.id) return Promise.resolve(null);
+    return suggestDone.then(function () {
       var bySeat = {};
       document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m').forEach(function (r) {
         if (r.classList.contains('unused') || r.classList.contains('pgone')) return;
@@ -4428,7 +4428,7 @@ function MAIN() {
         bySeat[n] = [cap(store.names[r.dataset.s] || ''), '', '', store.teams[t] || '', '', '', ''];
       });
       return sheetsCall('fill', { id: progSheet.id, bySeat: bySeat });
-    }).then(function (r) { if (!r) return; var p = document.getElementById('prognote'), m = 'Eden’s table updated: ' + r.written + ' seats written.'; progNote(add && p && p.textContent ? p.textContent + ' ' + m : m); }, function (e) { showErr(progWhy(e)); });
+    }).then(function (r) { if (!r) return; progSheet.filled = new Date().toISOString(); saveProg(); var p = document.getElementById('prognote'), m = 'Eden’s table updated: ' + r.written + ' seats written.'; progNote(add && p && p.textContent ? p.textContent + ' ' + m : m); }, function (e) { showErr(progWhy(e)); });
   }
   function autoProg(tries) {
     if (!onSite() || !progMeta) return;
@@ -4496,6 +4496,14 @@ function MAIN() {
     e.preventDefault();
     if (b.id === 'progtab') {
       if (edenState && edenState.master && edenState.secret && !edenState.connected) { connectNow(b); return; }
+      // Eden’s table shows the program the seating is made from (the user 6 Dec 2026): a program uploaded before the
+      // table took uploads (never written into it) is written in first, then the table opens
+      var hasProg = teamIds.some(function (t) { return !store.deleted[t]; });
+      if (progSheet && progSheet.url && hasProg && !progSheet.filled) {
+        var w0 = window.open('', '_blank'); busy(b, true);
+        pushToProg().then(function () { busy(b, false); if (w0) w0.location = progSheet.url; }, function () { busy(b, false); if (w0) w0.location = progSheet.url; });
+        return;
+      }
       if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
       var w = window.open('', '_blank'); busy(b, true);
       makeProg().then(function () { busy(b, false); if (progSheet && progSheet.url && w) w.location = progSheet.url; else if (w) w.close(); },
@@ -4556,7 +4564,7 @@ function MAIN() {
     });
     Object.keys(seatInfo).forEach(function (n) { if (bySeat[n]) return; var v = seatInfo[n]; bySeat[n] = [v.name || '', v.dep || '', v.sub || '', '', '', v.level || '', v.link || '']; });
     busy(b, true);
-    sheetsCall('fill', { id: progSheet.id, bySeat: bySeat }).then(function (r) { busy(b, false); progNote('Pushed to Eden’s table: ' + r.written + ' seats written.'); }, function (e) { busy(b, false); showErr(progWhy(e)); });
+    sheetsCall('fill', { id: progSheet.id, bySeat: bySeat }).then(function (r) { busy(b, false); progSheet.filled = new Date().toISOString(); saveProg(); progNote('Pushed to Eden’s table: ' + r.written + ' seats written.'); }, function (e) { busy(b, false); showErr(progWhy(e)); });
   });
 
   // drag a person to another team (the user 2 Dec 2026): the person joins that team (department / sub department /
