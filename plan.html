@@ -628,6 +628,20 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .hbar[hidden] { display: none; }
 .hbar::-webkit-scrollbar { height: 12px; }
 .hbar::-webkit-scrollbar-thumb { background: #8C8C8C; border-radius: 6px; border: 2px solid #fff; }
+
+/* Upload layout split button (the user 6 Dec 2026): main part = the place chosen last (icon), arrow = the list of places */
+.laysplit { display: flex !important; align-items: stretch; }
+.topbar .rgrp .laysplit #uplayout, .ctrl-right .rgrp .laysplit #uplayout { flex: 1 1 auto !important; border-radius: 7px 0 0 7px; display: flex; align-items: center; justify-content: center; gap: 7px; text-align: left; }
+.topbar .rgrp .laysplit #laysrc, .ctrl-right .rgrp .laysplit #laysrc, .topbar.ontop .rgrp .laysplit #laysrc { flex: 0 0 22px !important; width: 22px !important; min-width: 0; padding: 0 !important; border-radius: 0 7px 7px 0; border-left: 1px solid #444; font-size: 11px !important; }
+.laysplit .srcic { display: inline-flex; flex: none; }
+.laysplit .srcic svg { width: 16px; height: 16px; display: block; }
+.laysplit .srcic .pc { fill: currentColor; }
+.laysplit .sheetmenu { left: 0; right: auto; min-width: 230px; }
+.topbar.ontop .rgrp .laysplit, .topbar .rgrp .laysplit, .ctrl-right .rgrp .laysplit { flex: 0 0 auto !important; }
+.topbar .rgrp .laysplit #uplayout { padding: 0 9px !important; }
+.topbar .rgrp .laysplit #uplayout { padding: 0 6px !important; gap: 5px; }
+.laysplit .srcic svg { width: 14px; height: 14px; }
+.topbar .rgrp .laysplit #laysrc, .topbar.ontop .rgrp .laysplit #laysrc { flex-basis: 18px !important; width: 18px !important; }
 </style>
 <main>
   <section class="stack">
@@ -660,7 +674,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
     <div class="topbar" id="topbar">
       <div class="ctrl-right">
         <div class="cgroup rgrp">
-        <div class="btnrow"><button type="button" id="uplayout" class="undo tip tip-l span3" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout">Upload<br>layout</button></div>
+        <div class="btnrow"><span class="sheetwrap laysplit span3"><button type="button" id="uplayout" class="undo tip tip-l" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout"><span class="srcic" id="src-layout" aria-hidden="true"></span><span>Upload<br>layout</span></button><button type="button" id="laysrc" class="undo laysrc" aria-label="Choose where to upload the layout from" aria-haspopup="menu" title="Upload from…">▾</button></span></div>
         <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
         <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
         <div class="btnrow trio"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program">Upload<br>program</button><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
@@ -3628,7 +3642,7 @@ function MAIN() {
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
     d.collection('meta').onSnapshot(function (snap) {
-      var v = null, sh = null, fo = null, de = null, ps = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'progsheet' && b && b.id) ps = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
+      var v = null, sh = null, fo = null, de = null, ps = null; snap.docs.forEach(function (doc) { var b = doc.data(); if (doc.id === 'title' && b && b.name) v = String(b.name); if (doc.id === 'sheet' && b && b.id) sh = b; if (doc.id === 'progsheet' && b && b.id) ps = b; if (doc.id === 'folder' && b && b.id) fo = b; if (doc.id === 'dest' && b) de = b; if (doc.id === 'laysrc' && b && window.__setLaySrc) window.__setLaySrc(b); if (doc.id === 'option' && b && window.__setOption) window.__setOption(+b.n); });
       if (window.__setSheetMeta) window.__setSheetMeta(sh);
       if (window.__setProgSheet) window.__setProgSheet(ps);
       if (window.__setDest) window.__setDest(de, fo);
@@ -3638,7 +3652,10 @@ function MAIN() {
   // ---- Upload layout: stores the new plan file with the page; Claude then reads it and rebuilds the layout.
   var layfile = document.getElementById('layfile'), laymsg = document.getElementById('laymsg');
   function layNote(text, ok) { laymsg.textContent = text; laymsg.hidden = !text; laymsg.classList.toggle('ok', !!ok); }
-  document.getElementById('uplayout').addEventListener('click', function () { layfile.value = ''; layfile.click(); });
+  // Upload layout is a split button (the user 6 Dec 2026): the main part opens the place chosen last (this computer or a
+  // Google Drive folder); the arrow next to it lists the places. The Drive part is in 20-main-downloads-drop.js.
+  window.__layPickPC = function () { layfile.value = ''; layfile.click(); };
+  document.getElementById('uplayout').addEventListener('click', function () { if (window.__layUpload) window.__layUpload(); else window.__layPickPC(); });
   layfile.addEventListener('change', function () {
     var f = layfile.files && layfile.files[0]; if (!f) return;
     var type = /[.]pdf$/i.test(f.name) ? 'application/pdf' : /[.]png$/i.test(f.name) ? 'image/png' : 'image/jpeg';
@@ -4668,6 +4685,78 @@ function MAIN() {
     });
     return true;
   };
+  // ---- Where Upload layout takes the floor plan from (the user 6 Dec 2026): this computer or a Google Drive folder.
+  // The main button opens the place chosen last; the arrow lists the places. Saved in db meta/laysrc: { to, folder }.
+  var laySrc = { to: 'pc' };
+  function srcDrive() { return laySrc.to === 'drive'; }
+  function paintSrc() {
+    var el = document.getElementById('src-layout'); if (!el) return;
+    el.innerHTML = srcDrive() ? ICON_DRIVE : ICON_PC;
+    var up = document.getElementById('uplayout');
+    up.dataset.tip = srcDrive() ? 'upload the floor plan from Google Drive' + (laySrc.folder && laySrc.folder.name ? ' · ' + laySrc.folder.name : '') : 'upload the floor plan (PDF or image) from this computer';
+    if (srcDrive() && onSite() && GSHEET.apiKey) googleReady().catch(function () {});   // ready for the next click
+  }
+  function saveSrc(s) {
+    laySrc = s; paintSrc();
+    if (db) db.collection('meta').doc('laysrc').set(s).then(function () {}, function () {});
+  }
+  window.__setLaySrc = function (s) { laySrc = s && s.to ? s : { to: 'pc' }; paintSrc(); };
+  // Google's picker, opened in the folder used last; the picked file goes through the same steps as one from this computer
+  function pickLayoutDrive(fresh) {
+    if (!onSite()) { layNote('Uploading from Google Drive works on edenstardust.com.'); return; }
+    if (!GSHEET.apiKey) { layNote('Google Drive is not switched on yet.'); return; }
+    var folder = !fresh && laySrc.folder && laySrc.folder.id ? laySrc.folder : null;
+    googleReady().then(googleToken).then(function (token) {
+      var gp = window.google.picker;
+      var view = new gp.DocsView(gp.ViewId.DOCS).setIncludeFolders(true).setMimeTypes('application/pdf,image/png,image/jpeg');
+      if (folder) view.setParent(folder.id);
+      new gp.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(GSHEET.apiKey).setAppId(GSHEET.appId)
+        .setTitle('Choose the floor plan (PDF or image)').setCallback(function (r) {
+          if (r.action !== gp.Action.PICKED || !r.docs || !r.docs[0]) return;
+          var d = r.docs[0], pid = d.parentId || (folder && folder.id) || '';
+          layNote('Getting ' + d.name + ' from Google Drive…', true);
+          var name = fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(pid) + '?fields=name', { headers: { Authorization: 'Bearer ' + token } })
+            .then(function (x) { return x.ok ? x.json() : {}; }).then(function (j) { return j.name || ''; }, function () { return ''; });
+          var file = fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(d.id) + '?alt=media', { headers: { Authorization: 'Bearer ' + token } })
+            .then(function (x) { if (!x.ok) throw { code: 'http', status: x.status }; return x.blob(); });
+          Promise.all([file, pid ? name : '']).then(function (v) {
+            var known = folder && folder.id === pid ? folder.name : '';
+            if (pid) saveSrc({ to: 'drive', folder: { id: pid, name: v[1] || known } });
+            var f = new File([v[0]], d.name, { type: d.mimeType || v[0].type });
+            var dt = new DataTransfer(); dt.items.add(f); layfile.files = dt.files;
+            layfile.dispatchEvent(new Event('change'));
+          }).catch(function (e) { layNote('Could not get the file from Google Drive' + (e && e.status ? ' (' + e.status + ')' : '') + '. Try again.'); });
+        }).build().setVisible(true);
+    }).catch(function (e) {
+      var c = e && e.code;
+      layNote(c === 'denied' || c === 'popup_closed' ? 'Google sign-in was closed. Press Upload layout again to continue.'
+        : c === 'popup_failed_to_open' ? 'The Google window was blocked. Allow pop-ups for edenstardust.com and try again.'
+        : 'Google Drive could not be reached. Try again.');
+    });
+  }
+  window.__layUpload = function () { if (srcDrive()) pickLayoutDrive(false); else window.__layPickPC(); };
+  document.getElementById('laysrc').addEventListener('click', function (e) {
+    e.stopPropagation();
+    var btn = this, open = document.querySelector('.sheetmenu'); closeSheetMenu();
+    if (open && open.dataset.kind === 'laysrc') return;
+    var fo = laySrc.folder && laySrc.folder.id ? laySrc.folder : null;
+    var m = document.createElement('div'); m.className = 'sheetmenu'; m.dataset.kind = 'laysrc'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="sm-name">Upload the layout from</div>'
+      + '<button type="button" role="menuitemradio" class="opt" data-a="pc" aria-checked="' + !srcDrive() + '">' + ICON_PC + '<span>This computer</span></button>'
+      + '<button type="button" role="menuitemradio" class="opt" data-a="drive" aria-checked="' + srcDrive() + '">' + ICON_DRIVE + '<span class="dn"></span></button>'
+      + (fo ? '<button type="button" data-a="other">Google Drive · another folder…</button>' : '');
+    m.querySelector('.dn').textContent = fo ? 'Google Drive · ' + (fo.name || 'last folder') : 'Google Drive…';
+    m.addEventListener('click', function (ev) {
+      var t = ev.target.closest('button'); var a = t && t.dataset.a; if (!a) return;
+      closeSheetMenu();
+      if (a === 'pc') { saveSrc({ to: 'pc', folder: fo }); window.__layPickPC(); }
+      else if (a === 'drive') { if (fo && onSite()) saveSrc({ to: 'drive', folder: fo }); pickLayoutDrive(false); }
+      else pickLayoutDrive(true);
+    });
+    btn.parentNode.appendChild(m);
+    m.querySelector('button').focus();
+  });
+  paintSrc();
   paintDest();
   paintSheet();
   // ---- Drag and drop: drop a floor plan (PDF / PNG / JPG) or a program (Excel / CSV) anywhere on the page.

@@ -143,6 +143,78 @@
     });
     return true;
   };
+  // ---- Where Upload layout takes the floor plan from (the user 6 Dec 2026): this computer or a Google Drive folder.
+  // The main button opens the place chosen last; the arrow lists the places. Saved in db meta/laysrc: { to, folder }.
+  var laySrc = { to: 'pc' };
+  function srcDrive() { return laySrc.to === 'drive'; }
+  function paintSrc() {
+    var el = document.getElementById('src-layout'); if (!el) return;
+    el.innerHTML = srcDrive() ? ICON_DRIVE : ICON_PC;
+    var up = document.getElementById('uplayout');
+    up.dataset.tip = srcDrive() ? 'upload the floor plan from Google Drive' + (laySrc.folder && laySrc.folder.name ? ' · ' + laySrc.folder.name : '') : 'upload the floor plan (PDF or image) from this computer';
+    if (srcDrive() && onSite() && GSHEET.apiKey) googleReady().catch(function () {});   // ready for the next click
+  }
+  function saveSrc(s) {
+    laySrc = s; paintSrc();
+    if (db) db.collection('meta').doc('laysrc').set(s).then(function () {}, function () {});
+  }
+  window.__setLaySrc = function (s) { laySrc = s && s.to ? s : { to: 'pc' }; paintSrc(); };
+  // Google's picker, opened in the folder used last; the picked file goes through the same steps as one from this computer
+  function pickLayoutDrive(fresh) {
+    if (!onSite()) { layNote('Uploading from Google Drive works on edenstardust.com.'); return; }
+    if (!GSHEET.apiKey) { layNote('Google Drive is not switched on yet.'); return; }
+    var folder = !fresh && laySrc.folder && laySrc.folder.id ? laySrc.folder : null;
+    googleReady().then(googleToken).then(function (token) {
+      var gp = window.google.picker;
+      var view = new gp.DocsView(gp.ViewId.DOCS).setIncludeFolders(true).setMimeTypes('application/pdf,image/png,image/jpeg');
+      if (folder) view.setParent(folder.id);
+      new gp.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(GSHEET.apiKey).setAppId(GSHEET.appId)
+        .setTitle('Choose the floor plan (PDF or image)').setCallback(function (r) {
+          if (r.action !== gp.Action.PICKED || !r.docs || !r.docs[0]) return;
+          var d = r.docs[0], pid = d.parentId || (folder && folder.id) || '';
+          layNote('Getting ' + d.name + ' from Google Drive…', true);
+          var name = fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(pid) + '?fields=name', { headers: { Authorization: 'Bearer ' + token } })
+            .then(function (x) { return x.ok ? x.json() : {}; }).then(function (j) { return j.name || ''; }, function () { return ''; });
+          var file = fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(d.id) + '?alt=media', { headers: { Authorization: 'Bearer ' + token } })
+            .then(function (x) { if (!x.ok) throw { code: 'http', status: x.status }; return x.blob(); });
+          Promise.all([file, pid ? name : '']).then(function (v) {
+            var known = folder && folder.id === pid ? folder.name : '';
+            if (pid) saveSrc({ to: 'drive', folder: { id: pid, name: v[1] || known } });
+            var f = new File([v[0]], d.name, { type: d.mimeType || v[0].type });
+            var dt = new DataTransfer(); dt.items.add(f); layfile.files = dt.files;
+            layfile.dispatchEvent(new Event('change'));
+          }).catch(function (e) { layNote('Could not get the file from Google Drive' + (e && e.status ? ' (' + e.status + ')' : '') + '. Try again.'); });
+        }).build().setVisible(true);
+    }).catch(function (e) {
+      var c = e && e.code;
+      layNote(c === 'denied' || c === 'popup_closed' ? 'Google sign-in was closed. Press Upload layout again to continue.'
+        : c === 'popup_failed_to_open' ? 'The Google window was blocked. Allow pop-ups for edenstardust.com and try again.'
+        : 'Google Drive could not be reached. Try again.');
+    });
+  }
+  window.__layUpload = function () { if (srcDrive()) pickLayoutDrive(false); else window.__layPickPC(); };
+  document.getElementById('laysrc').addEventListener('click', function (e) {
+    e.stopPropagation();
+    var btn = this, open = document.querySelector('.sheetmenu'); closeSheetMenu();
+    if (open && open.dataset.kind === 'laysrc') return;
+    var fo = laySrc.folder && laySrc.folder.id ? laySrc.folder : null;
+    var m = document.createElement('div'); m.className = 'sheetmenu'; m.dataset.kind = 'laysrc'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="sm-name">Upload the layout from</div>'
+      + '<button type="button" role="menuitemradio" class="opt" data-a="pc" aria-checked="' + !srcDrive() + '">' + ICON_PC + '<span>This computer</span></button>'
+      + '<button type="button" role="menuitemradio" class="opt" data-a="drive" aria-checked="' + srcDrive() + '">' + ICON_DRIVE + '<span class="dn"></span></button>'
+      + (fo ? '<button type="button" data-a="other">Google Drive · another folder…</button>' : '');
+    m.querySelector('.dn').textContent = fo ? 'Google Drive · ' + (fo.name || 'last folder') : 'Google Drive…';
+    m.addEventListener('click', function (ev) {
+      var t = ev.target.closest('button'); var a = t && t.dataset.a; if (!a) return;
+      closeSheetMenu();
+      if (a === 'pc') { saveSrc({ to: 'pc', folder: fo }); window.__layPickPC(); }
+      else if (a === 'drive') { if (fo && onSite()) saveSrc({ to: 'drive', folder: fo }); pickLayoutDrive(false); }
+      else pickLayoutDrive(true);
+    });
+    btn.parentNode.appendChild(m);
+    m.querySelector('button').focus();
+  });
+  paintSrc();
   paintDest();
   paintSheet();
   // ---- Drag and drop: drop a floor plan (PDF / PNG / JPG) or a program (Excel / CSV) anywhere on the page.
