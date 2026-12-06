@@ -151,8 +151,8 @@
       pc: function () { window.__layPickPC(); }, what: 'floor plan', title: 'Choose the floor plan (PDF or image)', mimes: 'application/pdf,image/png,image/jpeg',
       tipPc: 'upload the floor plan (PDF or image) from this computer' },
     program: { meta: 'progsrc', btn: 'upload', arrow: 'progsrc', icon: 'src-program', input: upfile, note: function (t) { progNote(t); },
-      pc: function () { window.__progPickPC(); }, what: 'program', title: 'Choose the program (Excel or CSV)',
-      mimes: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,text/csv,text/plain',
+      pc: function () { window.__progPickPC(); }, what: 'program', title: 'Choose the program (Google Sheet, Excel or CSV)',
+      mimes: 'application/vnd.google-apps.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,text/csv,text/plain',
       tipPc: 'add teams from an Excel or CSV file on this computer' }
   };
   var upSrc = { layout: { to: 'pc' }, program: { to: 'pc' } };
@@ -185,6 +185,11 @@
         .setTitle(c.title).setCallback(function (r) {
           if (r.action !== gp.Action.PICKED || !r.docs || !r.docs[0]) return;
           var d = r.docs[0], pid = d.parentId || (folder && folder.id) || '', auth = { headers: { Authorization: 'Bearer ' + token } };
+          // a Google Sheet stays linked: Update in this menu reads it again
+          if (d.mimeType === 'application/vnd.google-apps.spreadsheet' && window.__sheetApi) {
+            if (pid) saveSrc(kind, { to: 'drive', folder: { id: pid, name: folder && folder.id === pid ? folder.name : '' } });
+            window.__sheetApi.link(d); return;
+          }
           c.note('Getting ' + d.name + ' from Google Drive…', true);
           var name = pid ? fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(pid) + '?fields=name', auth)
             .then(function (x) { return x.ok ? x.json() : {}; }).then(function (j) { return j.name || ''; }, function () { return ''; }) : '';
@@ -217,12 +222,22 @@
         + '<button type="button" role="menuitemradio" class="opt" data-a="pc" aria-checked="' + !srcDrive(kind) + '">' + ICON_PC + '<span>This computer</span></button>'
         + '<button type="button" role="menuitemradio" class="opt" data-a="drive" aria-checked="' + srcDrive(kind) + '">' + ICON_DRIVE + '<span class="dn"></span></button>'
         + (fo ? '<button type="button" data-a="other">Google Drive · another folder…</button>' : '');
+      var sh = kind === 'program' && window.__sheetApi && window.__sheetApi.meta();
+      if (sh) {
+        var g = document.createElement('div'); g.className = 'sm-sheet';
+        g.innerHTML = '<div class="sm-name"></div><button type="button" data-a="supdate" class="sm-first">Update from the sheet</button><button type="button" data-a="sopen">Open the sheet</button><button type="button" data-a="sunlink">Unlink (keep the program)</button>';
+        g.firstChild.textContent = 'Linked sheet · ' + sh.name;
+        m.appendChild(g);
+      }
       m.querySelector('.dn').textContent = fo ? 'Google Drive · ' + (fo.name || 'last folder') : 'Google Drive…';
       m.addEventListener('click', function (ev) {
         var t = ev.target.closest('button'); var a = t && t.dataset.a; if (!a) return;
         closeSheetMenu();
         if (a === 'pc') { saveSrc(kind, { to: 'pc', folder: fo }); c.pc(); }
         else if (a === 'drive') { if (fo && onSite()) saveSrc(kind, { to: 'drive', folder: fo }); pickFromDrive(kind, false); }
+        else if (a === 'supdate') window.__sheetApi.update();
+        else if (a === 'sopen') window.__sheetApi.open();
+        else if (a === 'sunlink') window.__sheetApi.unlink();
         else pickFromDrive(kind, true);
       });
       btn.parentNode.appendChild(m);

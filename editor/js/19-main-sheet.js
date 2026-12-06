@@ -195,6 +195,14 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.sheetmenu, #sheet')) closeSheetMenu(); });
   sheetUp.addEventListener('click', updateFromSheet);
   window.__setSheetMeta = function (v) { sheetMeta = v; paintSheet(); };
+  // Upload G.sheet's bar button is gone (the user 6 Dec 2026): the Upload program menu links, updates and unlinks the sheet
+  window.__sheetApi = {
+    meta: function () { return sheetMeta && sheetMeta.id ? sheetMeta : null; },
+    link: function (doc) { var keep = sheetMeta && sheetMeta.teams ? sheetMeta.teams : []; saveSheetMeta({ id: doc.id, name: doc.name, url: doc.url || '', teams: keep, at: '' }); updateFromSheet(); },
+    update: function () { updateFromSheet(); },
+    open: function () { window.open(sheetMeta.url || 'https://docs.google.com/spreadsheets/d/' + sheetMeta.id, '_blank', 'noopener'); },
+    unlink: function () { saveSheetMeta(null); progNote('Unlinked from the Google Sheet. The program stays as it is.'); }
+  };
 
 
   // ---- The layout's seating program sheet (the user 2 Dec 2026). Every new layout gets its own Google Sheet: a copy of

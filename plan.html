@@ -642,6 +642,10 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .topbar .rgrp .laysplit > .undo:first-child { padding: 0 6px !important; gap: 5px; }
 .laysplit .srcic svg { width: 14px; height: 14px; }
 .topbar .rgrp .laysplit > .laysrc, .topbar.ontop .rgrp .laysplit > .laysrc { flex-basis: 18px !important; width: 18px !important; }
+/* Upload G.sheet is part of Upload program now (the user 6 Dec 2026) */
+.sheetwrap[hidden] { display: none !important; }
+.sm-sheet { display: grid; border-top: 1px solid var(--line); }
+.trio .laysplit .sheetmenu { left: auto; right: 0; }   /* Upload program sits at the right: its menu opens leftward */
 </style>
 <main>
   <section class="stack">
@@ -677,7 +681,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
         <div class="btnrow"><span class="sheetwrap laysplit span3"><button type="button" id="uplayout" class="undo tip tip-l" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout"><span class="srcic" id="src-layout" aria-hidden="true"></span><span>Upload<br>layout</span></button><button type="button" id="laysrc" class="undo laysrc" aria-label="Choose where to upload the layout from" aria-haspopup="menu" title="Upload from…">▾</button></span></div>
         <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
         <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
-        <div class="btnrow trio"><span class="sheetwrap laysplit"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program"><span class="srcic" id="src-program" aria-hidden="true"></span><span>Upload<br>program</span></button><button type="button" id="progsrc" class="undo laysrc" aria-label="Choose where to upload the program from" aria-haspopup="menu" title="Upload from…">▾</button></span><span class="sheetwrap"><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
+        <div class="btnrow trio"><span class="sheetwrap laysplit"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program"><span class="srcic" id="src-program" aria-hidden="true"></span><span>Upload<br>program</span></button><button type="button" id="progsrc" class="undo laysrc" aria-label="Choose where to upload the program from" aria-haspopup="menu" title="Upload from…">▾</button></span><span class="sheetwrap" hidden><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
         <input type="file" id="upfile" accept=".csv,.xlsx,.xls,.txt" hidden>
         </div>
 </div>
@@ -4284,6 +4288,14 @@ function MAIN() {
   document.addEventListener('click', function (e) { if (!e.target.closest('.sheetmenu, #sheet')) closeSheetMenu(); });
   sheetUp.addEventListener('click', updateFromSheet);
   window.__setSheetMeta = function (v) { sheetMeta = v; paintSheet(); };
+  // Upload G.sheet's bar button is gone (the user 6 Dec 2026): the Upload program menu links, updates and unlinks the sheet
+  window.__sheetApi = {
+    meta: function () { return sheetMeta && sheetMeta.id ? sheetMeta : null; },
+    link: function (doc) { var keep = sheetMeta && sheetMeta.teams ? sheetMeta.teams : []; saveSheetMeta({ id: doc.id, name: doc.name, url: doc.url || '', teams: keep, at: '' }); updateFromSheet(); },
+    update: function () { updateFromSheet(); },
+    open: function () { window.open(sheetMeta.url || 'https://docs.google.com/spreadsheets/d/' + sheetMeta.id, '_blank', 'noopener'); },
+    unlink: function () { saveSheetMeta(null); progNote('Unlinked from the Google Sheet. The program stays as it is.'); }
+  };
 
 
   // ---- The layout's seating program sheet (the user 2 Dec 2026). Every new layout gets its own Google Sheet: a copy of
@@ -4694,8 +4706,8 @@ function MAIN() {
       pc: function () { window.__layPickPC(); }, what: 'floor plan', title: 'Choose the floor plan (PDF or image)', mimes: 'application/pdf,image/png,image/jpeg',
       tipPc: 'upload the floor plan (PDF or image) from this computer' },
     program: { meta: 'progsrc', btn: 'upload', arrow: 'progsrc', icon: 'src-program', input: upfile, note: function (t) { progNote(t); },
-      pc: function () { window.__progPickPC(); }, what: 'program', title: 'Choose the program (Excel or CSV)',
-      mimes: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,text/csv,text/plain',
+      pc: function () { window.__progPickPC(); }, what: 'program', title: 'Choose the program (Google Sheet, Excel or CSV)',
+      mimes: 'application/vnd.google-apps.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,text/csv,text/plain',
       tipPc: 'add teams from an Excel or CSV file on this computer' }
   };
   var upSrc = { layout: { to: 'pc' }, program: { to: 'pc' } };
@@ -4728,6 +4740,11 @@ function MAIN() {
         .setTitle(c.title).setCallback(function (r) {
           if (r.action !== gp.Action.PICKED || !r.docs || !r.docs[0]) return;
           var d = r.docs[0], pid = d.parentId || (folder && folder.id) || '', auth = { headers: { Authorization: 'Bearer ' + token } };
+          // a Google Sheet stays linked: Update in this menu reads it again
+          if (d.mimeType === 'application/vnd.google-apps.spreadsheet' && window.__sheetApi) {
+            if (pid) saveSrc(kind, { to: 'drive', folder: { id: pid, name: folder && folder.id === pid ? folder.name : '' } });
+            window.__sheetApi.link(d); return;
+          }
           c.note('Getting ' + d.name + ' from Google Drive…', true);
           var name = pid ? fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(pid) + '?fields=name', auth)
             .then(function (x) { return x.ok ? x.json() : {}; }).then(function (j) { return j.name || ''; }, function () { return ''; }) : '';
@@ -4760,12 +4777,22 @@ function MAIN() {
         + '<button type="button" role="menuitemradio" class="opt" data-a="pc" aria-checked="' + !srcDrive(kind) + '">' + ICON_PC + '<span>This computer</span></button>'
         + '<button type="button" role="menuitemradio" class="opt" data-a="drive" aria-checked="' + srcDrive(kind) + '">' + ICON_DRIVE + '<span class="dn"></span></button>'
         + (fo ? '<button type="button" data-a="other">Google Drive · another folder…</button>' : '');
+      var sh = kind === 'program' && window.__sheetApi && window.__sheetApi.meta();
+      if (sh) {
+        var g = document.createElement('div'); g.className = 'sm-sheet';
+        g.innerHTML = '<div class="sm-name"></div><button type="button" data-a="supdate" class="sm-first">Update from the sheet</button><button type="button" data-a="sopen">Open the sheet</button><button type="button" data-a="sunlink">Unlink (keep the program)</button>';
+        g.firstChild.textContent = 'Linked sheet · ' + sh.name;
+        m.appendChild(g);
+      }
       m.querySelector('.dn').textContent = fo ? 'Google Drive · ' + (fo.name || 'last folder') : 'Google Drive…';
       m.addEventListener('click', function (ev) {
         var t = ev.target.closest('button'); var a = t && t.dataset.a; if (!a) return;
         closeSheetMenu();
         if (a === 'pc') { saveSrc(kind, { to: 'pc', folder: fo }); c.pc(); }
         else if (a === 'drive') { if (fo && onSite()) saveSrc(kind, { to: 'drive', folder: fo }); pickFromDrive(kind, false); }
+        else if (a === 'supdate') window.__sheetApi.update();
+        else if (a === 'sopen') window.__sheetApi.open();
+        else if (a === 'sunlink') window.__sheetApi.unlink();
         else pickFromDrive(kind, true);
       });
       btn.parentNode.appendChild(m);

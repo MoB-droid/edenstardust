@@ -626,3 +626,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .topbar .rgrp .laysplit > .undo:first-child { padding: 0 6px !important; gap: 5px; }
 .laysplit .srcic svg { width: 14px; height: 14px; }
 .topbar .rgrp .laysplit > .laysrc, .topbar.ontop .rgrp .laysplit > .laysrc { flex-basis: 18px !important; width: 18px !important; }
+/* Upload G.sheet is part of Upload program now (the user 6 Dec 2026) */
+.sheetwrap[hidden] { display: none !important; }
+.sm-sheet { display: grid; border-top: 1px solid var(--line); }
+.trio .laysplit .sheetmenu { left: auto; right: 0; }   /* Upload program sits at the right: its menu opens leftward */
