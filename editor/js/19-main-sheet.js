@@ -229,7 +229,7 @@
       progNote('Eden’s table made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
       progBusy = null;
       // the server checks the sheet against the saved link: read it back only once that link is saved
-      return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { return writeEden(true); });
+      return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { return edenWriting ? null : writeEden(true); });
     }, function (e) { progBusy = null; throw e; });
     return progBusy;
   }
@@ -301,10 +301,17 @@
     if (edenWriting) { edenAgain = edenAgain || (force ? 'force' : true); return edenWriting; }
     var f = force || progSheet.fmt !== 2;
     edenWriting = suggestDone.then(edenTabs).then(function (tabs) {
+      // no program yet: Eden’s table stays Eden’s own format, the layout's seats one per row (the user 6 Dec 2026);
+      // a table already in the program format is made again from the layout
+      if (!tabs.some(function (t) { return t.rows.length; })) {
+        if (progSheet.fmt !== 2) return null;
+        progSheet = { id: '', lv: 0 }; progBusy = null;
+        return makeProg().then(function () { return { remade: true }; });
+      }
       return sheetsCall('tabs', { id: progSheet.id, tabs: tabs, hash: progSheet.hash || '', force: !!f });
     }).then(function (r) {
       edenWriting = null;
-      if (r && r.hash) { progSheet.hash = r.hash; progSheet.fmt = 2; progSheet.filled = new Date().toISOString(); saveProg(); }
+      if (r && r.hash && progSheet) { progSheet.hash = r.hash; progSheet.fmt = 2; progSheet.filled = new Date().toISOString(); saveProg(); }
       if (edenAgain) { var a = edenAgain; edenAgain = false; return writeEden(a === 'force'); }
       return r;
     }, function (e) { edenWriting = null; edenAgain = false; throw e; });
