@@ -284,6 +284,7 @@
     progNote('Added ' + groups.length + ' teams · ' + nSeats + ' seats' + (nPeople ? ' · ' + nPeople + ' people' : '') +
       (res.ignored ? ' · ignored ' + res.ignored + ' rows' + (res.why ? ' (' + res.why + ')' : '') : '') +
       (nFlag ? ' · ⚠ ' + nFlag + ' to check' : '') + ' · from ' + fname + (how ? ' · ' + how : '') + '.');
+    pushToProg(true);   // Eden’s table takes the converted program too, once seated (the user 6 Dec 2026)
   }
   // read the tables of a file or a Google Sheet into teams (Claude first, else the column reader)
   // a table is messy when no teams come out of it, most teams have no seat count and no people, or most rows were skipped
