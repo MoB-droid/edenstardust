@@ -284,6 +284,7 @@
     progNote('Added ' + groups.length + ' teams · ' + nSeats + ' seats' + (nPeople ? ' · ' + nPeople + ' people' : '') +
       (res.ignored ? ' · ignored ' + res.ignored + ' rows' + (res.why ? ' (' + res.why + ')' : '') : '') +
       (nFlag ? ' · ⚠ ' + nFlag + ' to check' : '') + ' · from ' + fname + (how ? ' · ' + how : '') + '.');
+    var endBusy = window.__busy('Arranging seats…'); suggestDone.then(endBusy, endBusy);   // the logo stays until seated
     pushToProg(true);   // Eden’s table takes the converted program too, once seated (the user 6 Dec 2026)
   }
   // read the tables of a file or a Google Sheet into teams (Claude first, else the column reader)

@@ -101,6 +101,7 @@
       syncAdded(); paint(); relayout();
       if (!bySeats) suggest();
     });
+    if (!bySeats) { var endBusy = window.__busy('Arranging seats…'); suggestDone.then(endBusy, endBusy); }
     showErr('');
     if (opt) return Object.keys(seen);
     var at = new Date();
@@ -131,6 +132,7 @@
   function loadTabs(tabs, fname, sheet, keep) {
     if (tabsBusy) return Promise.resolve();
     tabsBusy = true;
+    var endBusy = window.__busy('Arranging seats…');   // one showing of the logo for every tab, until all are seated
     var back = MS.active, ids = msForTabs(tabs.map(function (t) { return t.name; })), map = {}, p = Promise.resolve();
     var sm = sheet ? sheetMeta : null, prevTabs = (sm && sm.tabs) || {};
     msSave().catch(function () {});
@@ -151,8 +153,8 @@
       if (sm) saveSheetMeta({ id: sm.id, name: sm.name, url: sm.url || '', teams: [], tabs: map, at: new Date().toISOString() });
       if (keep) keep.done(map);
       progNote(tabs.length + ' tabs → ' + tabs.length + ' milestones: ' + tabs.map(function (t) { return t.name; }).join(', ') + ' · from ' + fname + '.');
-      tabsBusy = false;
-    }, function () { tabsBusy = false; showErr('Could not load every tab. Try again.'); });
+      tabsBusy = false; endBusy();
+    }, function () { tabsBusy = false; endBusy(); showErr('Could not load every tab. Try again.'); });
   }
   window.__loadTabs = function (sheets, name, sheet) {   // for tests: the same as a linked sheet (sheet true) or an Excel upload
     if (sheet && !sheetMeta) saveSheetMeta({ id: 'test', name: name, teams: [] });

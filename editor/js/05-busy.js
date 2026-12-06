@@ -1,6 +1,6 @@
 // ---- Working indicator (the user 6 Dec 2026): while the server works (reading a layout or a program, arranging the
 // seats) a small card shows the logo, its wings beating and its stars twinkling, with what is being done.
-// window.__busy(label) shows it and returns end(); it appears only after 300 ms, so quick answers do not flash.
+// window.__busy(label) shows it and returns end().
 window.__busy = (function () {
   var jobs = [], el = null, timer = null;
   function make() {
@@ -20,10 +20,13 @@ window.__busy = (function () {
     el.style.left = (x0 + x1) / 2 + 'px'; el.style.top = (y0 + y1) / 2 + 'px';
   }
   function paint() {
-    if (!jobs.length) { clearTimeout(timer); timer = null; if (el) el.hidden = true; return; }
+    // shown at once and kept until the last job ends (the user 6 Dec 2026): a short wait before hiding joins jobs that
+    // follow each other (reading the program, then arranging the seats) into one showing, with no gap
+    clearTimeout(timer); timer = null;
+    if (!jobs.length) { timer = setTimeout(function () { timer = null; if (!jobs.length && el) el.hidden = true; }, 400); return; }
     if (!el) make();
     el.querySelector('.busy-text').textContent = jobs[jobs.length - 1];
-    if (el.hidden !== false && !timer) timer = setTimeout(function () { timer = null; if (jobs.length) { place(); el.hidden = false; } }, 300);
+    if (el.hidden !== false) { place(); el.hidden = false; }
   }
   return function (label) {
     var job = label || 'Working…', done = false; jobs.push(job); paint();
