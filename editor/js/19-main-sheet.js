@@ -400,7 +400,7 @@
     makeProg().catch(function () {});
   }
   var edenState = null;   // { connected, secret, master } from the server
-  function paintProgBtn() { var b = document.getElementById('progtab'); if (!b) return; var c = edenState && edenState.master && edenState.secret && !edenState.connected; b.textContent = c ? 'Connect eden@' : 'Eden’s table'; b.title = c ? 'Connect the site\u2019s Google account (eden@edenstardust.com) once' : ''; }
+  function paintProgBtn() { var b = document.getElementById('progtab'); if (!b) return; var c = edenState && edenState.master && edenState.secret && !edenState.connected; b.textContent = c ? 'Connect eden@' : 'Eden’s table'; b.title = c ? 'Connect the site\u2019s Google account (eden@edenstardust.com) once' : ''; b.dataset.tip = c ? 'connect the site\u2019s Google account' : 'linked sheet'; }
   window.__progLabel = function () { return edenState && edenState.master && edenState.secret && !edenState.connected ? 'Connect eden@' : 'Eden’s table'; };
   function loadEdenState() {
     if (!onSite()) return;
