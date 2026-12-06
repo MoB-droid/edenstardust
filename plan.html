@@ -1057,7 +1057,12 @@ function msDb(d) {
         sub.off = d.collection(msCol(sub.c)).onSnapshot(function (snap) {
           if (!first) return sub.fn(snap);
           first = false; buf.push([sub.fn, snap]);
-          if (--pending === 0) { buf.forEach(function (b) { try { b[0](b[1]); } catch (e) {} }); if (done) done(); setTimeout(msLoaded, 0); }
+          if (--pending === 0) {
+            buf.forEach(function (b) { try { b[0](b[1]); } catch (e) {} });
+            // draw the new milestone at once, in the same frame: the deferred redraws (seats needed) would otherwise show
+            // one frame of mixed old and new seating first (the flicker, the user 6 Dec 2026)
+            try { if (window.__relayout) window.__relayout(); } catch (e) {}
+            if (done) done(); setTimeout(msLoaded, 0); }
         }, sub.err);
       });
     } };
