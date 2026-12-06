@@ -16,7 +16,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
 | 6 | `js/03-milestones.js` | 192 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
 | 7 | `js/04-pdf-read.js` | 232 | Reading an uploaded PDF. This page only reads what is drawn (lines, curves, fills, text) and draws the plan | loadScript, loadPdf, pdfSegments, pdfInk, elRead, elArc, planPicture, pageRaw, brain, readLayout |
-| 8 | `js/05-busy.js` | 27 | Working indicator (the user 6 Dec 2026) | make, paint, busyLabel, busyWhile |
+| 8 | `js/05-busy.js` | 36 | Working indicator (the user 6 Dec 2026) | make, place, paint, busyLabel, busyWhile |
 | 9 | `js/07-osh.js` | 45 | OSH = open space hidden (rules C2 23-25) | oshFromPage, oshFlags, seatRange, backfillOsh |
 | 10 | `js/08-elements.js` | 30 | C3 element inventory (set by the user 25 Nov 2026) | elOfPage, backfillElements |
 | 11 | `js/09-shell.js` | 178 | The building's shell and core, read from the plan picture, for placing team markers | buildingShell, backfillShell, clearOldSeating |
