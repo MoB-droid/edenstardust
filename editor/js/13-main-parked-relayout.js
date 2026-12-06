@@ -380,6 +380,7 @@
     if (g) g[TYHI.k].forEach(function (s0) { on[s0] = 1; });
     allDesks.forEach(function (d) { d.classList.toggle('tyhi', !!on[d.dataset.s]); });
     document.querySelectorAll('#summ [data-ty]').forEach(function (b) { b.setAttribute('aria-pressed', TYHI && b.dataset.ty === TYHI.t && b.dataset.k === TYHI.k ? 'true' : 'false'); });
+    document.querySelectorAll('#summ [data-el]').forEach(function (b) { b.setAttribute('aria-pressed', anSel === b.dataset.el ? 'true' : 'false'); });
   }
   // Program summary: seats used / available as tiles and a bar, then every group with its number of people
   function renderSummary(total, used, teams, sets) {
@@ -423,7 +424,10 @@
             var r = rows.filter(function (x) { return x.id === p[0]; })[0]; if (!r || !(r.n > 0)) return null;
             var seats = ((r.note || '').match(/:\s*([\d,\s]+)$/) || [])[1];
             var n = seats ? seats.split(',').reduce(function (a, v) { return a + (+v || 0); }, 0) : (p[0] === '3j' ? r.n : null);
-            return '<span class="tl">' + esc(p[1]) + '</span><span class="tt">' + r.n + '</span><span class="tt">' + (n == null ? '–' : n) + '</span><span></span>';
+            // pressing a number lights those rooms on the plan, as the seat types do (the user 6 Dec 2026)
+            var can = Array.isArray(r.boxes) && r.boxes.length > 0, pr = anSel === p[0] ? 'true' : 'false';
+            var cell = function (v, what) { return can ? '<button type="button" class="tt" data-el="' + p[0] + '" aria-pressed="' + pr + '" title="Show the ' + esc(p[1].toLowerCase()) + ' on the plan" aria-label="' + esc(p[1] + ' · ' + what + ': ' + v) + '">' + v + '</button>' : '<span class="tt">' + v + '</span>'; };
+            return '<span class="tl">' + esc(p[1]) + '</span>' + cell(r.n, 'rooms') + cell(n == null ? '–' : n, 'seats') + '<span></span>';
           }).filter(Boolean);
           return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
         })()

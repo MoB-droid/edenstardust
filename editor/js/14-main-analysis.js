@@ -65,7 +65,13 @@
   }
   function anPick(tr) {
     if (!tr || !tr.classList.contains('pick')) return;
-    anSel = anSel === tr.dataset.id ? null : tr.dataset.id;
+    elPick(tr.dataset.id);
+  }
+  // one element lit at a time, from ANALYSIS or from the meeting-room numbers in the Layout box
+  function elPick(id) {
+    anSel = anSel === id ? null : id;
+    if (anSel && TYHI) TYHI = null;   // the rooms or the seat types, not both
+    paintTyHi();
     anBox.querySelectorAll('tr.el').forEach(function (x) { var on = x.dataset.id === anSel; x.classList.toggle('on', on); if (x.classList.contains('pick')) x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     anDraw();
   }
@@ -86,7 +92,9 @@
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');
-    if (tb) { var same = TYHI && TYHI.t === tb.dataset.ty && TYHI.k === tb.dataset.k; TYHI = same ? null : { t: tb.dataset.ty, k: tb.dataset.k }; paintTyHi(); return; }
+    var eb = e.target.closest('[data-el]');
+    if (eb) { elPick(eb.dataset.el); return; }
+    if (tb) { var same = TYHI && TYHI.t === tb.dataset.ty && TYHI.k === tb.dataset.k; TYHI = same ? null : { t: tb.dataset.ty, k: tb.dataset.k }; if (TYHI && anSel) elPick(anSel); paintTyHi(); return; }
     var b = e.target.closest('.tbtn'); if (!b) return;
     shade(b.dataset.t, b.getAttribute('aria-pressed') !== 'true');
   });

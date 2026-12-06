@@ -5,7 +5,9 @@ var LAYOUT = null, ANALYZING = false;
 // Team colours: the Stardust family (sand, cream, peach, stone…), spread wider in lightness and warmth so teams are
 // easy to tell apart (the user 29 Nov 2026: "keep the old palette, just expand it"): from cream #F3EBDD to dark stone
 // #A99F8E, light and dark alternating; black text on all (contrast 8:1 or more).
-var TEAM_COLORS = ['#E3BA82', '#F3EBDD', '#C9A27A', '#D9D2C4', '#B8A48C', '#EED5B5', '#A99F8E', '#E8D9A8', '#CFB49E', '#C4BBA4', '#F0C99A', '#BFB8A8', '#DCC3A0', '#E9DFD3', '#B3A07E', '#D8BDB0'];
+// 6 Dec 2026 (the user: "more contrast between them, same ball park"): wider hues (sage, olive, dusty rose, grey-blue
+// joined the sands and creams) and a wider light-dark range; black text 7:1 or more on every colour.
+var TEAM_COLORS = ['#E6B070', '#F4ECDD', '#C28F62', '#D2D9C4', '#A6927A', '#F2CDA8', '#9DA48A', '#ECD994', '#CBA196', '#BCC2BE', '#EFBB84', '#B2A596', '#DEBE8E', '#E6DAD6', '#A79A6E', '#D9AE9E'];
 var TEAM_INK = TEAM_COLORS.map(function () { return '#000000'; });
 function teamColor(no) { var i = (no - 1) % TEAM_COLORS.length; return { c: TEAM_COLORS[i], ink: TEAM_INK[i] }; }
 function paintColor(el, col) { if (!el) return; if (col) { el.style.setProperty('--tc', col.c); el.style.setProperty('--tci', col.ink); } else { el.style.removeProperty('--tc'); el.style.removeProperty('--tci'); } }

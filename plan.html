@@ -747,7 +747,9 @@ var LAYOUT = null, ANALYZING = false;
 // Team colours: the Stardust family (sand, cream, peach, stone…), spread wider in lightness and warmth so teams are
 // easy to tell apart (the user 29 Nov 2026: "keep the old palette, just expand it"): from cream #F3EBDD to dark stone
 // #A99F8E, light and dark alternating; black text on all (contrast 8:1 or more).
-var TEAM_COLORS = ['#E3BA82', '#F3EBDD', '#C9A27A', '#D9D2C4', '#B8A48C', '#EED5B5', '#A99F8E', '#E8D9A8', '#CFB49E', '#C4BBA4', '#F0C99A', '#BFB8A8', '#DCC3A0', '#E9DFD3', '#B3A07E', '#D8BDB0'];
+// 6 Dec 2026 (the user: "more contrast between them, same ball park"): wider hues (sage, olive, dusty rose, grey-blue
+// joined the sands and creams) and a wider light-dark range; black text 7:1 or more on every colour.
+var TEAM_COLORS = ['#E6B070', '#F4ECDD', '#C28F62', '#D2D9C4', '#A6927A', '#F2CDA8', '#9DA48A', '#ECD994', '#CBA196', '#BCC2BE', '#EFBB84', '#B2A596', '#DEBE8E', '#E6DAD6', '#A79A6E', '#D9AE9E'];
 var TEAM_INK = TEAM_COLORS.map(function () { return '#000000'; });
 function teamColor(no) { var i = (no - 1) % TEAM_COLORS.length; return { c: TEAM_COLORS[i], ink: TEAM_INK[i] }; }
 function paintColor(el, col) { if (!el) return; if (col) { el.style.setProperty('--tc', col.c); el.style.setProperty('--tci', col.ink); } else { el.style.removeProperty('--tc'); el.style.removeProperty('--tci'); } }
@@ -3110,6 +3112,7 @@ function MAIN() {
     if (g) g[TYHI.k].forEach(function (s0) { on[s0] = 1; });
     allDesks.forEach(function (d) { d.classList.toggle('tyhi', !!on[d.dataset.s]); });
     document.querySelectorAll('#summ [data-ty]').forEach(function (b) { b.setAttribute('aria-pressed', TYHI && b.dataset.ty === TYHI.t && b.dataset.k === TYHI.k ? 'true' : 'false'); });
+    document.querySelectorAll('#summ [data-el]').forEach(function (b) { b.setAttribute('aria-pressed', anSel === b.dataset.el ? 'true' : 'false'); });
   }
   // Program summary: seats used / available as tiles and a bar, then every group with its number of people
   function renderSummary(total, used, teams, sets) {
@@ -3153,7 +3156,10 @@ function MAIN() {
             var r = rows.filter(function (x) { return x.id === p[0]; })[0]; if (!r || !(r.n > 0)) return null;
             var seats = ((r.note || '').match(/:\s*([\d,\s]+)$/) || [])[1];
             var n = seats ? seats.split(',').reduce(function (a, v) { return a + (+v || 0); }, 0) : (p[0] === '3j' ? r.n : null);
-            return '<span class="tl">' + esc(p[1]) + '</span><span class="tt">' + r.n + '</span><span class="tt">' + (n == null ? '–' : n) + '</span><span></span>';
+            // pressing a number lights those rooms on the plan, as the seat types do (the user 6 Dec 2026)
+            var can = Array.isArray(r.boxes) && r.boxes.length > 0, pr = anSel === p[0] ? 'true' : 'false';
+            var cell = function (v, what) { return can ? '<button type="button" class="tt" data-el="' + p[0] + '" aria-pressed="' + pr + '" title="Show the ' + esc(p[1].toLowerCase()) + ' on the plan" aria-label="' + esc(p[1] + ' · ' + what + ': ' + v) + '">' + v + '</button>' : '<span class="tt">' + v + '</span>'; };
+            return '<span class="tl">' + esc(p[1]) + '</span>' + cell(r.n, 'rooms') + cell(n == null ? '–' : n, 'seats') + '<span></span>';
           }).filter(Boolean);
           return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
         })()
@@ -3236,7 +3242,13 @@ function MAIN() {
   }
   function anPick(tr) {
     if (!tr || !tr.classList.contains('pick')) return;
-    anSel = anSel === tr.dataset.id ? null : tr.dataset.id;
+    elPick(tr.dataset.id);
+  }
+  // one element lit at a time, from ANALYSIS or from the meeting-room numbers in the Layout box
+  function elPick(id) {
+    anSel = anSel === id ? null : id;
+    if (anSel && TYHI) TYHI = null;   // the rooms or the seat types, not both
+    paintTyHi();
     anBox.querySelectorAll('tr.el').forEach(function (x) { var on = x.dataset.id === anSel; x.classList.toggle('on', on); if (x.classList.contains('pick')) x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     anDraw();
   }
@@ -3257,7 +3269,9 @@ function MAIN() {
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');
-    if (tb) { var same = TYHI && TYHI.t === tb.dataset.ty && TYHI.k === tb.dataset.k; TYHI = same ? null : { t: tb.dataset.ty, k: tb.dataset.k }; paintTyHi(); return; }
+    var eb = e.target.closest('[data-el]');
+    if (eb) { elPick(eb.dataset.el); return; }
+    if (tb) { var same = TYHI && TYHI.t === tb.dataset.ty && TYHI.k === tb.dataset.k; TYHI = same ? null : { t: tb.dataset.ty, k: tb.dataset.k }; if (TYHI && anSel) elPick(anSel); paintTyHi(); return; }
     var b = e.target.closest('.tbtn'); if (!b) return;
     shade(b.dataset.t, b.getAttribute('aria-pressed') !== 'true');
   });
