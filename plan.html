@@ -4633,6 +4633,13 @@ function MAIN() {
       if (edenState && edenState.master && edenState.secret && !edenState.connected) { connectNow(b); return; }
       // Eden’s table only opens the sheet (the user 6 Dec 2026): it is written when the layout is uploaded (made) and when
       // an outside program is uploaded and converted; changes made in the sheet come in with Refresh
+      // safety net: a program is in but its upload never reached the sheet (the user 6 Dec 2026): it goes in first
+      var hasProg = Object.keys(store.added).some(function (t) { return !store.deleted[t]; });
+      if (progSheet && progSheet.url && hasProg && progSheet.fmt !== 2) {
+        var w0 = window.open('', '_blank'), go = function () { busy(b, false); if (w0) w0.location = progSheet.url; };
+        busy(b, true); writeEden(true).then(go, function (e) { go(); showErr(progWhy(e)); });
+        return;
+      }
       if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
       var w = window.open('', '_blank'); busy(b, true);
       makeProg().then(function () { busy(b, false); if (progSheet && progSheet.url && w) w.location = progSheet.url; else if (w) w.close(); },
