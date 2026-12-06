@@ -333,8 +333,8 @@
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
     var box = document.createElement('form');
     box.className = 'eden-sharebox'; box.hidden = true; box.noValidate = true;
-    box.innerHTML = '<h3>Share a copy</h3><p>They get their own copy in My seat plans. Changes are not synced.</p>'
-      + '<input type="email" autocomplete="email" placeholder="Their email" aria-label="Email of the person to share with" required>'
+    box.innerHTML = '<h3>Share a copy</h3><p>They get their own copy in My layouts. Changes are not synced.</p>'
+      + '<input type="email" autocomplete="off" list="eden-sharelist" placeholder="Their email" aria-label="Email of the person to share with" required><datalist id="eden-sharelist"></datalist>'
       + '<p class="msg" role="status"></p><div class="row"><button type="button" class="no">Cancel</button><button type="submit" class="go">Share</button></div>';
     var slot = document.getElementById('sharehere');   // the Resend row of the right panel (29 Nov 2026); else the plan's corner
     if (slot) {
@@ -359,7 +359,16 @@
     function say(t, err) { msg.textContent = t || ''; msg.classList.toggle('err', !!err); }
     function open(on) {
       box.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
-      if (on) { say(''); go.disabled = false; input.value = ''; no.textContent = 'Cancel'; place(); input.focus(); }
+      if (on) { say(''); go.disabled = false; input.value = ''; no.textContent = 'Cancel'; place(); input.focus(); fillPeople(); }
+    }
+    // typing shows the people this user shared with before, newest first (the user 6 Dec 2026)
+    function fillPeople() {
+      ready.then(function () { return sb.from('plan_shares').select('to_email, created_at').eq('from_owner', uid).order('created_at', { ascending: false }).limit(200); })
+        .then(function (r) {
+          var dl = box.querySelector('#eden-sharelist'), seen = {}, h = '';
+          ((r && r.data) || []).forEach(function (x) { var e = String(x.to_email || '').toLowerCase(); if (e && !seen[e]) { seen[e] = 1; h += '<option value="' + e.replace(/[&<>"]/g, '') + '">'; } });
+          if (dl) dl.innerHTML = h;
+        }, function () {});
     }
     btn.addEventListener('click', function () { open(box.hidden); });
     box.querySelector('.no').addEventListener('click', function () { open(false); });
