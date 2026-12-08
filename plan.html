@@ -20,7 +20,7 @@
   /* brand palette (Stardust guidelines): gold #BEAC6E, black #000000, greys #E5E5E5 / #F7F7F7, white #FFFFFF */
   --bg: #F7F7F7; --paper: #FFFFFF; --fg: #000000; --muted: #6E6E6E; --line: #E5E5E5;
   --desk: #E5E5E5; --desk-edge: #8C8C8C; --ink: #000000; --accent: #BEAC6E; --pill: #000000; --pill-ink: #FFFFFF;
-  --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: none; --img-op: .55;
+  --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: brightness(1.25); --img-op: .7;
   --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
@@ -2684,7 +2684,7 @@ function MAIN() {
   }
   // The floorplate (everything inside the building outline) is a very light warm white, a touch darker than the
   // white around the building, so the building stands out. Drawn from the outline grid, multiplied over the plan picture.
-  var FLOOR = [248, 247, 244];   // #F8F7F4
+  var FLOOR = [252, 251, 248];   // #FCFBF8 (lighter, update 10)
   function paintFloor() {
     var old = document.getElementById('floorplate'); if (old) old.remove();
     if (!SHELL) return;
