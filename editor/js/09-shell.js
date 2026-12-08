@@ -150,7 +150,7 @@ window.__autoLayout = function (file, db, recId) {
       var ask = L.ask || []; delete L.ask;
       if (ask.length) L.flags = oshFlags([], ask);
       lnote('Found ' + L.desks.length + ' desks. Drawing the plan…', true);
-      return planPicture(page, L.extent, L.pscale, true);
+      return planPicture(page, L.extent, L.pscale, true, true);
     })
     .then(function (png) { return window.claude.use('assets').then(function (a) { if (!a) throw { code: 'not_granted' }; return a.upload(png, { type: 'image/png' }); }); })
     .then(function (up) {

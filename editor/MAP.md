@@ -15,7 +15,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 4 | `js/01-layout-data.js` | 271 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, shellPoly, cropToShell, polyOf, polyCtr, inPolyXY, nearOn, polyGap, roomNumbers, drawRooms, roomHi, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
 | 6 | `js/03-milestones.js` | 192 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
-| 7 | `js/04-pdf-read.js` | 232 | Reading an uploaded PDF. This page only reads what is drawn (lines, curves, fills, text) and draws the plan | loadScript, loadPdf, pdfSegments, pdfInk, elRead, elArc, planPicture, pageRaw, brain, readLayout |
+| 7 | `js/04-pdf-read.js` | 249 | Reading an uploaded PDF. This page only reads what is drawn (lines, curves, fills, text) and draws the plan | loadScript, loadPdf, pdfSegments, pdfInk, elRead, elArc, isInk, cleanCtx, planPicture, pageRaw, brain, readLayout |
 | 8 | `js/05-busy.js` | 39 | Working indicator (the user 6 Dec 2026) | make, place, paint, busyLabel, busyWhile |
 | 9 | `js/07-osh.js` | 45 | OSH = open space hidden (rules C2 23-25) | oshFromPage, oshFlags, seatRange, backfillOsh |
 | 10 | `js/08-elements.js` | 30 | C3 element inventory (set by the user 25 Nov 2026) | elOfPage, backfillElements |
