@@ -474,7 +474,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi .eli { fill: var(--tyhi); fill-opacity: 0.35; stroke: none; }   /* on the item itself: no frame round it (the user 1 Dec 2026) */
 #elhi .elf { fill: #E6503C; fill-opacity: 0.7; stroke: none; }
 /* gypsum walls (2a): each wall piece painted in the highlight colour, on the wall itself, no frame (the user 1 Dec 2026) */
-#elhi .elh { fill: var(--tyhi); fill-opacity: 0.85; stroke: none; }
+#elhi .elh, #roomhi .elh { fill: var(--tyhi); fill-opacity: 0.85; stroke: none; }
 #elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
@@ -679,3 +679,14 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 @media (max-width: 1349px) { .topbar .rgrp .laysplit .srcic { display: none; } }
 /* the right panel keeps room for its scroll bar, so nothing narrows when the bar appears (the user 8 Dec 2026) */
 main > section.stack:last-child { scrollbar-gutter: stable; }
+
+/* room numbers on the plan (the user 8 Dec 2026): R1, R2, … in a circle outside the room */
+#rooms .rnum circle { fill: var(--btn, #000); stroke: var(--paper, #fff); stroke-width: 3; }
+#rooms .rnum text { fill: var(--btn-ink, #fff); font-family: var(--display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+/* room numbers in the Layout box: one room shown in its row, several folded under it */
+.sum-types .rfold { padding: 0; font: 600 13px var(--display); gap: 6px; }
+.sum-types .rfold .car { border-left-width: 8px; border-top-width: 6px; border-bottom-width: 6px; }
+.sum-types .rlist { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 4px 18px; }
+.sum-types .rlist[hidden] { display: none; }
+.sum-types .rchip { font: 700 12px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--fg); cursor: pointer; }
+.sum-types .rchip[aria-pressed="true"] { border-color: var(--tyhi); box-shadow: inset 0 0 0 2px var(--tyhi); }

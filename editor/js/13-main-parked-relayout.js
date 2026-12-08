@@ -370,7 +370,7 @@
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })
-  var TYHI = null, TYSETS = {}, LAYDET_OPEN = false;
+  var TYHI = null, TYSETS = {}, LAYDET_OPEN = false, ROOM_OPEN = {}, ROOM_SEL = null;
   try { LAYDET_OPEN = localStorage.getItem('eden:laydet') === '1'; } catch (e) {}
   var TY_NAMES = { OS: 'Open space', OSH: 'Open space hidden', S: 'Single room', M: 'Manager room', C: 'C-level room' };
   R_TYPES.forEach(function (t) { TY_NAMES[t] = 'Room for ' + t.slice(1); });
@@ -416,14 +416,20 @@
       // meeting rooms and phone booths from the layout reading (the user 1 Dec 2026): rooms and their seats
       + (function () {
           var E = LAYOUT && LAYOUT.elements, rows = E && Array.isArray(E.rows) ? E.rows : [];
-          var M = [['3d', 'Big meeting rooms'], ['3e', 'Mid meeting rooms'], ['3f', 'Small meeting rooms'], ['3g', 'Lounge meeting rooms'], ['3j', 'Phone booths']].map(function (p) {
+          // each type's room numbers (R…, as on the plan): one shown in its row, several folded under it (the user 8 Dec 2026)
+          function rnums(id) { return ROOMS.filter(function (o) { return o.id === id; }).map(function (o) { return o.n; }); }
+          function chip(n) { return '<button type="button" class="rchip" data-room="' + n + '" aria-pressed="' + (ROOM_SEL === n ? 'true' : 'false') + '" title="Show ' + n + ' on the plan">' + n + '</button>'; }
+          var M = [['3d', 'Big meeting rooms'], ['3e', 'Mid meeting rooms'], ['3f', 'Small meeting rooms'], ['3g', 'Lounge meeting rooms'], ['3j', 'Phone booths'], ['5a', 'Manager rooms'], ['5b', 'Single rooms'], ['5c', 'Rooms for N'], ['5d', 'C-level rooms']].map(function (p) {
             var r = rows.filter(function (x) { return x.id === p[0]; })[0]; if (!r || !(r.n > 0)) return null;
             var seats = ((r.note || '').match(/:\s*([\d,\s]+)$/) || [])[1];
             var n = seats ? seats.split(',').reduce(function (a, v) { return a + (+v || 0); }, 0) : (p[0] === '3j' ? r.n : null);
             // pressing a number lights those rooms on the plan, as the seat types do (the user 6 Dec 2026)
             var can = Array.isArray(r.boxes) && r.boxes.length > 0, pr = anSel === p[0] ? 'true' : 'false';
             var cell = function (v, what) { return can ? '<button type="button" class="tt" data-el="' + p[0] + '" aria-pressed="' + pr + '" title="Show the ' + esc(p[1].toLowerCase()) + ' on the plan" aria-label="' + esc(p[1] + ' · ' + what + ': ' + v) + '">' + v + '</button>' : '<span class="tt">' + v + '</span>'; };
-            return '<span class="tl">' + esc(p[1]) + '</span>' + cell(r.n, 'rooms') + cell(n == null ? '–' : n, 'seats') + '<span></span>';
+            var rn = rnums(p[0]), open = ROOM_OPEN[p[0]];
+            if (rn.length > 1) return '<span class="tl"><button type="button" class="fold rfold" data-rfold="' + p[0] + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="car" aria-hidden="true"></span>' + esc(p[1]) + '</button></span>' + cell(r.n, 'rooms') + cell(n == null ? '–' : n, 'seats') + '<span></span>'
+              + '<div class="rlist" data-rlist="' + p[0] + '"' + (open ? '' : ' hidden') + '>' + rn.map(chip).join('') + '</div>';
+            return '<span class="tl">' + esc(p[1]) + (rn.length ? ' ' + chip(rn[0]) : '') + '</span>' + cell(r.n, 'rooms') + cell(n == null ? '–' : n, 'seats') + '<span></span>';
           }).filter(Boolean);
           return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
         })()

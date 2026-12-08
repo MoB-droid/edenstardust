@@ -108,6 +108,19 @@
       try { localStorage.setItem('eden:laydet', LAYDET_OPEN ? '1' : '0'); } catch (err) {}
       alignProgram(); return;
     }
+    var rf = e.target.closest('[data-rfold]');
+    if (rf) {
+      var id = rf.dataset.rfold; ROOM_OPEN[id] = !ROOM_OPEN[id];
+      rf.setAttribute('aria-expanded', ROOM_OPEN[id] ? 'true' : 'false');
+      var rl = document.querySelector('#summ [data-rlist="' + id + '"]'); if (rl) rl.hidden = !ROOM_OPEN[id];
+      alignProgram(); return;
+    }
+    var rc = e.target.closest('.rchip');
+    if (rc) {
+      ROOM_SEL = ROOM_SEL === rc.dataset.room ? null : rc.dataset.room; roomHi(ROOM_SEL);
+      document.querySelectorAll('#summ .rchip').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.room === ROOM_SEL ? 'true' : 'false'); });
+      return;
+    }
     var eb = e.target.closest('[data-el]');
     if (eb) { elPick(eb.dataset.el); return; }
     if (tb) { var same = TYHI && TYHI.t === tb.dataset.ty && TYHI.k === tb.dataset.k; TYHI = same ? null : { t: tb.dataset.ty, k: tb.dataset.k }; if (TYHI && anSel) elPick(anSel); paintTyHi(); return; }

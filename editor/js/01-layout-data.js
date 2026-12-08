@@ -104,6 +104,88 @@ function cropToShell(L) {
   if (!(C[2] - C[0] > 0 && C[3] - C[1] > 0)) return;
   L.imgBox = L.imgBox || E.slice(); L.extent = C; L.cropped = 1;
 }
+// ---- Room numbers (the user 8 Dec 2026): every room read from the layout gets R1, R2, … numbered clockwise from
+// the north round the floor plate, in a circle outside the room: a room against the facade has its number just outside
+// the floor plate's outer line, a room against the core just inside the core's contour, any other room at the nearer
+// of the two. Room outlines come from the ANALYSIS rows (polys, plan units).
+var ROOM_ROWS = ['3d', '3e', '3f', '3g', '3h', '3j', '5a', '5b', '5c', '5d'], ROOMS = [];
+function polyOf(L, re) {
+  var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [];
+  for (var i = 0; i < R.length; i++) { var P = R[i].poly; if (re.test(R[i].name || '') && Array.isArray(P) && P.length >= 6 && P.every(isFinite)) return P; }
+  return null;
+}
+function polyCtr(P) { var x = 0, y = 0, n = P.length / 2; for (var i = 0; i < P.length; i += 2) { x += P[i]; y += P[i + 1]; } return [x / n, y / n]; }
+function inPolyXY(x, y, P) { var ins = false; for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if ((P[i + 1] > y) !== (P[j + 1] > y) && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) ins = !ins; } return ins; }
+// nearest point on a closed line to (x, y): [qx, qy, distance]
+function nearOn(P, x, y) {
+  var best = [P[0], P[1], Infinity];
+  for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) {
+    var ax = P[j], ay = P[j + 1], dx = P[i] - ax, dy = P[i + 1] - ay, L2 = dx * dx + dy * dy;
+    var t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0, qx = ax + t * dx, qy = ay + t * dy, d = Math.hypot(x - qx, y - qy);
+    if (d < best[2]) best = [qx, qy, d];
+  }
+  return best;
+}
+function polyGap(A, B) { var g = Infinity; for (var i = 0; i < A.length; i += 2) g = Math.min(g, nearOn(B, A[i], A[i + 1])[2]); return g; }
+function roomNumbers(L) {
+  var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [], list = [];
+  var m = +L.scale > 0 ? +L.scale : 50, rad = 0.8 * m, gap = 0.35 * m;
+  R.forEach(function (r) {
+    if (ROOM_ROWS.indexOf(r.id) < 0 || !Array.isArray(r.polys)) return;
+    r.polys.forEach(function (P) {
+      if (!Array.isArray(P) || P.length < 6 || !P.every(isFinite)) return;
+      var c = polyCtr(P);
+      if (list.some(function (o) { return Math.hypot(o.c[0] - c[0], o.c[1] - c[1]) < 0.5 * m; })) return;   // the same room in two rows
+      list.push({ id: r.id, type: r.name, poly: P, c: c });
+    });
+  });
+  if (!list.length) return [];
+  var SH = shellPoly(L), CO = polyOf(L, /core/i), E = L.extent;
+  var mid = SH ? polyCtr(SH) : CO ? polyCtr(CO) : [(E[0] + E[2]) / 2, (E[1] + E[3]) / 2];
+  // clockwise from the north (the page's y runs down)
+  list.forEach(function (o) { var a = Math.atan2(o.c[0] - mid[0], -(o.c[1] - mid[1])); o.a = a < 0 ? a + 2 * Math.PI : a; });
+  list.sort(function (a, b) { return a.a - b.a; });
+  list.forEach(function (o, i) {
+    o.n = 'R' + (i + 1);
+    var dS = SH ? polyGap(o.poly, SH) : Infinity, dC = CO ? polyGap(o.poly, CO) : Infinity, q, dir, k;
+    if (dS <= dC && SH) {   // outside the floor plate's outer line
+      q = nearOn(SH, o.c[0], o.c[1]); dir = [q[0] - o.c[0], q[1] - o.c[1]]; k = Math.hypot(dir[0], dir[1]) || 1;
+      o.x = q[0] + dir[0] / k * (rad + gap); o.y = q[1] + dir[1] / k * (rad + gap); o.at = 'shell';
+    } else if (CO) {        // inside the core's contour
+      q = nearOn(CO, o.c[0], o.c[1]); dir = [q[0] - o.c[0], q[1] - o.c[1]]; k = Math.hypot(dir[0], dir[1]) || 1;
+      o.x = q[0] + dir[0] / k * (rad + gap); o.y = q[1] + dir[1] / k * (rad + gap); o.at = 'core';
+      if (!inPolyXY(o.x, o.y, CO)) { var cc = polyCtr(CO), t = (rad + gap) / (Math.hypot(cc[0] - q[0], cc[1] - q[1]) || 1); o.x = q[0] + (cc[0] - q[0]) * t; o.y = q[1] + (cc[1] - q[1]) * t; }
+    } else { o.x = o.c[0]; o.y = o.c[1]; o.at = 'room'; }
+  });
+  // numbers never overlap: push apart pairs that are too close
+  for (var it = 0; it < 40; it++) {
+    var moved = false;
+    for (var a = 0; a < list.length; a++) for (var b = a + 1; b < list.length; b++) {
+      var A = list[a], B = list[b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), need = 2 * rad + 0.15 * m;
+      if (d >= need) continue;
+      if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+      var push = (need - d) / 2; A.x -= dx / d * push; A.y -= dy / d * push; B.x += dx / d * push; B.y += dy / d * push; moved = true;
+    }
+    if (!moved) break;
+  }
+  list.forEach(function (o) { o.r = rad; });
+  return list;
+}
+function drawRooms(L) {
+  var g = document.getElementById('rooms'); if (!g) return;
+  ROOMS = roomNumbers(L);
+  g.innerHTML = ROOMS.map(function (o) {
+    return '<g class="rnum" data-room="' + o.n + '"><circle cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="' + f1(o.r) + '"/><text x="' + f1(o.x) + '" y="' + f1(o.y) + '" style="font-size:' + f1(o.r * (o.n.length > 2 ? 0.8 : 0.95)) + 'px">' + o.n + '</text></g>';
+  }).join('');
+}
+// one room lit (from its number in the Layout box), along its own outline
+function roomHi(n) {
+  var g = document.getElementById('roomhi'); if (!g) return;
+  var o = n ? ROOMS.filter(function (x) { return x.n === n; })[0] : null;
+  if (!o) { g.innerHTML = ''; return; }
+  var q = []; for (var i = 0; i < o.poly.length; i += 2) q.push(f1(o.poly[i]) + ',' + f1(o.poly[i + 1]));
+  g.innerHTML = '<polygon class="elh" points="' + q.join(' ') + '"/>';
+}
 function renderLayout(L) {
   LAYOUT = L;
   cropToShell(L);
@@ -136,6 +218,7 @@ function renderLayout(L) {
     dk.push('<g class="dk" data-s="' + s + '" data-t="' + t + '" data-x="' + x0 + '" data-y="' + y0 + '" data-w="' + f1(w) + '" data-h="' + f1(h) + '">' + chs + '<rect x="' + x0 + '" y="' + y0 + '" width="' + f1(w) + '" height="' + f1(h) + '"' + rot + '/><text class="dn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '">' + s + '</text><text class="pn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '"></text></g>');
   });
   document.getElementById('desks').innerHTML = dk.join('');
+  drawRooms(L);
   // team markers: outside the building on the side given (or nearest), spread so markers on one side never overlap
   var mk = order.filter(function (t) { return t !== '0'; }).map(function (t) {
     var ds = teams[t], b = [Infinity, Infinity, -Infinity, -Infinity];
