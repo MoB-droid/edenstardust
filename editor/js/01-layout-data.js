@@ -129,7 +129,7 @@ function nearOn(P, x, y) {
 function polyGap(A, B) { var g = Infinity; for (var i = 0; i < A.length; i += 2) g = Math.min(g, nearOn(B, A[i], A[i + 1])[2]); return g; }
 function roomNumbers(L) {
   var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [], list = [];
-  var m = +L.scale > 0 ? +L.scale : 50, rad = 0.8 * m, gap = 0.35 * m;
+  var m = +L.scale > 0 ? +L.scale : 50, rad = 0.6 * m, gap = 0.3 * m;
   R.forEach(function (r) {
     if (ROOM_ROWS.indexOf(r.id) < 0 || !Array.isArray(r.polys)) return;
     r.polys.forEach(function (P) {
