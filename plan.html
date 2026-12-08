@@ -5155,7 +5155,10 @@ function MAIN() {
       mimes: 'application/vnd.google-apps.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,text/csv,text/plain',
       tipPc: 'add teams from an Excel or CSV file on this computer' }
   };
-  var upSrc = { layout: { to: 'pc' }, program: { to: 'pc' } };
+  // The last choice is the user's, not the plan's (the user 8 Dec 2026, update 12): kept in this browser too and stamped
+  // with a time, so the newest choice wins over an older one saved with a plan.
+  function lsSrc(kind) { try { var v = JSON.parse(localStorage.getItem('eden:' + UPSRC[kind].meta) || 'null'); return v && v.to ? v : null; } catch (e) { return null; } }
+  var upSrc = { layout: lsSrc('layout') || { to: 'pc' }, program: lsSrc('program') || { to: 'pc' } };
   function srcDrive(kind) { return upSrc[kind].to === 'drive'; }
   function paintSrc() {
     Object.keys(UPSRC).forEach(function (kind) {
@@ -5167,10 +5170,15 @@ function MAIN() {
     if ((srcDrive('layout') || srcDrive('program')) && onSite() && GSHEET.apiKey) googleReady().catch(function () {});   // ready for the next click
   }
   function saveSrc(kind, s) {
-    upSrc[kind] = s; paintSrc();
+    s.at = Date.now(); upSrc[kind] = s; paintSrc();
+    try { localStorage.setItem('eden:' + UPSRC[kind].meta, JSON.stringify(s)); } catch (e) {}
     if (db) db.collection('meta').doc(UPSRC[kind].meta).set(s).then(function () {}, function () {});
   }
-  window.__setUpSrc = function (id, s) { var kind = id === 'progsrc' ? 'program' : 'layout'; upSrc[kind] = s && s.to ? s : { to: 'pc' }; paintSrc(); };
+  window.__setUpSrc = function (id, s) {
+    var kind = id === 'progsrc' ? 'program' : 'layout';
+    if (!s || !s.to || (s.at || 0) < (upSrc[kind].at || 0)) return;   // an older choice never replaces a newer one
+    upSrc[kind] = s; paintSrc();
+  };
   // Google's picker, opened in the folder used last; the picked file goes through the same steps as one from this computer
   function pickFromDrive(kind, fresh) {
     var c = UPSRC[kind];
@@ -5187,7 +5195,7 @@ function MAIN() {
           var d = r.docs[0], pid = d.parentId || (folder && folder.id) || '', auth = { headers: { Authorization: 'Bearer ' + token } };
           // a Google Sheet stays linked: Update in this menu reads it again
           if (d.mimeType === 'application/vnd.google-apps.spreadsheet' && window.__sheetApi) {
-            if (pid) saveSrc(kind, { to: 'drive', folder: { id: pid, name: folder && folder.id === pid ? folder.name : '' } });
+            saveSrc(kind, { to: 'drive', folder: pid ? { id: pid, name: folder && folder.id === pid ? folder.name : '' } : upSrc[kind].folder || null });
             window.__sheetApi.link(d); return;
           }
           c.note('Getting ' + d.name + ' from Google Drive…', true);
@@ -5196,7 +5204,7 @@ function MAIN() {
           var file = fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(d.id) + '?alt=media', auth)
             .then(function (x) { if (!x.ok) throw { code: 'http', status: x.status }; return x.blob(); });
           Promise.all([file, name]).then(function (v) {
-            if (pid) saveSrc(kind, { to: 'drive', folder: { id: pid, name: v[1] || (folder && folder.id === pid ? folder.name : '') } });
+            saveSrc(kind, { to: 'drive', folder: pid ? { id: pid, name: v[1] || (folder && folder.id === pid ? folder.name : '') } : upSrc[kind].folder || null });
             var f = new File([v[0]], d.name, { type: d.mimeType || v[0].type });
             var dt = new DataTransfer(); dt.items.add(f); c.input.files = dt.files;
             c.input.dispatchEvent(new Event('change'));
@@ -5234,7 +5242,7 @@ function MAIN() {
         var t = ev.target.closest('button'); var a = t && t.dataset.a; if (!a) return;
         closeSheetMenu();
         if (a === 'pc') { saveSrc(kind, { to: 'pc', folder: fo }); c.pc(); }
-        else if (a === 'drive') { if (fo && onSite()) saveSrc(kind, { to: 'drive', folder: fo }); pickFromDrive(kind, false); }
+        else if (a === 'drive') { saveSrc(kind, { to: 'drive', folder: fo }); pickFromDrive(kind, false); }
         else if (a === 'supdate') window.__sheetApi.update();
         else if (a === 'sopen') window.__sheetApi.open();
         else if (a === 'sunlink') window.__sheetApi.unlink();
