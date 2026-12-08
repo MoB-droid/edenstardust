@@ -204,10 +204,11 @@ function renderLayout(L) {
   }
   if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><image id="bgimage" href="' + xesc(L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g>';
   // the warm plan look (the user 8 Dec 2026, as on the older Seat Plan): the picture faded, the floor plate filled warm
-  // (multiplied over the picture) and thin black lines on its outer line and on the core's contour
+  // (multiplied over the picture) and a thin black line on its outer line
   if (SP && L.asIs) {
-    var CP = polyOf(L, /core/i), line = function (P) { var q = []; for (var k = 0; k < P.length; k += 2) q.push(f1(P[k]) + ',' + f1(P[k + 1])); return q.join(' '); };
-    bg += '<polygon class="floorfill" points="' + line(SP) + '"/><polygon class="floorline" points="' + line(SP) + '"/>' + (CP ? '<polygon class="floorline" points="' + line(CP) + '"/>' : '');
+    var line = function (P) { var q = []; for (var k = 0; k < P.length; k += 2) q.push(f1(P[k]) + ',' + f1(P[k + 1])); return q.join(' '); };
+    // no line on the core's contour (the user 8 Dec 2026, update 11)
+    bg += '<polygon class="floorfill" points="' + line(SP) + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
   else bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
   document.getElementById('bgwrap').innerHTML = bg;
