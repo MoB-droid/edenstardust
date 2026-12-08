@@ -863,8 +863,29 @@ function chairsFor(desks, ang) {
     return [co * px - sn * py, sn * px + co * py];
   });
 }
+// The floor plate's outer line (ANALYSIS row "Facade / shell", its contour in plan units), or null
+function shellPoly(L) {
+  var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [];
+  for (var i = 0; i < R.length; i++) { var P = R[i].poly; if (/^facade/i.test(R[i].name || '') && Array.isArray(P) && P.length >= 8 && P.every(isFinite)) return P; }
+  return null;
+}
+// Only the floor plate is shown (the user 8 Dec 2026): a sheet kept as uploaded is cut to the outer line of the floor
+// plate; the title block, logos, legend, notes, detail drawings and frame outside it are hidden. The picture keeps its
+// own box (imgBox) and the plan's area (extent) becomes the floor plate's box.
+function cropToShell(L) {
+  var P = L.asIs ? shellPoly(L) : null; if (!P || !Array.isArray(L.extent)) return;
+  var E = L.extent, b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (var i = 0; i < P.length; i += 2) { b[0] = Math.min(b[0], P[i]); b[2] = Math.max(b[2], P[i]); b[1] = Math.min(b[1], P[i + 1]); b[3] = Math.max(b[3], P[i + 1]); }
+  var pad = Math.max(b[2] - b[0], b[3] - b[1]) * 0.01;
+  L.clipPad = pad;
+  if (L.cropped) return;
+  var C = [Math.max(E[0], b[0] - pad), Math.max(E[1], b[1] - pad), Math.min(E[2], b[2] + pad), Math.min(E[3], b[3] + pad)];
+  if (!(C[2] - C[0] > 0 && C[3] - C[1] > 0)) return;
+  L.imgBox = L.imgBox || E.slice(); L.extent = C; L.cropped = 1;
+}
 function renderLayout(L) {
   LAYOUT = L;
+  cropToShell(L);
   var E = L.extent, X0 = E[0], Y0 = E[1], X1 = E[2], Y1 = E[3], M = L.margin || 250;
   var plan = document.getElementById('plan');
   plan.setAttribute('data-ext', X0 + ' ' + Y0 + ' ' + X1 + ' ' + Y1);
@@ -872,7 +893,13 @@ function renderLayout(L) {
   plan.setAttribute('viewBox', VX + ' ' + VY + ' ' + VW + ' ' + VH);
   var IB = L.imgBox || E;
   var bg = '<rect x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '" fill="var(--plan)"/>';
-  if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"><image id="bgimage" href="' + xesc(window.__blobUrl ? window.__blobUrl(L.img) : L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g>';
+  var SP = L.img ? shellPoly(L) : null, mask = '';
+  if (SP && L.asIs) {
+    var pts = []; for (var i = 0; i < SP.length; i += 2) pts.push(f1(SP[i]) + ',' + f1(SP[i + 1]));
+    bg += '<defs><mask id="shellmask" maskUnits="userSpaceOnUse" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"><polygon points="' + pts.join(' ') + '" fill="#fff" stroke="#fff" stroke-width="' + f1(2 * (L.clipPad || 0)) + '" stroke-linejoin="round"/></mask></defs>';
+    mask = ' mask="url(#shellmask)"';
+  }
+  if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><image id="bgimage" href="' + xesc(window.__blobUrl ? window.__blobUrl(L.img) : L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g>';
   else bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
   document.getElementById('bgwrap').innerHTML = bg;
   var D = L.desks || [], teams = {}, order = [], dk = [];
