@@ -159,6 +159,37 @@
   .tile .info { display: grid; gap: 2px; padding: 10px 12px 12px; padding-right: 92px; min-width: 0; }
   .tile .info b { font: 600 1.05rem/1.25 var(--d-display); overflow-wrap: anywhere; }
   .tile .info span { font: 400 0.8rem var(--d-mono); color: var(--d-muted); font-variant-numeric: tabular-nums; }
+  .tile .acts { position: absolute; right: 10px; bottom: 12px; display: flex; gap: 6px; align-items: center; }
+  .tile .acts .del { position: static; }
+  .tile .dots { width: 30px; height: 28px; display: grid; place-items: center; padding: 0; color: var(--d-btn); background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 6px; cursor: pointer; }
+  .tile .dots:hover, .tile .dots[aria-expanded="true"] { border-color: var(--d-accent); }
+  .tile .dots svg { width: 16px; height: 16px; }
+  .tile .menu { position: absolute; right: 10px; bottom: 48px; z-index: 5; display: grid; min-width: 170px; padding: 6px; background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16); }
+  .tile .menu button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; font: 500 0.9rem var(--d-display); color: var(--d-btn); background: none; border: 0; border-radius: 6px; cursor: pointer; text-align: left; }
+  .tile .menu button:hover, .tile .menu button:focus-visible { background: #F7F7F7; outline: none; }
+  .tile .menu svg { width: 18px; height: 18px; flex: none; }
+  .tile .rank { justify-self: start; margin-top: 2px; font: 600 0.7rem var(--d-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--d-btn); border: 1px solid var(--d-accent); border-radius: 999px; padding: 1px 8px; }
+  .tile .info span.rank { color: var(--d-btn); font-size: 0.7rem; }
+  .tile .sure-note { position: absolute; right: 10px; bottom: 46px; z-index: 4; max-width: calc(100% - 20px); box-sizing: border-box; padding: 8px 10px; font: 500 0.8rem/1.35 var(--d-display); color: #fff; background: var(--d-red); border-radius: 6px; }
+  .sharedlg { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); padding: 16px; }
+  .sharedlg .box { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; display: grid; gap: 12px; padding: 20px; background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); font: 400 15px var(--d-display); color: #000; }
+  .sharedlg h3 { margin: 0; font: 600 1.2rem var(--d-display); }
+  .sharedlg p { margin: 0; color: var(--d-muted); font-size: 0.9rem; }
+  .sharedlg ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .sharedlg li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--d-line); }
+  .sharedlg li .n { font: 500 0.8rem var(--d-mono); color: var(--d-muted); }
+  .sharedlg li .em { overflow-wrap: anywhere; }
+  .sharedlg li .ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .sharedlg .rk { font: 600 0.72rem var(--d-mono); text-transform: uppercase; letter-spacing: .06em; }
+  .sharedlg select, .sharedlg input[type=email] { font: inherit; font-size: 0.9rem; padding: 6px 8px; border: 1px solid var(--d-line); border-radius: 6px; background: #fff; color: #000; }
+  .sharedlg button { font: 500 0.82rem var(--d-mono); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--d-line); background: #fff; color: #000; cursor: pointer; }
+  .sharedlg button.go { background: #000; color: #fff; border-color: #000; }
+  .sharedlg button.warn:hover { color: var(--d-red); border-color: var(--d-red); }
+  .sharedlg .add { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sharedlg .add input { flex: 1 1 180px; }
+  .sharedlg .msg { min-height: 1.2em; color: #000; font-size: 0.85rem; }
+  .sharedlg .msg.err { color: var(--d-red); }
+  .sharedlg .foot { display: flex; justify-content: flex-end; }
   .tile .del { position: absolute; right: 10px; bottom: 12px; font: 500 0.78rem var(--d-mono); color: var(--d-btn); background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   .tile .del:hover { color: var(--d-red); border-color: var(--d-red); }
   .tile .del.sure { color: #ffffff; background: var(--d-red); border-color: var(--d-red); }
@@ -207,6 +238,8 @@
     .tile .info b { font-size: 0.95rem; }
     .tile .info span { font-size: 0.7rem; }
     .tile .del { position: static; justify-self: start; margin: 4px 10px 10px; padding: 6px 10px; font-size: 0.72rem; }
+    .tile .acts { position: static; justify-self: start; margin: 4px 10px 10px; }
+    .tile .acts .del { margin: 0; }
     .newtile { min-height: 0; aspect-ratio: 3 / 4; font-size: 1rem; }
     .newtile .plus { width: 38px; height: 38px; font-size: 1.4rem; }
 
@@ -691,22 +724,50 @@
       const s = document.createElement('span'); s.textContent = (p.seats || 0) + ' seats · ' + fmtDay(p.updated_at);
       info.append(b, s);
       if (sample) { const t = document.createElement('span'); t.className = 'sample-tag'; t.textContent = 'Sample'; info.append(t); }
+      // the user's rank on a plan shared with them (the user 8 Dec 2026)
+      const rank = p.rank || 'owner';
+      if (rank !== 'owner') { const r = document.createElement('span'); r.className = 'rank'; r.textContent = rank === 'editor' ? 'Editor' : 'Viewer'; info.append(r); }
       a.append(th, info);
+      const acts = document.createElement('div'); acts.className = 'acts';
+      // 3 dots: Share (who is on the plan, ranks) and Make a copy (the user 8 Dec 2026)
+      const dots = document.createElement('button');
+      dots.type = 'button'; dots.className = 'dots'; dots.setAttribute('aria-haspopup', 'menu'); dots.setAttribute('aria-expanded', 'false');
+      dots.setAttribute('aria-label', 'More for ' + (p.title || 'seat plan'));
+      dots.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+      const menu = document.createElement('div'); menu.className = 'menu'; menu.setAttribute('role', 'menu'); menu.hidden = true;
+      menu.innerHTML = '<button type="button" role="menuitem" data-act="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>'
+        + '<button type="button" role="menuitem" data-act="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Make a copy</button>';
+      dots.addEventListener('click', e => { e.stopPropagation(); const on = menu.hidden; closeMenus(); menu.hidden = !on; dots.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) menu.querySelector('button').focus(); });
+      menu.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        closeMenus();
+        if (b.dataset.act === 'share') openShare(p, sample);
+        else copyPlan(p, sample);
+      });
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'del'; del.textContent = 'Delete';
       del.setAttribute('aria-label', 'Delete ' + (p.title || 'seat plan'));
+      // the warning says what is deleted, by rank (the user 8 Dec 2026)
+      const note = document.createElement('p'); note.className = 'sure-note'; note.hidden = true; note.setAttribute('role', 'status');
+      note.textContent = rank === 'owner' ? 'Deletes this plan for you and everyone it is shared with.' : 'Removes this plan from your list only. Everyone else keeps it.';
       del.addEventListener('click', () => {
         if (!del.classList.contains('sure')) {
-          tiles.querySelectorAll('.del.sure').forEach(o => { o.classList.remove('sure'); o.textContent = 'Delete'; });
-          del.classList.add('sure'); del.textContent = 'Are you sure?'; return;
+          clearSure();
+          del.classList.add('sure'); del.textContent = 'Are you sure?'; note.hidden = false; return;
         }
         deletePlan(p, sample);
       });
-      tile.append(a, del);
+      acts.append(dots, del);
+      tile.append(a, note, menu, acts);
       tiles.append(tile);
     });
     dashSay(list.length ? '' : 'No seat plans yet. Press New plan to start one.');
   }
+
+  function closeMenus() { tiles.querySelectorAll('.menu').forEach(m => { m.hidden = true; }); tiles.querySelectorAll('.dots').forEach(d => d.setAttribute('aria-expanded', 'false')); }
+  function clearSure() { tiles.querySelectorAll('.del.sure').forEach(o => { o.classList.remove('sure'); o.textContent = 'Delete'; }); tiles.querySelectorAll('.sure-note').forEach(n => { n.hidden = true; }); }
+  document.addEventListener('click', e => { if (!e.target.closest('.menu') && !e.target.closest('.dots')) closeMenus(); if (!e.target.closest('.del')) clearSure(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenus(); clearSure(); } });
 
   let samplePlans = null;
   async function loadPlans() {
@@ -725,8 +786,12 @@
     let got = 0;
     try { const c = await sb.rpc('claim_shares'); got = (c && !c.error && c.data) || 0; } catch (e) {}
     try {
-      const { data, error } = await sb.from('plans').select('id, title, thumb, seats, updated_at').order('updated_at', { ascending: false });
+      const { data, error } = await sb.from('plans').select('id, title, thumb, seats, updated_at, owner').order('updated_at', { ascending: false });
       if (error) throw error;
+      // my rank on each plan: owner, or editor / viewer from the member list
+      const me = (plansLoadedFor || '').toLowerCase(), ranks = {};
+      try { const m = await sb.from('plan_members').select('plan_id, role').eq('email', me); (m.data || []).forEach(x => { ranks[x.plan_id] = x.role; }); } catch (e) {}
+      (data || []).forEach(p => { p.rank = p.owner === currentUserId ? 'owner' : (ranks[p.id] || 'viewer'); });
       const paths = (data || []).map(p => p.thumb).filter(Boolean), thumbs = {};
       if (paths.length) {
         const r = await sb.storage.from('plan-files').createSignedUrls(paths, 3600);
@@ -741,6 +806,11 @@
 
   async function deletePlan(p, sample) {
     if (sample) { samplePlans = samplePlans.filter(x => x.id !== p.id); return loadPlans(); }
+    if ((p.rank || 'owner') !== 'owner') {   // an editor or a viewer leaves the plan; it stays for everyone else
+      try { const { error } = await sb.rpc('share_remove', { p: p.id, p_email: (plansLoadedFor || '').toLowerCase() }); if (error) throw error; loadPlans(); }
+      catch (err) { dashSay('Could not remove the plan: ' + (err.message || 'unknown error')); }
+      return;
+    }
     try {
       const { data: files } = await sb.storage.from('plan-files').list(curUserId() + '/' + p.id, { limit: 1000 });
       if (files && files.length) await sb.storage.from('plan-files').remove(files.map(f => curUserId() + '/' + p.id + '/' + f.name));
@@ -751,6 +821,88 @@
   }
 
   function curUserId() { return currentUserId; }
+
+  // ---- Make a copy (the user 8 Dec 2026): a new plan of mine with the same layout, program and seating, titled
+  // "<title> (copy)"; its files are copied into my own folder.
+  async function copyPlan(p, sample) {
+    if (sample) {
+      samplePlans.unshift(Object.assign({}, p, { id: 's' + Date.now(), title: (p.title || 'New floor') + ' (copy)', rank: 'owner', updated_at: new Date().toISOString() }));
+      return renderPlans(samplePlans, {}, true);
+    }
+    dashSay('Making a copy…');
+    try {
+      const r = await sb.rpc('copy_plan', { p: p.id }); if (r.error) throw r.error;
+      const row = Array.isArray(r.data) ? r.data[0] : r.data, nid = row.id;
+      for (const path of (row.paths || [])) {
+        await sb.storage.from('plan-files').copy(path, currentUserId + '/' + nid + '/' + path.split('/').pop());
+      }
+      const r2 = await sb.rpc('copy_plan_paths', { n: nid, p: p.id }); if (r2.error) throw r2.error;
+      await loadPlans();
+      dashSay('Copy made: ' + (p.title || 'New floor') + ' (copy).');
+    } catch (err) { dashSay('Could not make a copy: ' + (err.message || 'unknown error')); }
+  }
+
+  // ---- Share (the user 8 Dec 2026): everyone on the plan and their rank. The owner adds people, changes ranks,
+  // removes people and passes ownership; an editor adds editors and viewers; a viewer only looks.
+  let dlg = null;
+  function esc(v) { return String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+  function closeShareDlg() { if (dlg) { dlg.remove(); dlg = null; } }
+  async function openShare(p, sample) {
+    closeShareDlg();
+    const rank = p.rank || 'owner';
+    dlg = document.createElement('div'); dlg.className = 'sharedlg';
+    dlg.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-labelledby="sh-t"><h3 id="sh-t">Share · ' + esc(p.title || 'New floor') + '</h3>'
+      + '<p>' + (rank === 'owner' ? 'You are the owner. Add people, change their rank, remove them or make someone else the owner.' : rank === 'editor' ? 'You are an editor. You can add editors and viewers.' : 'You are a viewer. You can see who is on this plan.') + '</p>'
+      + '<ol></ol>'
+      + (rank === 'viewer' ? '' : '<form class="add"><input type="email" placeholder="Email" aria-label="Email of the person to add" required><select aria-label="Rank"><option value="editor">Editor</option><option value="viewer">Viewer</option></select><button type="submit" class="go">Add</button></form>')
+      + '<p class="msg" role="status"></p><div class="foot"><button type="button" class="close">Done</button></div></div>';
+    document.body.append(dlg);
+    const list = dlg.querySelector('ol'), msg = dlg.querySelector('.msg');
+    const say = (t, err) => { msg.textContent = t || ''; msg.classList.toggle('err', !!err); };
+    dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.close')) closeShareDlg(); });
+    dlg.addEventListener('keydown', e => { if (e.key === 'Escape') closeShareDlg(); });
+    async function rpc(name, args) { const r = await sb.rpc(name, args); if (r.error) throw r.error; return r.data; }
+    async function draw() {
+      let rows;
+      if (sample) rows = [{ email: (plansLoadedFor || 'you@example.com'), role: 'owner', me: true }, { email: 'dana@example.com', role: 'editor', me: false }, { email: 'lee@example.com', role: 'viewer', me: false }];
+      else { try { rows = await rpc('share_list', { p: p.id }); } catch (err) { say('Could not load the list: ' + (err.message || 'unknown error'), true); return; } }
+      list.innerHTML = rows.map((x, i) => {
+        let ctl = '<span class="rk">' + esc(x.role) + '</span>';
+        if (rank === 'owner' && x.role !== 'owner') ctl = '<select data-role="' + esc(x.email) + '" aria-label="Rank of ' + esc(x.email) + '"><option value="editor"' + (x.role === 'editor' ? ' selected' : '') + '>Editor</option><option value="viewer"' + (x.role === 'viewer' ? ' selected' : '') + '>Viewer</option></select>'
+          + '<button type="button" data-own="' + esc(x.email) + '">Make owner</button><button type="button" class="warn" data-rm="' + esc(x.email) + '">Remove</button>';
+        return '<li><span class="n">' + (i + 1) + '</span><span class="em">' + esc(x.email) + (x.me ? ' (you)' : '') + '</span><span class="ctl">' + ctl + '</span></li>';
+      }).join('');
+    }
+    list.addEventListener('change', async e => {
+      const s = e.target.closest('select[data-role]'); if (!s) return;
+      if (sample) return say('Sample: on edenstardust.com this changes the rank.');
+      try { await rpc('share_role', { p: p.id, p_email: s.dataset.role, p_role: s.value }); say(s.dataset.role + ' is now ' + s.value + '.'); } catch (err) { say('Could not change the rank: ' + (err.message || 'unknown error'), true); draw(); }
+    });
+    list.addEventListener('click', async e => {
+      const rm = e.target.closest('[data-rm]'), own = e.target.closest('[data-own]');
+      if (rm) {
+        if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = 'Sure?'; return; }
+        if (sample) return say('Sample: on edenstardust.com this removes them.');
+        try { await rpc('share_remove', { p: p.id, p_email: rm.dataset.rm }); say(rm.dataset.rm + ' removed.'); draw(); } catch (err) { say('Could not remove: ' + (err.message || 'unknown error'), true); }
+      } else if (own) {
+        if (own.dataset.sure !== '1') { own.dataset.sure = '1'; own.textContent = 'Sure? You become an editor'; return; }
+        if (sample) return say('Sample: on edenstardust.com this makes them the owner.');
+        try { await rpc('share_transfer', { p: p.id, p_email: own.dataset.own }); closeShareDlg(); loadPlans(); dashSay(own.dataset.own + ' is now the owner. You are an editor.'); }
+        catch (err) { say(/no account/.test(err.message || '') ? own.dataset.own + ' needs an EdenStardust account first.' : 'Could not pass ownership: ' + (err.message || 'unknown error'), true); }
+      }
+    });
+    const form = dlg.querySelector('form.add');
+    if (form) form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const em = form.querySelector('input').value.trim(), role = form.querySelector('select').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say('Enter a valid email address.', true);
+      if (sample) return say('Sample: on edenstardust.com this shares the plan with ' + em + '.');
+      try { await rpc('share_add', { p: p.id, p_email: em, p_role: role }); form.querySelector('input').value = ''; say('Shared with ' + em + ' as ' + role + '. It appears in their My seat plans.'); draw(); }
+      catch (err) { say(/owner/.test(err.message || '') ? 'That is the owner of this plan.' : 'Could not share: ' + (err.message || 'unknown error'), true); }
+    });
+    await draw();
+    (dlg.querySelector('input[type=email]') || dlg.querySelector('.close')).focus();
+  }
 
   newPlanBtn.addEventListener('click', async () => {
     if (previewing || !onSite) {

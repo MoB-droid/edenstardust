@@ -25,7 +25,7 @@
   var colListeners = {};   // col -> [fn]
   var docListeners = {};   // col/id -> [fn]
   var signed = {};         // '/_blob/<path>' -> signed URL
-  var uid = null, planRow = null;
+  var uid = null, planRow = null, ROLE = 'owner';   // the user's rank on this plan: owner | editor | viewer (8 Dec 2026)
 
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
   function colOf(c) { return cache[c] || (cache[c] = {}); }
@@ -48,6 +48,7 @@
   // keep the dashboard row (title, picture, seat count, last change) in step with the plan
   var touchTimer = null, pendingRow = {};
   function touchPlan(extra) {
+    if (ROLE === 'viewer') return;
     Object.assign(pendingRow, extra || {});
     clearTimeout(touchTimer);
     touchTimer = setTimeout(function () {
@@ -64,6 +65,7 @@
   }
   // layout and title changes update the dashboard row right away (the page may reload next); the rest just mark the time
   function afterWrite(c, id) {
+    if (ROLE === 'viewer') return;
     if ((c === 'plan' && id === 'current') || (c === 'meta' && id === 'title')) {
       var row = Object.assign(rowFromCache(), { updated_at: new Date().toISOString() });
       return sb.from('plans').update(row).eq('id', planId).then(function () {}, function () {});
@@ -76,6 +78,7 @@
   // moment are merged per document (the last one wins) and sent as a few bulk requests, one batch at a time, retried.
   var pend = new Map(), flushing = null, flushTimer = null;
   function queue(c, id, data) {
+    if (ROLE === 'viewer') return Promise.resolve();   // a viewer's changes stay on their screen only
     var k = c + '\u0000' + id, old = pend.get(k), w = { c: c, id: id, data: data, waiters: old ? old.waiters : [] };
     pend.set(k, w);
     var p = new Promise(function (ok, bad) { w.waiters.push([ok, bad]); });
@@ -169,6 +172,7 @@
 
   var assetsApi = {
     upload: function (blob, opts) {
+      if (ROLE === 'viewer') return Promise.reject({ code: 'not_granted' });
       if (blob.size > 20 * 1024 * 1024) return Promise.reject({ code: 'too_large' });
       var ext = ((opts && opts.type) || blob.type || '').split('/')[1] || 'bin';
       var path = uid + '/' + planId + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.' + ext.replace('jpeg', 'jpg');
@@ -201,6 +205,12 @@
   }).then(function (r) {
     if (r.error || !r.data) { home(); throw { code: 'not_found' }; }
     planRow = r.data;
+    return sb.rpc('plan_role', { p: planId }).then(function (x) {
+      ROLE = (x && !x.error && x.data) || 'owner';
+      window.__edenRole = ROLE;
+      if (ROLE === 'viewer') document.documentElement.classList.add('eden-viewer');
+    }, function () {});
+  }).then(function () {
     // every document of the plan, 1000 at a time (the server returns at most 1000 rows per request; plans with
     // several milestones have more)
     var all = [];
@@ -216,7 +226,7 @@
     (r.data || []).forEach(function (row) { colOf(row.col)[row.doc_id] = row.data; });
     // repair the dashboard row if an earlier save was cut short
     var want = rowFromCache();
-    if (want.title !== planRow.title || want.seats !== planRow.seats || want.thumb !== planRow.thumb) {
+    if (ROLE !== 'viewer' && (want.title !== planRow.title || want.seats !== planRow.seats || want.thumb !== planRow.thumb)) {
       sb.from('plans').update(want).eq('id', planId).then(function () {}, function () {});
     }
     var cur = colOf('plan').current, paths = [];
@@ -289,30 +299,30 @@
     document.head.appendChild(st);
   });
 
-  // ---- Share a copy of this plan with another user (by email). The copy is theirs: never synced with this one.
-  // Database side (Supabase): share_plan → files copied to shared/<share id>/ → share_ready; the other user's
-  // My seat plans turns it into their own plan (claim_shares).
-  function sharePlan(email) {
-    var id;
-    return ready.then(function () { return sb.rpc('share_plan', { p_plan: planId, p_email: email }); }).then(function (r) {
-      if (r.error) throw r.error;
-      id = r.data;
-      // every file this plan points to (plan picture, uploaded floor plans, dashboard picture)
-      var text = JSON.stringify(cache) + ' ' + (planRow && planRow.thumb || '') + ' ' + JSON.stringify(rowFromCache());
-      var re = new RegExp(uid + '/' + planId + '/[^"\\\\\\s]+', 'g'), seen = {}, list = [];
-      (text.match(re) || []).forEach(function (pth) { if (!seen[pth]) { seen[pth] = 1; list.push(pth); } });
-      return list.reduce(function (pr, pth) {
-        return pr.then(function () { return sb.storage.from(BUCKET).copy(pth, 'shared/' + id + '/' + pth.split('/').pop()); });
-      }, Promise.resolve());
-    }).then(function () { return sb.rpc('share_ready', { p_share: id }); }).then(function (r) { if (r.error) throw r.error; })
-      // email the link from eden@edenstardust.com (function share-mail, the user 6 Dec 2026); the share itself is done
-      // even if the email fails: then the result says so (mailed: false)
-      .then(function () { return sb.auth.getSession(); })
-      .then(function (r) {
-        var tok = r && r.data && r.data.session && r.data.session.access_token;
-        return fetch(SUPABASE_URL + '/functions/v1/share-mail', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ share: id }) })
-          .then(function (x) { return { mailed: x.ok }; }, function () { return { mailed: false }; });
-      });
+  // ---- View only (the user 8 Dec 2026): a viewer sees the owner's live plan; editing controls are hidden and nothing
+  // they do is saved.
+  document.addEventListener('DOMContentLoaded', function () {
+    var st = document.createElement('style');
+    st.textContent = '.eden-viewer #topbar,.eden-viewer #suggest,.eden-viewer #undo,.eden-viewer #addteam,.eden-viewer #delprog,.eden-viewer #pushsheet,.eden-viewer .delbtn,.eden-viewer .addbtn,.eden-viewer .tl-add,.eden-viewer .eden-share{display:none!important}'
+      + '.eden-viewer .ed,.eden-viewer #ltitle,.eden-viewer #teams,.eden-viewer #desks{pointer-events:none}'
+      + '.eden-viewonly{display:inline-flex;align-items:center;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid #BEAC6E;border-radius:8px;font:600 14px "IBM Plex Mono",ui-monospace,monospace;color:#000;background:#FFF;white-space:nowrap}';
+    document.head.appendChild(st);
+    ready.then(function () {
+      if (ROLE !== 'viewer') return;
+      var bar = document.querySelector('.bar.brand'), b = document.createElement('span');
+      b.className = 'eden-viewonly'; b.textContent = 'View only';
+      if (bar) bar.appendChild(b);
+    }, function () {});
+  });
+
+  // ---- Share this plan (the user 8 Dec 2026): the person gets the same live plan in My layouts, as an editor (can
+  // change it) or a viewer (can only look). Owner and editors can share. Database side: rpc share_add, share_list.
+  function sharePlan(email, role) {
+    return ready.then(function () { return sb.rpc('share_add', { p: planId, p_email: email, p_role: role }); })
+      .then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+  function sharePeople() {
+    return ready.then(function () { return sb.rpc('share_list', { p: planId }); }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
   }
   document.addEventListener('DOMContentLoaded', function () {
     var wrap = document.getElementById('wrap'), sec = wrap && wrap.parentNode;
@@ -325,23 +335,27 @@
       + '.eden-sharebox input{font:inherit;font-size:16px;padding:9px 11px;border:1px solid #E5E5E5;border-radius:8px;background:#FFFFFF;color:#000000}.eden-sharebox input:focus{outline:2px solid #BEAC6E;outline-offset:1px}'
       + '.eden-sharebox .row{display:flex;gap:8px;justify-content:flex-end}.eden-sharebox button{font:600 15px "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;border-radius:8px;padding:8px 16px;cursor:pointer}'
       + '.eden-sharebox .go{background:#000000;color:#FFFFFF;border:0}.eden-sharebox .go:hover{background:#333333}.eden-sharebox .go:disabled{opacity:.6;cursor:wait}'
+      + '.eden-sharebox .ranks{display:flex;gap:18px}.eden-sharebox .ranks label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.eden-sharebox .ranks input{accent-color:#000}'
+      + '.eden-sharebox .people{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:180px;overflow:auto;font-size:14px}.eden-sharebox .people li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #E5E5E5;padding-top:4px}.eden-sharebox .people li span:last-child{color:#6E6E6E;text-transform:capitalize}'
       + '.eden-sharebox .no{background:#FFFFFF;color:#000000;border:1px solid #BEAC6E}.eden-sharebox .msg{min-height:1.2em;color:#000000}.eden-sharebox .msg.err{color:#d92d20}';
     document.head.appendChild(st);
     var btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'eden-share'; btn.title = 'Share a copy of this plan'; btn.setAttribute('aria-label', 'Share a copy of this plan with another user');
+    btn.type = 'button'; btn.className = 'eden-share'; btn.title = 'Share this plan'; btn.setAttribute('aria-label', 'Share this plan with another user');
     btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
     var box = document.createElement('form');
     box.className = 'eden-sharebox'; box.hidden = true; box.noValidate = true;
-    box.innerHTML = '<h3>Share a copy</h3><p>They get their own copy in My layouts. Changes are not synced.</p>'
+    box.innerHTML = '<h3>Share this plan</h3><p>They see this same plan in My layouts. Editor: can change it. Viewer: can only look.</p>'
       + '<input type="email" autocomplete="off" list="eden-sharelist" placeholder="Their email" aria-label="Email of the person to share with" required><datalist id="eden-sharelist"></datalist>'
+      + '<div class="ranks" role="radiogroup" aria-label="Rank"><label><input type="radio" name="eden-rank" value="editor" checked> Editor</label><label><input type="radio" name="eden-rank" value="viewer"> Viewer</label></div>'
+      + '<ul class="people" aria-label="People on this plan"></ul>'
       + '<p class="msg" role="status"></p><div class="row"><button type="button" class="no">Cancel</button><button type="submit" class="go">Share</button></div>';
     var slot = document.getElementById('sharehere');   // the Resend row of the right panel (29 Nov 2026); else the plan's corner
     if (slot) {
       btn.classList.add('inrow'); slot.appendChild(btn); document.body.appendChild(box); box.style.position = 'fixed';
       st.textContent += '.eden-share.inrow{position:static;width:54px;height:54px;background:#000000;color:#FFFFFF;border:0;box-shadow:none}.eden-share.inrow:hover,.eden-share.inrow[aria-expanded="true"]{background:#333333}.eden-share.inrow svg{width:24px;height:24px}';
     } else { sec.appendChild(btn); sec.appendChild(box); }
-    var input = box.querySelector('input'), msg = box.querySelector('.msg'), go = box.querySelector('.go'), no = box.querySelector('.no');
+    var input = box.querySelector('input[type=email]'), msg = box.querySelector('.msg'), go = box.querySelector('.go'), no = box.querySelector('.no');
     // top-right corner of the plan frame
     function place() {
       if (slot) {   // under the button, right edges lined up, kept on screen
@@ -359,14 +373,21 @@
     function say(t, err) { msg.textContent = t || ''; msg.classList.toggle('err', !!err); }
     function open(on) {
       box.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
-      if (on) { say(''); go.disabled = false; input.value = ''; no.textContent = 'Cancel'; place(); input.focus(); fillPeople(); }
+      if (on) { say(''); go.disabled = false; input.value = ''; no.textContent = 'Cancel'; place(); input.focus(); fillPeople(); listPeople(); }
+    }
+    // everyone on this plan with their rank, owner first
+    function listPeople() {
+      var ul = box.querySelector('.people');
+      sharePeople().then(function (rows) {
+        ul.innerHTML = rows.map(function (x) { return '<li><span>' + String(x.email).replace(/[&<>"]/g, '') + (x.me ? ' (you)' : '') + '</span><span>' + x.role + '</span></li>'; }).join('');
+      }, function () { ul.innerHTML = ''; });
     }
     // typing shows the people this user shared with before, newest first (the user 6 Dec 2026)
     function fillPeople() {
-      ready.then(function () { return sb.from('plan_shares').select('to_email, created_at').eq('from_owner', uid).order('created_at', { ascending: false }).limit(200); })
+      ready.then(function () { return sb.from('plan_members').select('email, created_at').eq('added_by', uid).order('created_at', { ascending: false }).limit(200); })
         .then(function (r) {
           var dl = box.querySelector('#eden-sharelist'), seen = {}, h = '';
-          ((r && r.data) || []).forEach(function (x) { var e = String(x.to_email || '').toLowerCase(); if (e && !seen[e]) { seen[e] = 1; h += '<option value="' + e.replace(/[&<>"]/g, '') + '">'; } });
+          ((r && r.data) || []).forEach(function (x) { var e = String(x.email || '').toLowerCase(); if (e && !seen[e]) { seen[e] = 1; h += '<option value="' + e.replace(/[&<>"]/g, '') + '">'; } });
           if (dl) dl.innerHTML = h;
         }, function () {});
     }
@@ -378,15 +399,16 @@
       e.preventDefault();
       var email = input.value.trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('Enter a valid email address.', true); return; }
+      var role = (box.querySelector('input[name=eden-rank]:checked') || {}).value || 'editor';
       go.disabled = true; say('Sharing…');
-      sharePlan(email).then(function (res) {
+      sharePlan(email, role).then(function () {
         go.disabled = false; input.value = ''; no.textContent = 'Done';   // after a share the box closes with Done
-        say(res && res.mailed ? 'Shared with ' + email + '. We emailed them a link to My layouts.'
-          : 'Shared with ' + email + '. It appears in their My layouts next time they open it (the email could not be sent).');
+        say('Shared with ' + email + ' as ' + role + '. It appears in their My layouts (they sign in or sign up with this email).');
+        listPeople();
       }, function (err) {
         go.disabled = false;
         var m = String(err && err.message || '');
-        say(/own email/.test(m) ? 'That is your own email.' : /bad email/.test(m) ? 'Enter a valid email address.' : 'Could not share: ' + (m || 'unknown error') + '. Try again.', true);
+        say(/owner/.test(m) ? 'That is the owner of this plan.' : /bad email/.test(m) ? 'Enter a valid email address.' : /not allowed/.test(m) ? 'Only the owner and editors can share.' : 'Could not share: ' + (m || 'unknown error') + '. Try again.', true);
       });
     });
   });
