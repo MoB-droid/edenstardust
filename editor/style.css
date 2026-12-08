@@ -677,3 +677,5 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .topbar .rgrp .progbtns.linkprog, .topbar.ontop .rgrp .progbtns.linkprog { flex: 1.5 1 0 !important; }
 .topbar .rgrp .progbtns.linkprog #progtab { min-width: 0; }
 @media (max-width: 1349px) { .topbar .rgrp .laysplit .srcic { display: none; } }
+/* the right panel keeps room for its scroll bar, so nothing narrows when the bar appears (the user 8 Dec 2026) */
+main > section.stack:last-child { scrollbar-gutter: stable; }
