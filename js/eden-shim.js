@@ -319,7 +319,13 @@
   // change it) or a viewer (can only look). Owner and editors can share. Database side: rpc share_add, share_list.
   function sharePlan(email, role) {
     return ready.then(function () { return sb.rpc('share_add', { p: planId, p_email: email, p_role: role }); })
-      .then(function (r) { if (r.error) throw r.error; return r.data; });
+      .then(function (r) { if (r.error) throw r.error; return r.data; })
+      // email them a link from eden@edenstardust.com (function share-mail); the share is done even if the email fails
+      .then(function (e) { return sb.auth.getSession().then(function (r) {
+        var tok = r && r.data && r.data.session && r.data.session.access_token;
+        return fetch(SUPABASE_URL + '/functions/v1/share-mail', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: planId, email: e }) })
+          .then(function (x) { return { mailed: x.ok }; }, function () { return { mailed: false }; });
+      }); });
   }
   function sharePeople() {
     return ready.then(function () { return sb.rpc('share_list', { p: planId }); }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
@@ -401,9 +407,9 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('Enter a valid email address.', true); return; }
       var role = (box.querySelector('input[name=eden-rank]:checked') || {}).value || 'editor';
       go.disabled = true; say('Sharing…');
-      sharePlan(email, role).then(function () {
+      sharePlan(email, role).then(function (res) {
         go.disabled = false; input.value = ''; no.textContent = 'Done';   // after a share the box closes with Done
-        say('Shared with ' + email + ' as ' + role + '. It appears in their My layouts (they sign in or sign up with this email).');
+        say('Shared with ' + email + ' as ' + role + '. ' + (res && res.mailed ? 'We emailed them a link to My layouts.' : 'It appears in their My layouts (the email could not be sent).'));
         listPeople();
       }, function (err) {
         go.disabled = false;

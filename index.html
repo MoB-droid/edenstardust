@@ -897,7 +897,13 @@
       const em = form.querySelector('input').value.trim(), role = form.querySelector('select').value;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say('Enter a valid email address.', true);
       if (sample) return say('Sample: on edenstardust.com this shares the plan with ' + em + '.');
-      try { await rpc('share_add', { p: p.id, p_email: em, p_role: role }); form.querySelector('input').value = ''; say('Shared with ' + em + ' as ' + role + '. It appears in their My seat plans.'); draw(); }
+      try {
+        const added = await rpc('share_add', { p: p.id, p_email: em, p_role: role }); form.querySelector('input').value = '';
+        // email them a link (function share-mail); the share is done even if the email fails
+        let mailed = false;
+        try { const ss = await sb.auth.getSession(), tok = ss.data.session.access_token; const x = await fetch(SUPABASE_URL + '/functions/v1/share-mail', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: p.id, email: added }) }); mailed = x.ok; } catch (e2) {}
+        say('Shared with ' + em + ' as ' + role + '. ' + (mailed ? 'We emailed them a link.' : 'It appears in their My seat plans (the email could not be sent).')); draw();
+      }
       catch (err) { say(/owner/.test(err.message || '') ? 'That is the owner of this plan.' : 'Could not share: ' + (err.message || 'unknown error'), true); }
     });
     await draw();
