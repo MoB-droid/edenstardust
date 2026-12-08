@@ -85,11 +85,8 @@ function MAIN() {
   function alignProgram() {
     fitTotals();
     alignTotalsTop();
-    var el = document.querySelector('.tabletitle'); if (!el) return;
-    if (window.innerWidth < 1200) { el.style.marginTop = ''; return; }
-    var cur = parseFloat(el.style.marginTop) || parseFloat(getComputedStyle(el).marginTop) || 0;
-    var sc = el.closest('section'), top = el.getBoundingClientRect().top + window.scrollY + (sc ? sc.scrollTop : 0) - cur;   // count the frame's own scroll, so a resize while it is scrolled does not push PROGRAM down
-    el.style.marginTop = Math.max(14, Math.round((window.innerHeight / 3 + 87) - top)) + 'px';
+    // PROGRAM now sits inside the Sitting arrangement scenarios box (the user 8 Dec 2026): no longer pushed down the page
+    var el = document.querySelector('.tabletitle'); if (el) el.style.marginTop = '';
   }
   window.addEventListener('resize', alignProgram);
   alignProgram();

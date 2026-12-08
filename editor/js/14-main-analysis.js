@@ -89,6 +89,14 @@
   if (window.__edenAnalysis) window.__edenAnalysis.then(function (m) { AN_OK = m === true; anRender(); alignProgram(); });
   anRender();
   window.__relayout = relayout;
+  // PROGRAM folds open and closed like the Lay Out details (the user 8 Dec 2026); open or closed is remembered
+  (function () {
+    var pt = document.getElementById('progtog'), pb = document.getElementById('progbody'); if (!pt || !pb) return;
+    var open = true; try { open = localStorage.getItem('eden:progfold') !== '0'; } catch (err) {}
+    function set(v) { open = v; pt.setAttribute('aria-expanded', v ? 'true' : 'false'); pb.hidden = !v; }
+    set(open);
+    pt.addEventListener('click', function () { set(!open); try { localStorage.setItem('eden:progfold', open ? '1' : '0'); } catch (err) {} alignProgram(); });
+  })();
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');

@@ -8,7 +8,7 @@
   function paintSheet() {
     var on = !!(sheetMeta && sheetMeta.id);
     sheetBtn.innerHTML = on ? 'Upload<br>G.sheet ✓' : 'Upload<br>G.sheet';
-    sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'optional: read your own Google Sheet into Eden’s table';
+    sheetBtn.dataset.tip = on ? 'program from “' + sheetMeta.name + '” · change or unlink' : 'optional: read your own Google Sheet into the linked program';
     sheetBtn.title = on ? sheetMeta.name : '';
     sheetUp.hidden = true; sheetUp.disabled = !on;   // Update sheet is the first option of the Link sheet menu
   }
@@ -227,9 +227,9 @@
   function sheetsCall(op, q) { return window.__edenSheets ? window.__edenSheets(op, q) : Promise.reject({ error: 'nosite' }); }
   function progWhy(e) {
     e = e || {};
-    return e.error === 'noeden' ? 'The Eden’s table is not switched on yet: the site\u2019s Google account is not connected.'
-      : e.error === 'nosheet' ? 'No Eden’s table for this layout yet.' : e.error === 'nosite' ? 'The Eden’s table works on edenstardust.com.'
-      : 'Could not reach Eden’s table. Try again.';
+    return e.error === 'noeden' ? 'The linked program is not switched on yet: the site\u2019s Google account is not connected.'
+      : e.error === 'nosheet' ? 'No linked program for this layout yet.' : e.error === 'nosite' ? 'The linked program works on edenstardust.com.'
+      : 'Could not reach the linked program. Try again.';
   }
   function seatList() { return ((LAYOUT && LAYOUT.desks) || []).map(function (_, i) { var d = deskBy[String(i + 1)]; return [i + 1, d ? autoType(d) : 'OS']; }); }
   function saveProg() { if (db && progSheet) db.collection('meta').doc('progsheet').set(progSheet).then(function () {}, function () {}); }
@@ -238,7 +238,7 @@
     var lv = (LAYOUT && LAYOUT.v) || 0, seats = seatList();
     progBusy = sheetsCall('make', { seats: seats, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
       progSheet = { id: r.id, url: r.url, lv: lv, plan: window.__edenPlanId || '', teams: [], at: new Date().toISOString() }; saveProg();
-      progNote('Eden’s table made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
+      progNote('Linked program made: ' + seats.length + ' seats, numbered as on the layout · shared with you by email.');
       progBusy = null;
       // the server checks the sheet against the saved link: read it back only once that link is saved
       return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { return edenWriting ? null : writeEden(true); });
@@ -344,9 +344,9 @@
       if (tabsBusy) return pushToProg(add);
       writeEden(!!add).then(function (r) {
         if (!r) return;
-        if (r.edited) { progNote('Eden’s table has edits of yours: press Refresh to bring them in.'); return; }
-        var p = document.getElementById('prognote'), m = 'Eden’s table updated: ' + r.tabs + ' tab' + (r.tabs > 1 ? 's' : '') + ' · ' + r.rows + ' rows.';
-        progNote(add && p && p.textContent && !/^Eden’s table/.test(p.textContent) ? p.textContent + ' ' + m : m);
+        if (r.edited) { progNote('Linked program has edits of yours: press Refresh to bring them in.'); return; }
+        var p = document.getElementById('prognote'), m = 'Linked program updated: ' + r.tabs + ' tab' + (r.tabs > 1 ? 's' : '') + ' · ' + r.rows + ' rows.';
+        progNote(add && p && p.textContent && !/^Linked program/.test(p.textContent) ? p.textContent + ' ' + m : m);
       }, function (e) { showErr(progWhy(e)); });
     }, 1500);
     return Promise.resolve(null);
@@ -385,14 +385,14 @@
     if (!progSheet || !progSheet.id) return makeProg();
     return sheetsCall('readtabs', { id: progSheet.id }).then(function (r) {
       var tabs = (r.sheets || []).map(function (sh) { return { name: sh.name, res: edenRead(sh) }; }).filter(function (t) { return t.res; });
-      if (!tabs.length) { progNote('Eden’s table: no names or teams yet. Fill it in, then press Refresh.'); return; }
+      if (!tabs.length) { progNote('Linked program: no names or teams yet. Fill it in, then press Refresh.'); return; }
       var keep = progSheet.tabs || (sheetMeta && sheetMeta.tabs) || {}, done = function (map) { progSheet.tabs = map; progSheet.hash = r.hash; if (tabs.every(function (t) { return t.res.item3; })) progSheet.fmt = 4; progSheet.read = new Date().toISOString(); saveProg(); };
       if (tabs.length === 1 && (MS.list || []).length <= 1) {
-        var ids = syncProgram(tabs[0].res, 'Eden’s table', '', { prev: keep[MS.active] || [], seats: true }) || [], map = {}; map[MS.active] = ids; done(map);
-        progNote('Eden’s table read: ' + tabs[0].res.teams.length + ' teams.');
+        var ids = syncProgram(tabs[0].res, 'Linked program', '', { prev: keep[MS.active] || [], seats: true }) || [], map = {}; map[MS.active] = ids; done(map);
+        progNote('Linked program read: ' + tabs[0].res.teams.length + ' teams.');
         return;
       }
-      return loadTabs(tabs, 'Eden’s table', false, { prev: function (id) { return keep[id] || []; }, done: done });
+      return loadTabs(tabs, 'Linked program', false, { prev: function (id) { return keep[id] || []; }, done: done });
     });
   }
   function autoProg(tries) {
@@ -404,7 +404,7 @@
       if (progTried['clone']) return; progTried['clone'] = 1;
       sheetsCall('clone', { id: progSheet.id, title: titleVal || (LAYOUT && LAYOUT.heading) || 'Layout' }).then(function (r) {
         progSheet = Object.assign({}, progSheet, { id: r.id, url: r.url, plan: me, at: new Date().toISOString() }); saveProg();
-        progNote('Eden’s table: your own copy was made (from the shared plan) \u00b7 shared with you by email.');
+        progNote('Linked program: your own copy was made (from the shared plan) \u00b7 shared with you by email.');
       }, function () {});
       return;
     }
@@ -414,8 +414,8 @@
     makeProg().catch(function () {});
   }
   var edenState = null;   // { connected, secret, master } from the server
-  function paintProgBtn() { var b = document.getElementById('progtab'); if (!b) return; var c = edenState && edenState.master && edenState.secret && !edenState.connected; b.textContent = c ? 'Connect eden@' : 'Eden’s table'; b.title = c ? 'Connect the site\u2019s Google account (eden@edenstardust.com) once' : ''; b.dataset.tip = c ? 'connect the site\u2019s Google account' : 'linked sheet'; }
-  window.__progLabel = function () { return edenState && edenState.master && edenState.secret && !edenState.connected ? 'Connect eden@' : 'Eden’s table'; };
+  function paintProgBtn() { var b = document.getElementById('progtab'); if (!b) return; var c = edenState && edenState.master && edenState.secret && !edenState.connected; b.textContent = c ? 'Connect eden@' : 'Linked program'; b.title = c ? 'Connect the site\u2019s Google account (eden@edenstardust.com) once' : ''; b.dataset.tip = c ? 'connect the site\u2019s Google account' : 'open the linked program (Google Sheet)'; }
+  window.__progLabel = function () { return edenState && edenState.master && edenState.secret && !edenState.connected ? 'Connect eden@' : 'Linked program'; };
   function loadEdenState() {
     if (!onSite()) return;
     sheetsCall('status').then(function (st) { edenState = st; paintProgBtn(); if (st.master && st.secret && !st.connected) googleReady().catch(function () {}); }, function () {});
@@ -430,8 +430,8 @@
         if (!r || !r.code) { busy(b, false); showErr('Not connected: Google sign-in was closed.'); return; }
         sheetsCall('connect', { code: r.code }).then(function () {
           edenState.connected = true; paintProgBtn(); busy(b, false); progTried = {};
-          progNote('eden@edenstardust.com connected. Making Eden’s table\u2026');
-          return makeProg().then(function () { progNote('Eden’s table ready: press Eden’s table to open it.'); });
+          progNote('eden@edenstardust.com connected. Making the linked program\u2026');
+          return makeProg().then(function () { progNote('Linked program ready: press Linked program to open it.'); });
         }).catch(function (e) { busy(b, false); showErr('Not connected: ' + ((e && (e.why || e.error)) || 'try again') + (e && e.email ? ' (signed in as ' + e.email + ', use eden@edenstardust.com)' : '')); });
       },
       error_callback: function () { busy(b, false); showErr('Not connected: the Google window was blocked or closed. Allow pop-ups for edenstardust.com and press again.'); } }).requestCode();
@@ -449,14 +449,15 @@
     if (!er || er.error !== 'noeden') { showErr(progWhy(er)); return; }
     sheetsCall('status').then(function (st) {
       if (!st.master) { showErr(progWhy(er)); return; }
-      if (!st.secret) { showErr('Eden’s table: the Google client secret is not on the server yet (GOOGLE_CLIENT_SECRET).'); return; }
+      if (!st.secret) { showErr('Linked program: the Google client secret is not on the server yet (GOOGLE_CLIENT_SECRET).'); return; }
       if (!window.confirm('Connect the site\u2019s Google account now? Sign in as eden@edenstardust.com in the next window.')) return;
-      connectEden().then(function () { progNote('eden@edenstardust.com connected. Making Eden’s table\u2026'); progTried = {}; return makeProg(); })
+      connectEden().then(function () { progNote('eden@edenstardust.com connected. Making the linked program\u2026'); progTried = {}; return makeProg(); })
         .then(function () { if (progSheet && progSheet.url) window.open(progSheet.url, '_blank', 'noopener'); }, function (e) { showErr('Not connected: ' + ((e && (e.why || e.error)) || 'try again') + (e && e.email ? ' (signed in as ' + e.email + ')' : '')); });
     }, function () { showErr(progWhy(er)); });
   }
   function busy(b, on) { if (b) { b.setAttribute('aria-busy', on ? 'true' : 'false'); b.disabled = !!on; } }
-  document.getElementById('summ').addEventListener('click', function (e) {
+  // Linked program and Refresh sit in the Upload bar (the user 8 Dec 2026)
+  document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#progtab, #progref'); if (!b) return;
     e.preventDefault();
     if (b.id === 'progtab') {
@@ -468,7 +469,7 @@
       // a table in an older format (fmt 2, 3) is written in Eden’s format, unless the user edited it since
       if (progSheet && progSheet.url && hasProg && progSheet.fmt !== 4) {
         var w0 = window.open('', '_blank'), go = function () { busy(b, false); if (w0) w0.location = progSheet.url; };
-        busy(b, true); writeEden(!progSheet.fmt).then(function (r) { if (r && r.edited) progNote('Eden’s table has edits of yours: press Refresh to bring them in.'); go(); }, function (e) { go(); showErr(progWhy(e)); });
+        busy(b, true); writeEden(!progSheet.fmt).then(function (r) { if (r && r.edited) progNote('Linked program has edits of yours: press Refresh to bring them in.'); go(); }, function (e) { go(); showErr(progWhy(e)); });
         return;
       }
       if (progSheet && progSheet.url) { window.open(progSheet.url, '_blank', 'noopener'); return; }
@@ -531,7 +532,7 @@
     c.addEventListener('click', function (ev) {
       ev.stopPropagation(); closeConfirm();
       busy(btn, true);
-      writeEden(true).then(function (r) { busy(btn, false); if (r) progNote('Pushed to Eden’s table: ' + r.tabs + ' tab' + (r.tabs > 1 ? 's' : '') + ' · ' + r.rows + ' rows.'); }, function (er) { busy(btn, false); showErr(progWhy(er)); });
+      writeEden(true).then(function (r) { busy(btn, false); if (r) progNote('Linked program updated: ' + r.tabs + ' tab' + (r.tabs > 1 ? 's' : '') + ' · ' + r.rows + ' rows.'); }, function (er) { busy(btn, false); showErr(progWhy(er)); });
     });
     wrap.appendChild(c);
     // right edge on the button's right edge, just under it, kept inside the panel
@@ -588,7 +589,7 @@
       save('need', A, String(Math.max(0, nA - 1)));
     });
     relayout();
-    progNote(cap(carry.name || 'The person') + ' moved to ' + (cap(store.teams[B] || '') || 'the other team') + (seat ? ', still at seat ' + seat : '') + '. Push to sheet to update Eden’s table.');
+    progNote(cap(carry.name || 'The person') + ' moved to ' + (cap(store.teams[B] || '') || 'the other team') + (seat ? ', still at seat ' + seat : '') + '. Press Update linked program to save it to the sheet.');
   });
 
   // a free seat dragged onto a team: what was typed there joins the team as a person, at that seat
@@ -602,7 +603,7 @@
     });
     delete seatInfo[seat]; if (db) db.collection('seatinfo').doc(String(seat)).delete().then(function () {}, function () {});
     relayout();
-    progNote((cap(v.name || '') || 'Seat ' + seat) + ' joined ' + (cap(store.teams[B] || '') || 'the team') + ' at seat ' + seat + '. Push to sheet to update Eden’s table.');
+    progNote((cap(v.name || '') || 'Seat ' + seat) + ' joined ' + (cap(store.teams[B] || '') || 'the team') + ' at seat ' + seat + '. Press Update linked program to save it to the sheet.');
   }
 
   // the sideways slider of PROGRAM, pinned to the bottom of the window (the user 2 Dec 2026)

@@ -32,7 +32,7 @@
         <div class="btnrow"><span class="sheetwrap laysplit span3"><button type="button" id="uplayout" class="undo tip tip-l" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout"><span class="srcic" id="src-layout" aria-hidden="true"></span><span>Upload<br>layout</span></button><button type="button" id="laysrc" class="undo laysrc" aria-label="Choose where to upload the layout from" aria-haspopup="menu" title="Upload from…">▾</button></span></div>
         <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
         <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
-        <div class="btnrow trio"><span class="sheetwrap laysplit"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file (Claude reads it)" aria-label="Upload program"><span class="srcic" id="src-program" aria-hidden="true"></span><span>Upload<br>program</span></button><button type="button" id="progsrc" class="undo laysrc" aria-label="Choose where to upload the program from" aria-haspopup="menu" title="Upload from…">▾</button></span><span class="sheetwrap" hidden><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
+        <div class="btnrow trio"><span class="sheetwrap laysplit"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file (Claude reads it)" aria-label="Upload program"><span class="srcic" id="src-program" aria-hidden="true"></span><span>Upload<br>program</span></button><button type="button" id="progsrc" class="undo laysrc" aria-label="Choose where to upload the program from" aria-haspopup="menu" title="Upload from…">▾</button></span><span class="sheetwrap" hidden><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><span class="progbtns linkprog"><button type="button" id="progtab" class="undo tip" data-tip="open the linked program (Google Sheet)">Linked program</button><button type="button" id="progref" class="undo tip" data-tip="Refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
         <input type="file" id="upfile" accept=".csv,.xlsx,.xls,.txt" hidden>
         </div>
 </div>
@@ -41,10 +41,6 @@
           <span class="sharehere" id="sharehere"></span><span class="sheetwrap"><button type="button" id="chg-program" class="undo chg2 tip" data-tip="choose where to send the layout picture and the program, then send them" aria-label="Choose where to send the layout and the program"><svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span>
         </div>
     </div>
-    <div class="cgroup msgrp" id="tlinebox" hidden>
-      <span class="cglabel" id="tllbl">Scenarios</span>
-      <div class="tline" id="tline" hidden aria-labelledby="tllbl"></div>
-    </div>
     <div class="ctrls">
       <div class="ctrl-left">
         <div class="cgroup actgrp">
@@ -52,7 +48,6 @@
           <button type="button" id="undo" class="undo big tip" data-tip="undo last change" disabled aria-label="Undo last change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
           </div>
       </div>
-      <div class="summ" id="summ"></div>
       </div>
     </div>
     <div class="msgbar" role="status" aria-live="polite">
@@ -61,11 +56,20 @@
       <p class="saveerr" id="saveerr" hidden></p>
       <p class="saveerr messy" id="messymsg" hidden>Your table is messy. I can't understand the information in it. Please use my format. <button type="button" class="undo dlfmt" id="dlfmt">Download format</button></p>
     </div>
-    <div class="totrow tabletitle"><h2>PROGRAM</h2><button type="button" id="pushsheet" class="undo tip" data-tip="write PROGRAM into Eden’s table (Google Sheet)">Push to sheet</button></div>
-    <p class="prognote" id="prognote" hidden></p>
-    <div class="tablewrap"><table class="seats" id="srows">
-      <thead><tr><th class="num" aria-label="Open"></th><th>Name</th><th class="num">Seat</th><th class="num">Type</th><th class="del"><span class="acts"><button type="button" id="addteam" class="undo tip" data-tip="add team" aria-label="Add team">+</button><span class="delwrap"><button type="button" id="delprog" class="delbtn tip" data-tip="delete the whole program" aria-label="Delete all"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></span></th></tr></thead>
-    </table></div>
+    <div class="cgroup laygrp sitgrp" id="sitbox">
+      <h2 class="laytitle">Sitting arrangement scenarios</h2>
+      <div class="cgroup msgrp" id="tlinebox" hidden>
+        <div class="tline" id="tline" hidden aria-label="Scenarios"></div>
+      </div>
+      <div class="totrow tabletitle"><h2><button type="button" class="fold progtog" id="progtog" aria-expanded="true" aria-controls="progbody"><span class="car" aria-hidden="true"></span><span>PROGRAM</span></button></h2><button type="button" id="pushsheet" class="undo tip" data-tip="write PROGRAM into the linked program (Google Sheet)">Update linked program</button></div>
+      <div class="progbody" id="progbody">
+      <p class="prognote" id="prognote" hidden></p>
+      <div class="tablewrap"><table class="seats" id="srows">
+        <thead><tr><th class="num" aria-label="Open"></th><th>Name</th><th class="num">Seat</th><th class="num">Type</th><th class="del"><span class="acts"><button type="button" id="addteam" class="undo tip" data-tip="add team" aria-label="Add team">+</button><span class="delwrap"><button type="button" id="delprog" class="delbtn tip" data-tip="delete the whole program" aria-label="Delete all"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></span></th></tr></thead>
+      </table></div>
+      </div>
+    </div>
+    <div class="summ" id="summ"></div>
     <div class="anwrap" id="anwrap" hidden>
       <button type="button" class="fold antitle" id="antitle" aria-expanded="false" aria-controls="antbl"><span class="car" aria-hidden="true"></span><span>ANALYSIS</span></button>
       <div class="tablewrap anbox" id="antbl" hidden></div>

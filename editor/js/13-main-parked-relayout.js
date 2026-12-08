@@ -391,17 +391,10 @@
     var free = Math.max(0, total - used), pct = total ? Math.round(used * 100 / total) : 0, over = used > total;
     var people = teams.reduce(function (a, x) { return a + (x.n || 0); }, 0);
     function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    // Scenarios sits right under the Sitting arrangement title (the user 29 Nov 2026): take it out before the box is
-    // redrawn, put it back after (or in its own place above the controls when there are no teams)
-    var tlb = document.getElementById('tlinebox'), tlHome = document.querySelector('.ctrls');
-    if (tlb && el.contains(tlb)) tlb.parentNode.removeChild(tlb);
-    // "Seats short" sits right above the Sitting arrangement box (the user 29 Nov 2026)
-    var smg = document.getElementById('shortmsg'); if (smg && el.contains(smg)) smg.parentNode.removeChild(smg);
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><div class="layhead"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2>'
-      // the layout's seating program sheet (the user 2 Dec 2026): open it in a new window; Refresh reads it back into PROGRAM
-      + '<span class="progbtns"><button type="button" id="progtab" class="undo tip" data-tip="linked sheet">' + (window.__progLabel ? window.__progLabel() : 'Eden’s table') + '</button><button type="button" id="progref" class="undo tip" data-tip="Refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="sum-stats">'
+      + '</div><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
       + '<button type="button" class="st free" data-ty="all" data-k="free" aria-pressed="false" title="Show the available seats on the plan"><b>' + free + '</b><span>Available</span></button>'
@@ -435,15 +428,5 @@
           return M.length ? '<div class="sum-types" role="group" aria-label="Meeting rooms"><span></span><span class="th">Rooms</span><span class="th">Seats</span><span></span>' + M.join('') + '</div>' : '';
         })()
       + '</div></div>'
-      + '</div>'
-      + '<div class="cgroup laygrp sitgrp"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Sitting arrangement</h2>' + (teams.length ? '<ul class="sum-teams">' + teams.map(function (x) {
-          var col = teamColor(x.no);
-          return '<li class="tb"><button type="button" class="tbtn" data-t="' + esc(x.t) + '" aria-pressed="' + (SHADED[x.t] ? 'true' : 'false') + '" style="--tc:' + col.c + ';--tci:' + col.ink + '"><span class="tnm">' + esc(x.name || 'Group ' + x.no) + '</span><span class="tct">' + x.n + '</span></button></li>';
-        }).join('') + '</ul>' : '') + '</div>';   // the Sitting arrangement box: the teams in a thin frame with its title (the user 29 Nov 2026)
-    if (tlb) {
-      var sg = el.querySelector('.sitgrp .laytitle');
-      if (sg) sg.parentNode.insertBefore(tlb, sg.nextSibling);
-      var sgb = el.querySelector('.sitgrp'); if (smg && sgb) el.insertBefore(smg, sgb);
-      else if (tlHome && tlb.parentNode !== tlHome.parentNode) tlHome.parentNode.insertBefore(tlb, tlHome);
-    }
+      + '</div>';
   }

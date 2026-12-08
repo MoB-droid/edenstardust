@@ -655,3 +655,25 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .fold.laydet-tog .car { border-left-width: 8px; border-top-width: 6px; border-bottom-width: 6px; border-left-color: var(--muted); }
 .laydet-body { display: grid; gap: 10px; }
 .laydet-body[hidden] { display: none; }
+/* Release 8 Dec 2026 (the user): Linked program in the Upload bar, one message bar under Generate,
+   PROGRAM inside the Sitting arrangement scenarios box (it folds), Lay Out under it */
+.rgrp .btnrow[hidden] { display: none !important; }   /* the old Share / Reshare row stays hidden (Share is the icon at the right) */
+.topbar .rgrp .progbtns.linkprog { flex: 1.6 1 0 !important; display: flex; gap: 5px; align-items: stretch; min-width: 0; }
+.topbar .rgrp .progbtns.linkprog #progtab { flex: 1 1 auto !important; width: auto !important; min-width: 84px; white-space: normal !important; font-size: 12px !important; }
+.topbar .rgrp .progbtns.linkprog #progref { flex: 0 0 44px !important; width: 44px !important; padding: 0 !important; }
+.msgbar:not(:has(> p:not([hidden]))) { display: none; }
+.ctrls + .msgbar { margin-top: 12px; }
+#sitbox { margin-top: 12px; }
+#sitbox .msgrp { margin: 0; }
+#sitbox .tabletitle { margin-top: 4px; }
+.tabletitle h2 .progtog { font: inherit; text-transform: uppercase; color: var(--fg); padding: 0; }
+.tabletitle h2 .progtog .car { border-left-width: 10px; border-top-width: 7px; border-bottom-width: 7px; }
+.progbody[hidden] { display: none; }
+#summ { margin-top: 12px; }
+#sitbox .tabletitle { flex-wrap: wrap; } #sitbox .tabletitle #pushsheet { white-space: nowrap; flex: none; }
+/* the three upload buttons share the bar; Linked program gets the larger share (the user 8 Dec 2026) */
+.topbar .rgrp .sheetwrap.laysplit, .topbar.ontop .rgrp .sheetwrap.laysplit { flex: 1 1 0 !important; min-width: 0; }
+.topbar .rgrp .laysplit > .undo:first-child { min-width: 0; overflow: hidden; }
+.topbar .rgrp .progbtns.linkprog, .topbar.ontop .rgrp .progbtns.linkprog { flex: 1.5 1 0 !important; }
+.topbar .rgrp .progbtns.linkprog #progtab { min-width: 0; }
+@media (max-width: 1349px) { .topbar .rgrp .laysplit .srcic { display: none; } }
