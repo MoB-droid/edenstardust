@@ -353,7 +353,7 @@
     } catch (e) {}
     paintOutlines();
   }
-  // thin black lines: the building's outer edge (shell, from the outline grid) and the core (its outline box)
+  // thin black line: the building's outer edge (shell, from the outline grid); the core gets no line
   function paintOutlines() {
     var old = document.getElementById('outlines'); if (old) old.remove();
     if (!SHELL) return;
@@ -381,7 +381,7 @@
     var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('id', 'outlines');
     var html = '<path class="shell-line" d="' + d.join('') + '"/>';
-    if (CORE) html += '<rect class="core-line" x="' + CORE[0] + '" y="' + CORE[1] + '" width="' + (CORE[2] - CORE[0]) + '" height="' + (CORE[3] - CORE[1]) + '"/>';
+    // no core line (update 11, the user 8 Dec 2026: the core contour line is dropped)
     g.innerHTML = html;
     document.getElementById('bgwrap').appendChild(g);
   }
