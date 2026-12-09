@@ -336,9 +336,15 @@
     if (!SHELL) return;
     try {
       var c = document.createElement('canvas'); c.width = SHELL.cols; c.height = SHELL.rows;
+      var CP = polyOf(LAYOUT, /core/i);
       var ctx = c.getContext('2d'), im = ctx.createImageData(SHELL.cols, SHELL.rows), d = im.data;
       for (var i = 0; i < SHELL.g.length; i++) {
         var inside = SHELL.g[i] !== 1;
+        // inside the core the background stays white, like outside the floor plate (update 17, the user 9 Dec 2026)
+        if (inside && (CP || CORE)) {
+          var px = SHELL.x + (i % SHELL.cols + 0.5) * SHELL.cell, py = SHELL.y + (Math.floor(i / SHELL.cols) + 0.5) * SHELL.cell;
+          if (CP ? inPolyXY(px, py, CP) : inCore(px, py)) inside = false;
+        }
         d[i * 4] = inside ? FLOOR[0] : 255; d[i * 4 + 1] = inside ? FLOOR[1] : 255; d[i * 4 + 2] = inside ? FLOOR[2] : 255; d[i * 4 + 3] = 255;
       }
       ctx.putImageData(im, 0, 0);

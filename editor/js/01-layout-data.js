@@ -208,9 +208,11 @@ function renderLayout(L) {
   if (SP && L.asIs) {
     var line = function (P) { var q = []; for (var k = 0; k < P.length; k += 2) q.push(f1(P[k]) + ',' + f1(P[k + 1])); return q.join(' '); };
     // no line on the core's contour (the user 8 Dec 2026, update 11)
-    bg += '<polygon class="floorfill" points="' + line(SP) + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
+    // inside the core's contour the background stays white, like outside the floor plate (update 17, the user 9 Dec 2026)
+    var CP = polyOf(L, /core/i), dOf = function (P) { return 'M' + line(P).split(' ').join('L') + 'Z'; };
+    bg += '<path class="floorfill" fill-rule="evenodd" d="' + dOf(SP) + (CP ? dOf(CP) : '') + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
-  else bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
+  else if (!L.img) bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
   document.getElementById('bgwrap').innerHTML = bg;
   var D = L.desks || [], teams = {}, order = [], dk = [];
   // chairs: stored with the layout (L.chairs, one [cx, cy] or null per desk), else worked out from the desks
