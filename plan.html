@@ -983,6 +983,42 @@ function roomHi(n) {
   var q = []; for (var i = 0; i < o.poly.length; i += 2) q.push(f1(o.poly[i]) + ',' + f1(o.poly[i + 1]));
   g.innerHTML = '<polygon class="elh" points="' + q.join(' ') + '"/>';
 }
+// The furniture layer (the user 9 Dec 2026): the pieces the server read (L.elements.furn), drawn under the desks.
+// Hard tops white with a black line; a chair is a grey circle; soft seats dark grey round a lighter seat.
+function furnSvg(L) {
+  var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
+  var DC = (Array.isArray(L.chairs) ? L.chairs : []).filter(function (c) { return c && isFinite(c[0]); });
+  var G = '#8C8C8C', DK = '#787878', LT = '#BEBEBE', top = ' fill="#FFFFFF" stroke="#000000" stroke-width="1.4"', lo = [], hi = [];
+  function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
+  F.forEach(function (o) {
+    if (!o) return;
+    if (o.k === 'c' && o.c) {
+      // a desk's own chair is already drawn with the desk
+      if (DC.some(function (c) { return Math.abs(c[0] - o.c[0]) < 30 && Math.abs(c[1] - o.c[1]) < 30; })) return;
+      lo.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" fill="' + G + '"/>');
+    }
+    else if ((o.k === 't' || o.k === 'x') && o.b) hi.push(rect(o.b, top));
+    else if (o.k === 'o' && o.c) hi.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>');
+    else if (o.k === 'b' && o.b) {
+      var b = o.b, w = b[2] - b[0], h = b[3] - b[1], v = h > w, n = Math.max(1, o.n | 0), r = Math.min(w, h) * 0.36, q = rect(b, top);
+      for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; q += '<circle cx="' + f1(v ? (b[0] + b[2]) / 2 : b[0] + w * t) + '" cy="' + f1(v ? b[1] + h * t : (b[1] + b[3]) / 2) + '" r="' + f1(r) + '" fill="' + G + '"/>'; }
+      hi.push(q);
+    }
+    else if (o.k === 's' && o.b) {
+      // drawn lying with its back up, then turned so the back is on its side (0 top, 1 right, 2 bottom, 3 left)
+      var sb = o.b, cx = (sb[0] + sb[2]) / 2, cy = (sb[1] + sb[3]) / 2, sw = Math.max(sb[2] - sb[0], sb[3] - sb[1]), sh = Math.min(sb[2] - sb[0], sb[3] - sb[1]);
+      var x0 = cx - sw / 2, y0 = cy - sh / 2, a = sh * 0.16, sn = Math.max(1, o.n | 0), cw = (sw - 2 * a) / sn;
+      var g = '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(sw) + '" height="' + f1(sh) + '" rx="' + f1(sh * 0.2) + '" fill="' + DK + '"/>';
+      for (var j = 0; j < sn; j++) g += '<rect x="' + f1(x0 + a + cw * j + 1) + '" y="' + f1(y0 + sh * 0.26) + '" width="' + f1(cw - 2) + '" height="' + f1(sh * 0.74) + '" rx="' + f1(sh * 0.1) + '" fill="' + LT + '"/>';
+      hi.push('<g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g>');
+    }
+    else if (o.k === 'a' && o.c) {
+      var s = o.s || 45, ax = o.c[0] - s / 2, ay = o.c[1] - s / 2;
+      hi.push('<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" fill="' + DK + '"/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" fill="' + LT + '"/></g>');
+    }
+  });
+  return '<g class="furn" pointer-events="none">' + lo.join('') + hi.join('') + '</g>';
+}
 function renderLayout(L) {
   LAYOUT = L;
   cropToShell(L);
@@ -1010,6 +1046,7 @@ function renderLayout(L) {
     bg += '<path class="floorfill" fill-rule="evenodd" d="' + dOf(SP) + (CP ? dOf(CP) : '') + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
   else if (!L.img) bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
+  bg += furnSvg(L);
   document.getElementById('bgwrap').innerHTML = bg;
   var D = L.desks || [], teams = {}, order = [], dk = [];
   // chairs: stored with the layout (L.chairs, one [cx, cy] or null per desk), else worked out from the desks
@@ -1719,7 +1756,7 @@ function backfillOsh(db) {
 // ---- C3 element inventory (set by the user 25 Nov 2026): every C2 element in C3 order: on the layout or not, where,
 // how many. Worked out by the brain (server) from the drawing; this page keeps and shows the answer (L.elements).
 // EL_V = the version of the inventory rules (the same number as on the server: raise both together).
-var EL_V = 28;
+var EL_V = 29;
 var EL_SECTIONS = ['', 'Entrances, shell and core', 'Interior walls and doors', 'Public spaces', 'Corridors', 'Room types', 'Open-space desks'];
 // the inventory of a PDF page for layout L (f = layout units per page point); saved as plan / current fields elements, elv
 function elOfPage(lib, page, L, f) {
