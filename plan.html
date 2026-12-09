@@ -987,14 +987,12 @@ function roomHi(n) {
 // Hard tops white with a black line; a chair is a grey circle; soft seats dark grey round a lighter seat.
 function furnSvg(L) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
-  var DC = (Array.isArray(L.chairs) ? L.chairs : []).filter(function (c) { return c && isFinite(c[0]); });
   var G = '#8C8C8C', DK = '#787878', LT = '#BEBEBE', top = ' fill="#FFFFFF" stroke="#000000" stroke-width="1.4"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
   F.forEach(function (o) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
-      // a desk's own chair is already drawn with the desk
-      if (DC.some(function (c) { return Math.abs(c[0] - o.c[0]) < 30 && Math.abs(c[1] - o.c[1]) < 30; })) return;
+      if (o.d) return;   // a desk's own chair is drawn with the desk
       lo.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" fill="' + G + '"/>');
     }
     else if ((o.k === 't' || o.k === 'x') && o.b) hi.push(rect(o.b, top));
@@ -1051,6 +1049,9 @@ function renderLayout(L) {
   var D = L.desks || [], teams = {}, order = [], dk = [];
   // chairs: stored with the layout (L.chairs, one [cx, cy] or null per desk), else worked out from the desks
   var CH = Array.isArray(L.chairs) ? L.chairs : chairsFor(D, L.ang);
+  // where the server read the furniture, a desk's chair stands where it is drawn on the plan
+  var FC = L.elements && Array.isArray(L.elements.furn) ? L.elements.furn : [];
+  if (FC.length) { CH = CH.slice(); FC.forEach(function (o) { if (o && o.k === 'c' && o.d && o.c && o.d <= D.length) CH[o.d - 1] = o.c; }); }
   D.forEach(function (d, i) {
     var t = String(d[4]), s = i + 1, x0 = d[0], y0 = d[1], x1 = d[2], y1 = d[3], w = x1 - x0, h = y1 - y0;
     if (!teams[t]) { teams[t] = []; order.push(t); }
