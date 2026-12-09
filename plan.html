@@ -19,8 +19,8 @@
 :root {
   /* brand palette (Stardust guidelines): gold #BEAC6E, black #000000, greys #E5E5E5 / #F7F7F7, white #FFFFFF */
   --bg: #F7F7F7; --paper: #FFFFFF; --fg: #000000; --muted: #6E6E6E; --line: #E5E5E5;
-  --desk: #E5E5E5; --desk-edge: #8C8C8C; --ink: #000000; --accent: #BEAC6E; --pill: #000000; --pill-ink: #FFFFFF;
-  --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: brightness(1.25); --img-op: .7;
+  --desk: #E5E5E5; --desk-edge: #000000; --ink: #000000; --accent: #BEAC6E; --pill: #000000; --pill-ink: #FFFFFF;
+  --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: brightness(1.25) invert(1) brightness(4) invert(1); --img-op: 1;
   --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
@@ -60,7 +60,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #plan .bgimg.asis { filter: none; opacity: 1; }
 /* the warm plan look on an uploaded plan with a floor plate contour (the user 8 Dec 2026): faded picture, warm floor,
    thin black outer and core lines, as on the older Seat Plan */
-#plan .bgimg.asis[mask] { filter: var(--img-filter); opacity: var(--img-op); }   /* update 10: light greys of the drawing turn white */
+#plan .bgimg.asis[mask] { filter: var(--img-filter); opacity: var(--img-op); }   /* light greys of the drawing turn white (update 10); every line left turns black, full strength (updates 13, 14, the user 9 Dec 2026) */
 #plan .floorfill { fill: rgb(252, 251, 248); mix-blend-mode: multiply; pointer-events: none; }
 #plan .floorline { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
 /* thin black lines on the building shell and the core */
