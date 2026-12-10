@@ -3886,8 +3886,18 @@ function MAIN() {
     if (!LAYOUT) return;
     var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
     items.forEach(function (it) { if (it[2]) FM[it[1]] = it[2]; else delete FM[it[1]]; });
-    var old = document.querySelector('#bgwrap g.furn'), html = furnSvg(LAYOUT);
-    if (old) old.outerHTML = html; else document.getElementById('bgwrap').insertAdjacentHTML('beforeend', html);
+    // redraw only the pieces of this step, in place (the rest of the layer is untouched)
+    var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
+    items.forEach(function (it) {
+      var now = document.querySelector('#bgwrap .mv[data-fi="' + it[1] + '"]'), fresh = tmp.querySelector('.mv[data-fi="' + it[1] + '"]');
+      if (now && fresh) now.replaceWith(fresh);
+      else if (now) now.remove();
+      else if (fresh) {   // a deleted piece comes back in its own place in the drawing order
+        var lay = document.querySelector('#bgwrap g.furn'), after = null;
+        document.querySelectorAll('#bgwrap .mv').forEach(function (x) { if (!after && +x.dataset.fi > +it[1]) after = x; });
+        if (after) after.parentNode.insertBefore(fresh, after); else if (lay) lay.appendChild(fresh);
+      }
+    });
     furnPaintSel();
     if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
@@ -5846,6 +5856,9 @@ function MAIN() {
   document.getElementById('undo').addEventListener('click', function () {
     var step = hist.pop(); if (!step) return;
     undoing = true;
+    // try / finally: a failing step must never leave Undo stuck (then later actions were not recorded and the next Undo
+    // jumped back several actions at once; the user 10 Dec 2026)
+    try {
     var furn = step.filter(function (it) { return it[0] === 'fmove'; });
     if (furn.length) furnUndo(furn.reverse());
     step.slice().reverse().forEach(function (it) {
@@ -5862,7 +5875,8 @@ function MAIN() {
       else if (k === 'title') window.__saveTitle(prev || '', false);
       else save(k, id, prev === undefined ? '' : String(prev));
     });
-    undoing = false;
+    } catch (err) { if (window.console) console.error(err); }
+    finally { undoing = false; }
     paint(); relayout();
     keepHist();
   });

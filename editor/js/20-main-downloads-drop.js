@@ -304,6 +304,9 @@
   document.getElementById('undo').addEventListener('click', function () {
     var step = hist.pop(); if (!step) return;
     undoing = true;
+    // try / finally: a failing step must never leave Undo stuck (then later actions were not recorded and the next Undo
+    // jumped back several actions at once; the user 10 Dec 2026)
+    try {
     var furn = step.filter(function (it) { return it[0] === 'fmove'; });
     if (furn.length) furnUndo(furn.reverse());
     step.slice().reverse().forEach(function (it) {
@@ -320,7 +323,8 @@
       else if (k === 'title') window.__saveTitle(prev || '', false);
       else save(k, id, prev === undefined ? '' : String(prev));
     });
-    undoing = false;
+    } catch (err) { if (window.console) console.error(err); }
+    finally { undoing = false; }
     paint(); relayout();
     keepHist();
   });

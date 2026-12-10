@@ -168,8 +168,18 @@
     if (!LAYOUT) return;
     var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
     items.forEach(function (it) { if (it[2]) FM[it[1]] = it[2]; else delete FM[it[1]]; });
-    var old = document.querySelector('#bgwrap g.furn'), html = furnSvg(LAYOUT);
-    if (old) old.outerHTML = html; else document.getElementById('bgwrap').insertAdjacentHTML('beforeend', html);
+    // redraw only the pieces of this step, in place (the rest of the layer is untouched)
+    var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
+    items.forEach(function (it) {
+      var now = document.querySelector('#bgwrap .mv[data-fi="' + it[1] + '"]'), fresh = tmp.querySelector('.mv[data-fi="' + it[1] + '"]');
+      if (now && fresh) now.replaceWith(fresh);
+      else if (now) now.remove();
+      else if (fresh) {   // a deleted piece comes back in its own place in the drawing order
+        var lay = document.querySelector('#bgwrap g.furn'), after = null;
+        document.querySelectorAll('#bgwrap .mv').forEach(function (x) { if (!after && +x.dataset.fi > +it[1]) after = x; });
+        if (after) after.parentNode.insertBefore(fresh, after); else if (lay) lay.appendChild(fresh);
+      }
+    });
     furnPaintSel();
     if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
