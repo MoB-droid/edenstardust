@@ -242,10 +242,7 @@ function renderLayout(L) {
     bg += '<defs><mask id="shellmask" maskUnits="userSpaceOnUse" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"><polygon points="' + pts.join(' ') + '" fill="#fff" stroke="#fff" stroke-width="' + f1(2 * (L.clipPad || 0)) + '" stroke-linejoin="round"/></mask></defs>';
     mask = ' mask="url(#shellmask)"';
   }
-  // walls darker (the user 10 Dec 2026: "walls are too light"): the drawing's greys darkened (gamma 2.2), white paper stays white
-  if (L.img) bg += '<defs><filter id="darkink" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer>'
-    + '<feFuncR type="gamma" exponent="2.2"/><feFuncG type="gamma" exponent="2.2"/><feFuncB type="gamma" exponent="2.2"/></feComponentTransfer></filter></defs>';
-  if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><g filter="url(#darkink)"><image id="bgimage" href="' + xesc(L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g></g>';
+  if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><image id="bgimage" href="' + xesc(L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g>';
   // the warm plan look (the user 8 Dec 2026, as on the older Seat Plan): the picture faded, the floor plate filled warm
   // (multiplied over the picture) and a thin black line on its outer line
   if (SP && L.asIs) {
