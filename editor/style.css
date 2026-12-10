@@ -613,7 +613,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #plan.furnedit .furn .fm, #plan.furnedit .furn .fm .ft { pointer-events: all; cursor: grab; }
 #plan.furnedit #desks .fm { cursor: grab; }
 #desks .dk.ddel { display: none; }
-#plan #fpatch * { fill: var(--plan-floor) !important; stroke: var(--plan-floor) !important; stroke-width: 6px !important; mix-blend-mode: normal; pointer-events: none; }   /* item 15: floor over a moved piece's first place */   /* a desk deleted in Edit furniture: no seat */
+#plan #fpatch g * { fill: var(--plan-floor) !important; stroke: var(--plan-floor) !important; stroke-width: 12px !important; stroke-linejoin: round; mix-blend-mode: normal; pointer-events: none; }   /* item 15: floor over a moved piece's first place, 6 units (about 12 cm) round it so small lines go too (the user 10 Dec 2026) */   /* a desk deleted in Edit furniture: no seat */
 #plan.furnedit #desks .fm rect, #plan.furnedit #desks .fm circle.ch { stroke: #BEAC6E; stroke-width: 3; }   /* desks and their chairs gold in edit mode, like the furniture (the user 10 Dec 2026) */
 #plan.furnedit #desks .fm.sel rect, #plan.furnedit #desks .fm.sel circle.ch { stroke: #8C7A3E; stroke-width: 4; }
 #plan.furnedit .furn .fm .ft { stroke: #BEAC6E; stroke-width: 3; }

@@ -251,9 +251,32 @@ function paintPatches() {
       var fg = tmp.querySelector('.fm[data-fi="' + k + '"]');
       if (fg && Math.abs(+fg.dataset.cx - m[2]) < 5 && Math.abs(+fg.dataset.cy - m[3]) < 5) src = fg.innerHTML;
     }
-    if (src) out.push(src);
+    if (src) out.push([src, m[2], m[3]]);
   });
-  P.innerHTML = out.join('');
+  // walls stay (the user 10 Dec 2026: a wide patch cut a thin room wall): a piece in a room is patched only inside that
+  // room (its box less 4 units); a piece in the open space only outside the rooms (their boxes and 4 units more)
+  var R = [];
+  (LAYOUT.elements && Array.isArray(LAYOUT.elements.rows) ? LAYOUT.elements.rows : []).forEach(function (r) {
+    if (/^[35]/.test(String(r.id || '')) && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite)) R.push(b); });
+  });
+  var E = LAYOUT.extent, M = LAYOUT.margin || 250, defs = '', open = [], rooms = {};
+  out.forEach(function (o) {
+    var ri = -1; R.forEach(function (b, i) { if (ri < 0 && o[1] > b[0] && o[1] < b[2] && o[2] > b[1] && o[2] < b[3]) ri = i; });
+    if (ri < 0) open.push(o[0]); else (rooms[ri] = rooms[ri] || []).push(o[0]);
+  });
+  var html = '', P4 = 4;
+  Object.keys(rooms).forEach(function (i) {
+    var b = R[i];
+    defs += '<clipPath id="fpr' + i + '" clipPathUnits="userSpaceOnUse"><rect x="' + f1(b[0] + P4) + '" y="' + f1(b[1] + P4) + '" width="' + f1(b[2] - b[0] - 2 * P4) + '" height="' + f1(b[3] - b[1] - 2 * P4) + '"/></clipPath>';
+    html += '<g clip-path="url(#fpr' + i + ')">' + rooms[i].join('') + '</g>';
+  });
+  if (open.length) {
+    var x0 = E[0] - M, y0 = E[1] - M, w = E[2] - E[0] + 2 * M, h = E[3] - E[1] + 2 * M;
+    defs += '<mask id="fpopen" maskUnits="userSpaceOnUse" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '"><rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" fill="#fff"/>'
+      + R.map(function (b) { return '<rect x="' + f1(b[0] - P4) + '" y="' + f1(b[1] - P4) + '" width="' + f1(b[2] - b[0] + 2 * P4) + '" height="' + f1(b[3] - b[1] + 2 * P4) + '" fill="#000"/>'; }).join('') + '</mask>';
+    html += '<g mask="url(#fpopen)">' + open.join('') + '</g>';
+  }
+  P.innerHTML = (defs ? '<defs>' + defs + '</defs>' : '') + html;
 }
 function furnSvg(L, FMo) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
