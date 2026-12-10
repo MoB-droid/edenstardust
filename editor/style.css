@@ -610,11 +610,13 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #furnrot > circle:hover, #furnrot .furndel:hover circle { fill: #BEAC6E; }
 #furnrot .furndel path { fill: none; stroke: #000; stroke-linejoin: round; }
 #furnrot .furndel:hover circle { fill: #E8B4B4; }
-#plan.furnedit .furn .mv, #plan.furnedit .furn .mv .ft { pointer-events: all; cursor: grab; }
-#plan.furnedit .furn .mv .ft { stroke: #BEAC6E; stroke-width: 3; }
-#plan.furnedit .furn .mv.drag { cursor: grabbing; }
+#plan.furnedit .furn .fm, #plan.furnedit .furn .fm .ft { pointer-events: all; cursor: grab; }
+#plan.furnedit #desks .fm { cursor: grab; }
+#plan.furnedit #desks .fm.sel rect { stroke: #8C7A3E; stroke-width: 4; }
+#plan.furnedit .furn .fm .ft { stroke: #BEAC6E; stroke-width: 3; }
+#plan.furnedit .furn .fm.drag, #plan.furnedit #desks .fm.drag { cursor: grabbing; }
 #plan.furnedit { cursor: crosshair; }
-#plan.furnedit .furn .mv.sel .ft { fill: #F3EEDC; stroke: #8C7A3E; stroke-width: 4; }   /* picked pieces (several move together) */
+#plan.furnedit .furn .fm.sel .ft { fill: #F3EEDC; stroke: #8C7A3E; stroke-width: 4; }   /* picked pieces (several move together) */
 #plan .furnbox { fill: rgba(190, 172, 110, .12); stroke: #BEAC6E; stroke-width: 3; stroke-dasharray: 12 8; pointer-events: none; }
 .progbtns { display: flex; gap: 6px; align-items: center; }
 .progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }

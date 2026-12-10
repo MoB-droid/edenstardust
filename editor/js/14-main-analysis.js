@@ -136,14 +136,14 @@
   // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the furniture (not the fixed pieces) can be dragged; Lock furniture ends it.
   // Several at once (the user 10 Dec 2026): drag a box on the empty plan round them, or Shift / Ctrl / Cmd + click to add or
   // remove one; dragging a selected piece moves them all. A move is kept with the layout (plan/current fmove).
-  var FSEL = {};
-  function furnPaintSel() { document.querySelectorAll('#bgwrap .mv').forEach(function (g) { g.classList.toggle('sel', FURN_EDIT && !!FSEL[g.dataset.fi]); }); furnRotIcon(); }
+  var FSEL = {}, FMQ = '#bgwrap .fm, #desks .fm';   // movable pieces: furniture and work desks
+  function furnPaintSel() { document.querySelectorAll(FMQ).forEach(function (g) { g.classList.toggle('sel', FURN_EDIT && !!FSEL[g.dataset.fi]); }); furnRotIcon(); }
   // the turn icon (the user 10 Dec 2026): a small round button at the top right corner of the picked pieces, shown while
   // something is picked in edit mode; pressing it turns the pick 90°
   function furnRotIcon() {
     var old = document.getElementById('furnrot'); if (old) old.remove();
     if (!FURN_EDIT) return;
-    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    var gs = [].slice.call(document.querySelectorAll(FMQ)).filter(function (x) { return FSEL[x.dataset.fi]; });
     if (!gs.length) return;
     var R = null;
     gs.forEach(function (g) { var r = g.getBoundingClientRect(); R = R ? { l: Math.min(R.l, r.left), t: Math.min(R.t, r.top), r: Math.max(R.r, r.right) } : { l: r.left, t: r.top, r: r.right }; });
@@ -171,12 +171,16 @@
     // redraw only the pieces of this step, in place (the rest of the layer is untouched)
     var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
     items.forEach(function (it) {
-      var now = document.querySelector('#bgwrap .mv[data-fi="' + it[1] + '"]'), fresh = tmp.querySelector('.mv[data-fi="' + it[1] + '"]');
+      if (String(it[1]).charAt(0) === 'd') {   // a desk: put its move back in place
+        var dg = document.querySelector('#desks .fm[data-fi="' + it[1] + '"]'); if (!dg) return;
+        var m = it[2] || [0, 0, 0, 0, 0]; dg.dataset.dx = f1(+m[0] || 0); dg.dataset.dy = f1(+m[1] || 0); dg.dataset.ro = +m[4] || 0; mvSet(dg); return;
+      }
+      var now = document.querySelector('#bgwrap .fm[data-fi="' + it[1] + '"]'), fresh = tmp.querySelector('.fm[data-fi="' + it[1] + '"]');
       if (now && fresh) now.replaceWith(fresh);
       else if (now) now.remove();
       else if (fresh) {   // a deleted piece comes back in its own place in the drawing order
         var lay = document.querySelector('#bgwrap g.furn'), after = null;
-        document.querySelectorAll('#bgwrap .mv').forEach(function (x) { if (!after && +x.dataset.fi > +it[1]) after = x; });
+        document.querySelectorAll('#bgwrap .fm').forEach(function (x) { if (!after && +x.dataset.fi > +it[1]) after = x; });
         if (after) after.parentNode.insertBefore(fresh, after); else if (lay) lay.appendChild(fresh);
       }
     });
@@ -185,7 +189,8 @@
   }
   function furnDelete() {
     if (!FURN_EDIT) return;
-    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    // work desks are seats: never deleted here (only furniture)
+    var gs = [].slice.call(document.querySelectorAll('#bgwrap .fm')).filter(function (x) { return FSEL[x.dataset.fi]; });
     if (!gs.length) return;
     var FM = FMOVE;
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
@@ -209,27 +214,28 @@
     if (!FURN_EDIT || e.button > 0) return;
     if (e.target.closest('#furnrot .furndel')) { e.stopPropagation(); e.preventDefault(); furnDelete(); return; }
     if (e.target.closest('#furnrot')) { e.stopPropagation(); e.preventDefault(); furnTurn(); return; }
-    var g = e.target.closest('#bgwrap .mv'), add = e.shiftKey || e.ctrlKey || e.metaKey, p = svgPt(e);
+    var g = e.target.closest(FMQ), add = e.shiftKey || e.ctrlKey || e.metaKey, p = svgPt(e);
     if (g) {
       e.stopPropagation(); e.preventDefault();
       var fi = g.dataset.fi;
       if (add) { if (FSEL[fi]) delete FSEL[fi]; else FSEL[fi] = 1; furnPaintSel(); return; }
       if (!FSEL[fi]) { FSEL = {}; FSEL[fi] = 1; }
       furnPaintSel();
-      var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+      var gs = [].slice.call(document.querySelectorAll(FMQ)).filter(function (x) { return FSEL[x.dataset.fi]; });
       fd = { gs: gs, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY, d0: gs.map(function (x) { return [+x.dataset.dx || 0, +x.dataset.dy || 0]; }), moved: false };
       gs.forEach(function (x) { x.classList.add('drag'); });
       try { plan.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
     // empty plan (not a desk, team or flag): drag a box to pick pieces; a plain click clears the pick
-    if (e.target.closest('.dk, .team, #flags *, .rchip')) return;
+    if (e.target.closest('.team, #flags *, .rchip')) return;
     e.stopPropagation(); e.preventDefault();
     if (!add) { FSEL = {}; furnPaintSel(); }
     var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('class', 'furnbox'); plan.appendChild(r);
     fbox = { x: p.x, y: p.y, r: r, base: Object.assign({}, FSEL) };
     try { plan.setPointerCapture(e.pointerId); } catch (err) {}
-  });
+  }, true);   // capture: in edit mode a desk is picked, not opened or dragged as a seat
+  plan.addEventListener('click', function (e) { if (FURN_EDIT && e.target.closest('#desks .dk')) { e.stopPropagation(); e.preventDefault(); } }, true);
   plan.addEventListener('pointermove', function (e) {
     if (fd) {
       e.preventDefault();
@@ -248,7 +254,7 @@
       fbox.r.setAttribute('x', f1(x0)); fbox.r.setAttribute('y', f1(y0)); fbox.r.setAttribute('width', f1(x1 - x0)); fbox.r.setAttribute('height', f1(y1 - y0));
       FSEL = Object.assign({}, fbox.base);
       // a piece is picked when its centre is in the box
-      document.querySelectorAll('#bgwrap .mv').forEach(function (g) {
+      document.querySelectorAll(FMQ).forEach(function (g) {
         var cx = +g.dataset.cx + (+g.dataset.dx || 0), cy = +g.dataset.cy + (+g.dataset.dy || 0);
         if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) FSEL[g.dataset.fi] = 1;
       });
@@ -278,7 +284,7 @@
   // the middle of the pick, keeping their places to each other. The turn icon on the pick or the R key.
   function furnTurn() {
     if (!FURN_EDIT) return;
-    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    var gs = [].slice.call(document.querySelectorAll(FMQ)).filter(function (x) { return FSEL[x.dataset.fi]; });
     if (!gs.length) { showErr('Pick a sofa or armchair first, then turn it.'); return; }
     showErr('');
     var P = gs.map(function (g) { return [+g.dataset.cx + (+g.dataset.dx || 0), +g.dataset.cy + (+g.dataset.dy || 0)]; });
