@@ -109,6 +109,12 @@ function cropToShell(L) {
 // the floor plate's outer line, a room against the core just inside the core's contour, any other room at the nearer
 // of the two. Room outlines come from the ANALYSIS rows (polys, plan units).
 var ROOM_ROWS = ['3d', '3e', '3f', '3g', '3h', '3j', '5a', '5b', '5c', '5d'], ROOMS = [];
+// a plan colour from the PLAN LOOK block in style.css (the one source); [r, g, b] 0-255
+function planRGB(name, dflt) {
+  var v = ''; try { v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); } catch (e) {}
+  var m = /^#([0-9a-f]{6})$/i.exec(v || dflt) || /^#([0-9a-f]{6})$/i.exec(dflt), n = parseInt(m[1], 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
 // the cement wall pieces of a layout (brain rows "Cement core" and "Columns"): [[x0, y0, x1, y1], …] plan units
 function cementBoxes(L, re) {
   var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [], out = [];
@@ -196,8 +202,8 @@ function roomHi(n) {
 // Hard tops white with a black line; a chair is a grey circle; soft seats dark grey round a lighter seat.
 function furnSvg(L) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
-  // all furniture white with a black outline, like the tables (the user 10 Dec 2026)
-  var top = ' fill="#FFFFFF" stroke="#000000" stroke-width="1.4"', lo = [], hi = [];
+  // all furniture white with a black outline, like the tables (the user 10 Dec 2026): colours from --furn-* in style.css
+  var top = ' class="ft"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
   F.forEach(function (o) {
     if (!o) return;
@@ -244,9 +250,10 @@ function renderLayout(L) {
     mask = ' mask="url(#shellmask)"';
   }
   // the default wall shade (the user 10 Dec 2026): any light grey ink of the drawing (about #8C8C8C–#E6E6E6: walls the
-  // brain did not read) shows mid grey #828282 like the interior walls; darker ink and the white paper stay as they are
+  // brain did not read) shows mid grey (--plan-wall) like the interior walls; darker ink and the white paper stay as they are
+  var MG = (planRGB('--plan-wall', '#828282')[0] / 255).toFixed(3), TV = '0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 ' + Array(9).join(MG + ' ') + '0.8 1';
   if (L.img) bg += '<defs><filter id="midgrey" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer>'
-    + '<feFuncR type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/><feFuncG type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/><feFuncB type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/></feComponentTransfer></filter></defs>';
+    + '<feFuncR type="table" tableValues="' + TV + '"/><feFuncG type="table" tableValues="' + TV + '"/><feFuncB type="table" tableValues="' + TV + '"/></feComponentTransfer></filter></defs>';
   if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><g filter="url(#midgrey)"><image id="bgimage" href="' + xesc(L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g></g>';
   // the warm plan look (the user 8 Dec 2026, as on the older Seat Plan): the picture faded, the floor plate filled warm
   // (multiplied over the picture) and a thin black line on its outer line

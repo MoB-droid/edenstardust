@@ -4,6 +4,16 @@
   --bg: #F7F7F7; --paper: #FFFFFF; --fg: #000000; --muted: #6E6E6E; --line: #E5E5E5;
   --desk: #E5E5E5; --desk-edge: #000000; --ink: #000000; --accent: #BEAC6E; --pill: #000000; --pill-ink: #FFFFFF;
   --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: none; --img-op: 1;
+  /* PLAN LOOK: the one place for the plan's colours (locked by the user 10 Dec 2026). The page reads these; change here only.
+     The floor inside the core contour has no tint (white paper, update 17). */
+  --plan-floor: #F8F7F4;      /* floor plate (warm white) */
+  --plan-line: #000000;       /* outer (shell) line */
+  --plan-line-w: 2;           /* outer line width */
+  --plan-cement: #303030;     /* cement walls: core + columns */
+  --plan-wall: #828282;       /* interior walls (gypsum, glass) and the default for walls not read */
+  --furn-fill: #FFFFFF;       /* furniture fill: tables, chairs, benches, sofas, armchairs */
+  --furn-line: #000000;       /* furniture outline */
+  --furn-line-w: 1.4;         /* furniture outline width */
   --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
@@ -44,15 +54,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* the warm plan look on an uploaded plan with a floor plate contour (the user 8 Dec 2026): faded picture, warm floor,
    thin black outer and core lines, as on the older Seat Plan */
 #plan .bgimg.asis[mask] { filter: var(--img-filter); opacity: var(--img-op); }   /* the drawing as the PDF has it, full strength (update 15, the user 9 Dec 2026) */
-#plan .floorfill { fill: rgb(248, 247, 244); mix-blend-mode: multiply; pointer-events: none; }
-#plan .iwall { fill: #828282; pointer-events: none; }   /* interior walls (gypsum, glass): mid grey (the user 10 Dec 2026) */
-#plan .cement { fill: #303030; pointer-events: none; }   /* cement walls: one dark grey on every plan (the user 10 Dec 2026; #787878 was too light) */
-#plan .floorline { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
+#plan .floorfill { fill: var(--plan-floor); mix-blend-mode: multiply; pointer-events: none; }
+#plan .iwall { fill: var(--plan-wall); pointer-events: none; }   /* interior walls (gypsum, glass): mid grey (the user 10 Dec 2026) */
+#plan .cement { fill: var(--plan-cement); pointer-events: none; }   /* cement walls: one dark grey on every plan (the user 10 Dec 2026; #787878 was too light) */
+#plan .floorline { fill: none; stroke: var(--plan-line); stroke-width: var(--plan-line-w); stroke-linejoin: miter; pointer-events: none; }
 /* thin black lines on the building shell and the core */
-#outlines path, #outlines rect { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
+#outlines path, #outlines rect { fill: none; stroke: var(--plan-line); stroke-width: var(--plan-line-w); stroke-linejoin: miter; pointer-events: none; }
 .dk rect { fill: var(--tc, var(--desk)); fill-opacity: 1; stroke: var(--desk-edge); stroke-width: 1.4; }
 /* chairs: a grey dot under each desk's seat edge, drawn before the desk; never shaded */
-.dk circle.ch { fill: #FFFFFF; stroke: #000000; stroke-width: 1.4; pointer-events: none; }   /* chairs white, black outline, like all furniture (the user 10 Dec 2026) */
+.dk circle.ch, #plan .ft { fill: var(--furn-fill); stroke: var(--furn-line); stroke-width: var(--furn-line-w); pointer-events: none; }   /* chairs white, black outline, like all furniture (the user 10 Dec 2026) */
 .dk text { fill: var(--tci, var(--ink)); font: 600 15px var(--mono); text-anchor: middle; dominant-baseline: central; }
 .dk { cursor: pointer; }
 /* person names on desks: bigger and bold (set by the user 18 Nov 2026) */

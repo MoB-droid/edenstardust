@@ -21,6 +21,16 @@
   --bg: #F7F7F7; --paper: #FFFFFF; --fg: #000000; --muted: #6E6E6E; --line: #E5E5E5;
   --desk: #E5E5E5; --desk-edge: #000000; --ink: #000000; --accent: #BEAC6E; --pill: #000000; --pill-ink: #FFFFFF;
   --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: none; --img-op: 1;
+  /* PLAN LOOK: the one place for the plan's colours (locked by the user 10 Dec 2026). The page reads these; change here only.
+     The floor inside the core contour has no tint (white paper, update 17). */
+  --plan-floor: #F8F7F4;      /* floor plate (warm white) */
+  --plan-line: #000000;       /* outer (shell) line */
+  --plan-line-w: 2;           /* outer line width */
+  --plan-cement: #303030;     /* cement walls: core + columns */
+  --plan-wall: #828282;       /* interior walls (gypsum, glass) and the default for walls not read */
+  --furn-fill: #FFFFFF;       /* furniture fill: tables, chairs, benches, sofas, armchairs */
+  --furn-line: #000000;       /* furniture outline */
+  --furn-line-w: 1.4;         /* furniture outline width */
   --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
@@ -61,15 +71,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* the warm plan look on an uploaded plan with a floor plate contour (the user 8 Dec 2026): faded picture, warm floor,
    thin black outer and core lines, as on the older Seat Plan */
 #plan .bgimg.asis[mask] { filter: var(--img-filter); opacity: var(--img-op); }   /* the drawing as the PDF has it, full strength (update 15, the user 9 Dec 2026) */
-#plan .floorfill { fill: rgb(248, 247, 244); mix-blend-mode: multiply; pointer-events: none; }
-#plan .iwall { fill: #828282; pointer-events: none; }   /* interior walls (gypsum, glass): mid grey (the user 10 Dec 2026) */
-#plan .cement { fill: #303030; pointer-events: none; }   /* cement walls: one dark grey on every plan (the user 10 Dec 2026; #787878 was too light) */
-#plan .floorline { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
+#plan .floorfill { fill: var(--plan-floor); mix-blend-mode: multiply; pointer-events: none; }
+#plan .iwall { fill: var(--plan-wall); pointer-events: none; }   /* interior walls (gypsum, glass): mid grey (the user 10 Dec 2026) */
+#plan .cement { fill: var(--plan-cement); pointer-events: none; }   /* cement walls: one dark grey on every plan (the user 10 Dec 2026; #787878 was too light) */
+#plan .floorline { fill: none; stroke: var(--plan-line); stroke-width: var(--plan-line-w); stroke-linejoin: miter; pointer-events: none; }
 /* thin black lines on the building shell and the core */
-#outlines path, #outlines rect { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
+#outlines path, #outlines rect { fill: none; stroke: var(--plan-line); stroke-width: var(--plan-line-w); stroke-linejoin: miter; pointer-events: none; }
 .dk rect { fill: var(--tc, var(--desk)); fill-opacity: 1; stroke: var(--desk-edge); stroke-width: 1.4; }
 /* chairs: a grey dot under each desk's seat edge, drawn before the desk; never shaded */
-.dk circle.ch { fill: #FFFFFF; stroke: #000000; stroke-width: 1.4; pointer-events: none; }   /* chairs white, black outline, like all furniture (the user 10 Dec 2026) */
+.dk circle.ch, #plan .ft { fill: var(--furn-fill); stroke: var(--furn-line); stroke-width: var(--furn-line-w); pointer-events: none; }   /* chairs white, black outline, like all furniture (the user 10 Dec 2026) */
 .dk text { fill: var(--tci, var(--ink)); font: 600 15px var(--mono); text-anchor: middle; dominant-baseline: central; }
 .dk { cursor: pointer; }
 /* person names on desks: bigger and bold (set by the user 18 Nov 2026) */
@@ -908,6 +918,12 @@ function cropToShell(L) {
 // the floor plate's outer line, a room against the core just inside the core's contour, any other room at the nearer
 // of the two. Room outlines come from the ANALYSIS rows (polys, plan units).
 var ROOM_ROWS = ['3d', '3e', '3f', '3g', '3h', '3j', '5a', '5b', '5c', '5d'], ROOMS = [];
+// a plan colour from the PLAN LOOK block in style.css (the one source); [r, g, b] 0-255
+function planRGB(name, dflt) {
+  var v = ''; try { v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); } catch (e) {}
+  var m = /^#([0-9a-f]{6})$/i.exec(v || dflt) || /^#([0-9a-f]{6})$/i.exec(dflt), n = parseInt(m[1], 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
 // the cement wall pieces of a layout (brain rows "Cement core" and "Columns"): [[x0, y0, x1, y1], …] plan units
 function cementBoxes(L, re) {
   var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [], out = [];
@@ -995,8 +1011,8 @@ function roomHi(n) {
 // Hard tops white with a black line; a chair is a grey circle; soft seats dark grey round a lighter seat.
 function furnSvg(L) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
-  // all furniture white with a black outline, like the tables (the user 10 Dec 2026)
-  var top = ' fill="#FFFFFF" stroke="#000000" stroke-width="1.4"', lo = [], hi = [];
+  // all furniture white with a black outline, like the tables (the user 10 Dec 2026): colours from --furn-* in style.css
+  var top = ' class="ft"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
   F.forEach(function (o) {
     if (!o) return;
@@ -1043,9 +1059,10 @@ function renderLayout(L) {
     mask = ' mask="url(#shellmask)"';
   }
   // the default wall shade (the user 10 Dec 2026): any light grey ink of the drawing (about #8C8C8C–#E6E6E6: walls the
-  // brain did not read) shows mid grey #828282 like the interior walls; darker ink and the white paper stay as they are
+  // brain did not read) shows mid grey (--plan-wall) like the interior walls; darker ink and the white paper stay as they are
+  var MG = (planRGB('--plan-wall', '#828282')[0] / 255).toFixed(3), TV = '0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 ' + Array(9).join(MG + ' ') + '0.8 1';
   if (L.img) bg += '<defs><filter id="midgrey" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer>'
-    + '<feFuncR type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/><feFuncG type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/><feFuncB type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/></feComponentTransfer></filter></defs>';
+    + '<feFuncR type="table" tableValues="' + TV + '"/><feFuncG type="table" tableValues="' + TV + '"/><feFuncB type="table" tableValues="' + TV + '"/></feComponentTransfer></filter></defs>';
   if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><g filter="url(#midgrey)"><image id="bgimage" href="' + xesc(window.__blobUrl ? window.__blobUrl(L.img) : L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g></g>';
   // the warm plan look (the user 8 Dec 2026, as on the older Seat Plan): the picture faded, the floor plate filled warm
   // (multiplied over the picture) and a thin black line on its outer line
@@ -2758,7 +2775,7 @@ function MAIN() {
   }
   // The floorplate (everything inside the building outline) is a very light warm white, a touch darker than the
   // white around the building, so the building stands out. Drawn from the outline grid, multiplied over the plan picture.
-  var FLOOR = [248, 247, 244];   // #F8F7F4 (whiter warm shade, the user 10 Dec 2026; was #F3F0E8, update 16)
+  var FLOOR = planRGB('--plan-floor', '#F8F7F4');   // from the PLAN LOOK block in style.css (the one source)
   function paintFloor() {
     var old = document.getElementById('floorplate'); if (old) old.remove();
     var oldL = document.getElementById('outlines'); if (oldL) oldL.remove();

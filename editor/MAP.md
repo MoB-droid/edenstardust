@@ -10,9 +10,9 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 4 | page title, fonts |  |
-| 2 | `style.css` | 699 | all the editor styling |  |
+| 2 | `style.css` | 709 | all the editor styling |  |
 | 3 | `body.html` | 80 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
-| 4 | `js/01-layout-data.js` | 349 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, shellPoly, cropToShell, cementBoxes, polyOf, polyCtr, inPolyXY, nearOn, polyGap, roomNumbers, drawRooms, roomHi, furnSvg, rect, renderLayout |
+| 4 | `js/01-layout-data.js` | 356 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, shellPoly, cropToShell, planRGB, cementBoxes, polyOf, polyCtr, inPolyXY, nearOn, polyGap, roomNumbers, drawRooms, roomHi, furnSvg, rect, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
 | 6 | `js/03-milestones.js` | 192 | Milestones (set by the user 19 Nov 2026) | msCol, msDb, msLoaded, msShow, msForTabs, norm, generic, msLoad, msToday, msSave, msGo, msAdd, msEdit, fin, msDrag, mv, up, msNudge, msRender, START |
 | 7 | `js/04-pdf-read.js` | 249 | Reading an uploaded PDF. This page only reads what is drawn (lines, curves, fills, text) and draws the plan | loadScript, loadPdf, pdfSegments, pdfInk, elRead, elArc, isInk, cleanCtx, planPicture, pageRaw, brain, readLayout |

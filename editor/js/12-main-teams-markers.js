@@ -330,7 +330,7 @@
   }
   // The floorplate (everything inside the building outline) is a very light warm white, a touch darker than the
   // white around the building, so the building stands out. Drawn from the outline grid, multiplied over the plan picture.
-  var FLOOR = [248, 247, 244];   // #F8F7F4 (whiter warm shade, the user 10 Dec 2026; was #F3F0E8, update 16)
+  var FLOOR = planRGB('--plan-floor', '#F8F7F4');   // from the PLAN LOOK block in style.css (the one source)
   function paintFloor() {
     var old = document.getElementById('floorplate'); if (old) old.remove();
     var oldL = document.getElementById('outlines'); if (oldL) oldL.remove();
