@@ -304,8 +304,11 @@
   document.getElementById('undo').addEventListener('click', function () {
     var step = hist.pop(); if (!step) return;
     undoing = true;
+    var furn = step.filter(function (it) { return it[0] === 'fmove'; });
+    if (furn.length) furnUndo(furn.reverse());
     step.slice().reverse().forEach(function (it) {
       var k = it[0], id = it[1], prev = it[2];
+      if (k === 'fmove') return;
       if (k === 'moves') { if (prev) store.moves[id] = prev; else delete store.moves[id]; saveMove(id); }
       else if (k === 'deleted') saveDeleted(id, !!prev);
       else if (k === 'gone') saveGone(id, !!prev);
