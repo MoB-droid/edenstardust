@@ -187,6 +187,7 @@
       }
     });
     if (deskMoved) refreshDesks();   // relayout follows (the Undo button redraws)
+    paintPatches();
     furnPaintSel();
     if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
@@ -212,7 +213,7 @@
       dg.dataset.dx = f1(ok ? +m[0] || 0 : 0); dg.dataset.dy = f1(ok ? +m[1] || 0 : 0); dg.dataset.ro = ok ? +m[4] || 0 : 0; mvSet(dg);
       dg.classList.toggle('ddel', !!(ok && m[5]));
     });
-    refreshDesks(); relayout();
+    refreshDesks(); relayout(); paintPatches();
     furnPaintSel();
   }
   function furnDelete() {
@@ -228,6 +229,7 @@
       desks.forEach(function (g) { if (!store.gone[g.dataset.s]) saveGone(g.dataset.s, true); });
     });
     if (desks.length) { refreshDesks(); relayout(); }
+    paintPatches();
     FSEL = {}; furnRotIcon();
     if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
@@ -312,6 +314,7 @@
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
     gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0]; });
     if (gs.some(function (g) { return g.closest('#desks'); })) { refreshDesks(); relayout(); }   // the layout changed: benches, markers, Generate follow
+    paintPatches();
     if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   // turn the picked pieces 90° clockwise (the user 10 Dec 2026): one piece turns in place; several turn together round

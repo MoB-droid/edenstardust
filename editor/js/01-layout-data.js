@@ -234,14 +234,35 @@ function fmAttrs(FM, key, cx, cy) {
   if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { if (mv[5]) return null; dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }   // mv[5] = 1: deleted by the user
   return ' data-fi="' + key + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" data-ro="' + ro + '" transform="' + mvTransform(dx, dy, ro, cx, cy) + '"';
 }
-function furnSvg(L) {
+// Floor patches (item 15, the user 10 Dec 2026): the plan picture still shows a piece's drawing where it stood. Every
+// piece (furniture or desk) moved, turned or deleted gets its own outline, a little bigger, painted in the floor colour on
+// that first place. The patches lie under the interior and cement walls, which are painted again over them.
+function paintPatches() {
+  var P = document.getElementById('fpatch'); if (!P || !LAYOUT) return;
+  var out = [], tmp = null;
+  Object.keys(FMOVE).forEach(function (k) {
+    var m = FMOVE[k]; if (!Array.isArray(m) || !(+m[0] || +m[1] || +m[4] || m[5])) return;
+    var src = null;
+    if (k.charAt(0) === 'd') {
+      var dg = document.querySelector('#desks .dk[data-fi="' + k + '"]');
+      if (dg && Math.abs(+dg.dataset.cx - m[2]) < 5 && Math.abs(+dg.dataset.cy - m[3]) < 5) src = [].slice.call(dg.querySelectorAll(':scope > rect, :scope > circle.ch')).map(function (e) { return e.outerHTML; }).join('');
+    } else {
+      if (!tmp) { tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT, {}); }
+      var fg = tmp.querySelector('.fm[data-fi="' + k + '"]');
+      if (fg && Math.abs(+fg.dataset.cx - m[2]) < 5 && Math.abs(+fg.dataset.cy - m[3]) < 5) src = fg.innerHTML;
+    }
+    if (src) out.push(src);
+  });
+  P.innerHTML = out.join('');
+}
+function furnSvg(L, FMo) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
   // all furniture white with a black outline, like the tables (the user 10 Dec 2026): colours from --furn-* in style.css
   var top = ' class="ft"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
   // sofas the user moved (item 10, the user 10 Dec 2026): L.fmove[i] = [dx, dy, cx, cy] (cx, cy = where it was read, so a
   // new reading of the furniture never moves a different piece)
-  var FM = L === LAYOUT ? FMOVE : (L.fmove && typeof L.fmove === 'object' ? L.fmove : {});
+  var FM = FMo || (L === LAYOUT ? FMOVE : (L.fmove && typeof L.fmove === 'object' ? L.fmove : {}));
   // a piece that can be moved in Edit furniture (sofas, armchairs): wrapped in a group shifted by its stored move
   function movable(kind, fi, cx, cy, inner) {
     // mv[4] = turn in degrees (90° steps, the user 10 Dec 2026), round the piece's own centre
@@ -315,6 +336,8 @@ function renderLayout(L) {
       + '<mask id="papermask" maskUnits="userSpaceOnUse" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"><use href="#bgimage" filter="url(#paperonly)"/></mask>';
     bg += '<defs>' + paper + '</defs><path class="floorfill" mask="url(#papermask)" fill-rule="evenodd" d="' + dOf(SP) + (CP ? dOf(CP) : '') + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
+  // floor patches (item 15): where a piece stood before it was moved, turned or deleted; under the walls, so walls stay
+  if (L.img) bg += '<g id="fpatch"></g>';
   // cement walls (core walls and columns, as the brain read them) in one fixed grey on every plan (the user 10 Dec 2026:
   // each PDF draws its cement in its own grey; now always #303030): the drawing's ink inside those wall pieces is painted
   // in that grey, the paper between hatch lines stays as it is
@@ -353,6 +376,7 @@ function renderLayout(L) {
   });
   document.getElementById('desks').innerHTML = dk.join('');
   drawRooms(L);
+  paintPatches();
   // team markers: outside the building on the side given (or nearest), spread so markers on one side never overlap
   var mk = order.filter(function (t) { return t !== '0'; }).map(function (t) {
     var ds = teams[t], b = [Infinity, Infinity, -Infinity, -Infinity];
