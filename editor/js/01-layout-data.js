@@ -109,6 +109,12 @@ function cropToShell(L) {
 // the floor plate's outer line, a room against the core just inside the core's contour, any other room at the nearer
 // of the two. Room outlines come from the ANALYSIS rows (polys, plan units).
 var ROOM_ROWS = ['3d', '3e', '3f', '3g', '3h', '3j', '5a', '5b', '5c', '5d'], ROOMS = [];
+// the cement wall pieces of a layout (brain rows "Cement core" and "Columns"): [[x0, y0, x1, y1], …] plan units
+function cementBoxes(L) {
+  var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [], out = [];
+  R.forEach(function (r) { if (/^(cement core|columns)/i.test(r.name || '') && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite)) out.push(b); }); });
+  return out;
+}
 function polyOf(L, re) {
   var R = L && L.elements && Array.isArray(L.elements.rows) ? L.elements.rows : [];
   for (var i = 0; i < R.length; i++) { var P = R[i].poly; if (re.test(R[i].name || '') && Array.isArray(P) && P.length >= 6 && P.every(isFinite)) return P; }
@@ -251,7 +257,19 @@ function renderLayout(L) {
       + '<mask id="papermask" maskUnits="userSpaceOnUse" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"><use href="#bgimage" filter="url(#paperonly)"/></mask>';
     bg += '<defs>' + paper + '</defs><path class="floorfill" mask="url(#papermask)" fill-rule="evenodd" d="' + dOf(SP) + (CP ? dOf(CP) : '') + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
-  else if (!L.img) bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
+  // cement walls (core walls and columns, as the brain read them) in one fixed grey on every plan (the user 10 Dec 2026:
+  // each PDF draws its cement in its own grey; now always #787878): the drawing's ink inside those wall pieces is painted
+  // in that grey, the paper between hatch lines stays as it is
+  var CW = L.img ? cementBoxes(L) : [];
+  if (CW.length) {
+    var cr = CW.map(function (b) { return '<rect x="' + f1(b[0] - 2) + '" y="' + f1(b[1] - 2) + '" width="' + f1(b[2] - b[0] + 4) + '" height="' + f1(b[3] - b[1] + 4) + '"/>'; }).join('');
+    bg += '<defs><clipPath id="cementclip" clipPathUnits="userSpaceOnUse">' + cr + '</clipPath>'
+      + '<filter id="inkonly" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>'
+      + '<feComponentTransfer><feFuncR type="linear" slope="-15" intercept="14.5"/><feFuncG type="linear" slope="-15" intercept="14.5"/><feFuncB type="linear" slope="-15" intercept="14.5"/></feComponentTransfer></filter>'
+      + '<mask id="cementmask" maskUnits="userSpaceOnUse" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"><use href="#bgimage" filter="url(#inkonly)"/></mask></defs>'
+      + '<g clip-path="url(#cementclip)"><rect class="cement" mask="url(#cementmask)" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"/></g>';
+  }
+  if (!L.img) bg += '<g class="emptyplan"><rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (Y1 - Y0) + '" rx="24"/><text x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 - 40) + '">No layout yet</text><text class="sub" x="' + (X0 + X1) / 2 + '" y="' + ((Y0 + Y1) / 2 + 50) + '">Press Upload layout to add the floor plan</text></g>';
   bg += furnSvg(L);
   document.getElementById('bgwrap').innerHTML = bg;
   var D = L.desks || [], teams = {}, order = [], dk = [];
