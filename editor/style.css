@@ -605,6 +605,9 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #plan.furnedit .furn .mv, #plan.furnedit .furn .mv .ft { pointer-events: all; cursor: grab; }
 #plan.furnedit .furn .mv .ft { stroke: #BEAC6E; stroke-width: 3; }
 #plan.furnedit .furn .mv.drag { cursor: grabbing; }
+#plan.furnedit { cursor: crosshair; }
+#plan.furnedit .furn .mv.sel .ft { fill: #F3EEDC; stroke: #8C7A3E; stroke-width: 4; }   /* picked pieces (several move together) */
+#plan .furnbox { fill: rgba(190, 172, 110, .12); stroke: #BEAC6E; stroke-width: 3; stroke-dasharray: 12 8; pointer-events: none; }
 .progbtns { display: flex; gap: 6px; align-items: center; }
 .progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }

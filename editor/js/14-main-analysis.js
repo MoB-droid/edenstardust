@@ -134,46 +134,81 @@
     return p.matrixTransform(plan.getScreenCTM().inverse());
   }
   // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas and armchairs can be dragged; Lock furniture ends it.
-  // A move is kept with the layout (plan/current fmove); a new layout starts with none.
+  // Several at once (the user 10 Dec 2026): drag a box on the empty plan round them, or Shift / Ctrl / Cmd + click to add or
+  // remove one; dragging a selected piece moves them all. A move is kept with the layout (plan/current fmove).
+  var FSEL = {};
+  function furnPaintSel() { document.querySelectorAll('#bgwrap .mv').forEach(function (g) { g.classList.toggle('sel', FURN_EDIT && !!FSEL[g.dataset.fi]); }); }
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
+    if (!FURN_EDIT) FSEL = {};
     plan.classList.toggle('furnedit', FURN_EDIT);
+    furnPaintSel();
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
-      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan';
+      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan (drag a box round several to move them together)';
     });
   }
-  var fd = null, bgG = document.getElementById('bgwrap');
-  bgG.addEventListener('pointerdown', function (e) {
+  var fd = null, fbox = null;
+  plan.addEventListener('pointerdown', function (e) {
     if (!FURN_EDIT || e.button > 0) return;
-    var g = e.target.closest('.mv'); if (!g) return;
+    var g = e.target.closest('#bgwrap .mv'), add = e.shiftKey || e.ctrlKey || e.metaKey, p = svgPt(e);
+    if (g) {
+      e.stopPropagation(); e.preventDefault();
+      var fi = g.dataset.fi;
+      if (add) { if (FSEL[fi]) delete FSEL[fi]; else FSEL[fi] = 1; furnPaintSel(); return; }
+      if (!FSEL[fi]) { FSEL = {}; FSEL[fi] = 1; }
+      furnPaintSel();
+      var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+      fd = { gs: gs, x: p.x, y: p.y, d0: gs.map(function (x) { return [+x.dataset.dx || 0, +x.dataset.dy || 0]; }), moved: false };
+      gs.forEach(function (x) { x.classList.add('drag'); });
+      try { plan.setPointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
+    // empty plan (not a desk, team or flag): drag a box to pick pieces; a plain click clears the pick
+    if (e.target.closest('.dk, .team, #flags *, .rchip')) return;
     e.stopPropagation(); e.preventDefault();
-    var p = svgPt(e);
-    fd = { g: g, x: p.x, y: p.y, dx0: +g.dataset.dx || 0, dy0: +g.dataset.dy || 0, moved: false };
-    g.classList.add('drag');
-    try { g.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!add) { FSEL = {}; furnPaintSel(); }
+    var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('class', 'furnbox'); plan.appendChild(r);
+    fbox = { x: p.x, y: p.y, r: r, base: Object.assign({}, FSEL) };
+    try { plan.setPointerCapture(e.pointerId); } catch (err) {}
   });
-  bgG.addEventListener('pointermove', function (e) {
-    if (!fd) return;
-    e.preventDefault();
-    var p = svgPt(e), dx = fd.dx0 + p.x - fd.x, dy = fd.dy0 + p.y - fd.y;
-    fd.moved = fd.moved || Math.abs(p.x - fd.x) + Math.abs(p.y - fd.y) > 2;
-    fd.g.dataset.dx = f1(dx); fd.g.dataset.dy = f1(dy);
-    fd.g.setAttribute('transform', 'translate(' + f1(dx) + ' ' + f1(dy) + ')');
+  plan.addEventListener('pointermove', function (e) {
+    if (fd) {
+      e.preventDefault();
+      var p = svgPt(e), mx = p.x - fd.x, my = p.y - fd.y;
+      fd.moved = fd.moved || Math.abs(mx) + Math.abs(my) > 2;
+      fd.gs.forEach(function (g, i) {
+        var dx = fd.d0[i][0] + mx, dy = fd.d0[i][1] + my;
+        g.dataset.dx = f1(dx); g.dataset.dy = f1(dy);
+        g.setAttribute('transform', 'translate(' + f1(dx) + ' ' + f1(dy) + ')');
+      });
+    } else if (fbox) {
+      e.preventDefault();
+      var q = svgPt(e), x0 = Math.min(fbox.x, q.x), y0 = Math.min(fbox.y, q.y), x1 = Math.max(fbox.x, q.x), y1 = Math.max(fbox.y, q.y);
+      fbox.r.setAttribute('x', f1(x0)); fbox.r.setAttribute('y', f1(y0)); fbox.r.setAttribute('width', f1(x1 - x0)); fbox.r.setAttribute('height', f1(y1 - y0));
+      FSEL = Object.assign({}, fbox.base);
+      // a piece is picked when its centre is in the box
+      document.querySelectorAll('#bgwrap .mv').forEach(function (g) {
+        var cx = +g.dataset.cx + (+g.dataset.dx || 0), cy = +g.dataset.cy + (+g.dataset.dy || 0);
+        if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) FSEL[g.dataset.fi] = 1;
+      });
+      furnPaintSel();
+    }
   });
   function endFurn(e) {
+    try { plan.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (fbox) { fbox.r.remove(); fbox = null; justDragged = true; setTimeout(function () { justDragged = false; }, 300); return; }
     if (!fd) return;
     var d = fd; fd = null;
-    d.g.classList.remove('drag');
-    try { d.g.releasePointerCapture(e.pointerId); } catch (err) {}
+    d.gs.forEach(function (g) { g.classList.remove('drag'); });
     if (!d.moved || !LAYOUT) return;
     justDragged = true; setTimeout(function () { justDragged = false; }, 300);
     var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
-    FM[d.g.dataset.fi] = [+d.g.dataset.dx, +d.g.dataset.dy, +d.g.dataset.cx, +d.g.dataset.cy];
+    d.gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy]; });
     if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
-  bgG.addEventListener('pointerup', endFurn); bgG.addEventListener('pointercancel', endFurn);
+  plan.addEventListener('pointerup', endFurn); plan.addEventListener('pointercancel', endFurn);
   function saveMove(t) {
     var mv = moveOf(t);
     relayout();
