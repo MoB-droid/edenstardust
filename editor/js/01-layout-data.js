@@ -232,6 +232,12 @@ function furnSvg(L) {
   // sofas the user moved (item 10, the user 10 Dec 2026): L.fmove[i] = [dx, dy, cx, cy] (cx, cy = where it was read, so a
   // new reading of the furniture never moves a different piece)
   var FM = L.fmove && typeof L.fmove === 'object' ? L.fmove : {};
+  // a piece that can be moved in Edit furniture (sofas, armchairs): wrapped in a group shifted by its stored move
+  function movable(kind, fi, cx, cy, inner) {
+    var mv = FM[fi], dx = 0, dy = 0;
+    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; }
+    return '<g class="mv ' + kind + '" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" transform="translate(' + f1(dx) + ' ' + f1(dy) + ')">' + inner + '</g>';
+  }
   F.forEach(function (o, fi) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
@@ -251,13 +257,11 @@ function furnSvg(L) {
       var x0 = cx - sw / 2, y0 = cy - sh / 2, a = sh * 0.16, sn = Math.max(1, o.n | 0), cw = (sw - 2 * a) / sn;
       var g = '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(sw) + '" height="' + f1(sh) + '" rx="' + f1(sh * 0.2) + '" ' + top + '/>';
       for (var j = 0; j < sn; j++) g += '<rect x="' + f1(x0 + a + cw * j + 1) + '" y="' + f1(y0 + sh * 0.26) + '" width="' + f1(cw - 2) + '" height="' + f1(sh * 0.74) + '" rx="' + f1(sh * 0.1) + '" ' + top + '/>';
-      var mv = FM[fi], dx = 0, dy = 0;
-      if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; }
-      hi.push('<g class="sofa" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" transform="translate(' + f1(dx) + ' ' + f1(dy) + ')"><g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g></g>');
+      hi.push(movable('sofa', fi, cx, cy, '<g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g>'));
     }
     else if (o.k === 'a' && o.c) {
       var s = o.s || 45, ax = o.c[0] - s / 2, ay = o.c[1] - s / 2;
-      hi.push('<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" ' + top + '/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" ' + top + '/></g>');
+      hi.push(movable('arm', fi, o.c[0], o.c[1], '<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" ' + top + '/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" ' + top + '/></g>'));
     }
   });
   return '<g class="furn" pointer-events="none">' + lo.join('') + hi.join('') + '</g>';

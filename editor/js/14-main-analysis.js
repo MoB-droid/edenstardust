@@ -133,7 +133,7 @@
     var p = plan.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     return p.matrixTransform(plan.getScreenCTM().inverse());
   }
-  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas can be dragged; Lock furniture ends it.
+  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas and armchairs can be dragged; Lock furniture ends it.
   // A move is kept with the layout (plan/current fmove); a new layout starts with none.
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
@@ -141,13 +141,13 @@
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
-      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas on the plan';
+      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan';
     });
   }
   var fd = null, bgG = document.getElementById('bgwrap');
   bgG.addEventListener('pointerdown', function (e) {
     if (!FURN_EDIT || e.button > 0) return;
-    var g = e.target.closest('.sofa'); if (!g) return;
+    var g = e.target.closest('.mv'); if (!g) return;
     e.stopPropagation(); e.preventDefault();
     var p = svgPt(e);
     fd = { g: g, x: p.x, y: p.y, dx0: +g.dataset.dx || 0, dy0: +g.dataset.dy || 0, moved: false };

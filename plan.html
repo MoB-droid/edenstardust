@@ -616,12 +616,12 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 
 /* LAY OUT header: Program table + Refresh on the right (the user 2 Dec 2026) */
 .layhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-/* Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): top right of the LAY OUT box; in edit mode sofas move */
+/* Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): top right of the LAY OUT box; in edit mode sofas and armchairs move */
 .furnbtn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
 .furnbtn[aria-pressed="true"] { background: #000; color: #fff; }
-#plan.furnedit .furn .sofa, #plan.furnedit .furn .sofa .ft { pointer-events: all; cursor: grab; }
-#plan.furnedit .furn .sofa .ft { stroke: #BEAC6E; stroke-width: 3; }
-#plan.furnedit .furn .sofa.drag { cursor: grabbing; }
+#plan.furnedit .furn .mv, #plan.furnedit .furn .mv .ft { pointer-events: all; cursor: grab; }
+#plan.furnedit .furn .mv .ft { stroke: #BEAC6E; stroke-width: 3; }
+#plan.furnedit .furn .mv.drag { cursor: grabbing; }
 .progbtns { display: flex; gap: 6px; align-items: center; }
 .progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
@@ -1047,6 +1047,12 @@ function furnSvg(L) {
   // sofas the user moved (item 10, the user 10 Dec 2026): L.fmove[i] = [dx, dy, cx, cy] (cx, cy = where it was read, so a
   // new reading of the furniture never moves a different piece)
   var FM = L.fmove && typeof L.fmove === 'object' ? L.fmove : {};
+  // a piece that can be moved in Edit furniture (sofas, armchairs): wrapped in a group shifted by its stored move
+  function movable(kind, fi, cx, cy, inner) {
+    var mv = FM[fi], dx = 0, dy = 0;
+    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; }
+    return '<g class="mv ' + kind + '" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" transform="translate(' + f1(dx) + ' ' + f1(dy) + ')">' + inner + '</g>';
+  }
   F.forEach(function (o, fi) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
@@ -1066,13 +1072,11 @@ function furnSvg(L) {
       var x0 = cx - sw / 2, y0 = cy - sh / 2, a = sh * 0.16, sn = Math.max(1, o.n | 0), cw = (sw - 2 * a) / sn;
       var g = '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(sw) + '" height="' + f1(sh) + '" rx="' + f1(sh * 0.2) + '" ' + top + '/>';
       for (var j = 0; j < sn; j++) g += '<rect x="' + f1(x0 + a + cw * j + 1) + '" y="' + f1(y0 + sh * 0.26) + '" width="' + f1(cw - 2) + '" height="' + f1(sh * 0.74) + '" rx="' + f1(sh * 0.1) + '" ' + top + '/>';
-      var mv = FM[fi], dx = 0, dy = 0;
-      if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; }
-      hi.push('<g class="sofa" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" transform="translate(' + f1(dx) + ' ' + f1(dy) + ')"><g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g></g>');
+      hi.push(movable('sofa', fi, cx, cy, '<g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g>'));
     }
     else if (o.k === 'a' && o.c) {
       var s = o.s || 45, ax = o.c[0] - s / 2, ay = o.c[1] - s / 2;
-      hi.push('<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" ' + top + '/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" ' + top + '/></g>');
+      hi.push(movable('arm', fi, o.c[0], o.c[1], '<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" ' + top + '/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" ' + top + '/></g>'));
     }
   });
   return '<g class="furn" pointer-events="none">' + lo.join('') + hi.join('') + '</g>';
@@ -3654,8 +3658,8 @@ function MAIN() {
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><div class="layhead"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2>'
-      // Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): sofas only for now; viewers never see it
-      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas on the plan') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button>' : '')
+      // Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): sofas and armchairs for now; viewers never see it
+      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button>' : '')
       + '</div><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
@@ -3833,7 +3837,7 @@ function MAIN() {
     var p = plan.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     return p.matrixTransform(plan.getScreenCTM().inverse());
   }
-  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas can be dragged; Lock furniture ends it.
+  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas and armchairs can be dragged; Lock furniture ends it.
   // A move is kept with the layout (plan/current fmove); a new layout starts with none.
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
@@ -3841,13 +3845,13 @@ function MAIN() {
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
-      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas on the plan';
+      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan';
     });
   }
   var fd = null, bgG = document.getElementById('bgwrap');
   bgG.addEventListener('pointerdown', function (e) {
     if (!FURN_EDIT || e.button > 0) return;
-    var g = e.target.closest('.sofa'); if (!g) return;
+    var g = e.target.closest('.mv'); if (!g) return;
     e.stopPropagation(); e.preventDefault();
     var p = svgPt(e);
     fd = { g: g, x: p.x, y: p.y, dx0: +g.dataset.dx || 0, dy0: +g.dataset.dy || 0, moved: false };
