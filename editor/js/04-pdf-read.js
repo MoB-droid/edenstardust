@@ -194,19 +194,92 @@ function isInk(v) {
   else { m = v.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/); if (!m) return false; r = +m[1]; g = +m[2]; b = +m[3]; }
   return Math.max(r, g, b) - Math.min(r, g, b) >= 60;   // coloured, not black / grey / white
 }
-function cleanCtx(ctx) {
+// cement drawn as a solid grey fill (core walls, columns; e.g. 500TLV L19: core #787878, columns #808080) is painted in
+// the locked cement colour (--plan-cement), so columns the brain did not read still look like cement (the user 10 Dec 2026)
+function cementFill(v) {
+  if (typeof v !== 'string') return null;
+  var m = v.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i), r, g, b;
+  if (m) { r = parseInt(m[1], 16); g = parseInt(m[2], 16); b = parseInt(m[3], 16); }
+  else { m = v.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/); if (!m) return null; r = +m[1]; g = +m[2]; b = +m[3]; }
+  if (Math.max(r, g, b) - Math.min(r, g, b) > 12 || r < 80 || r > 175) return null;
+  var c = typeof planRGB === 'function' ? planRGB('--plan-cement', '#303030') : [48, 48, 48];
+  return 'rgb(' + c.join(',') + ')';
+}
+// skip = stroke numbers not to draw (dimension lines, found by dimStrokes); strokes are counted in drawing order
+function cleanCtx(ctx, skip) {
   if (typeof Proxy !== 'function') return ctx;
+  var n = 0;
   return new Proxy(ctx, {
-    get: function (t, k) { if (k === 'fillText' || k === 'strokeText') return function () {}; var v = t[k]; return typeof v === 'function' ? v.bind(t) : v; },
-    set: function (t, k, v) { t[k] = (k === 'fillStyle' || k === 'strokeStyle') && isInk(v) ? 'rgba(0,0,0,0)' : v; return true; }
+    get: function (t, k) {
+      if (k === 'fillText' || k === 'strokeText') return function () {};
+      if (k === 'stroke') return function () { var i = n++; if (!skip || !skip[i]) return t.stroke.apply(t, arguments); };
+      var v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
+    },
+    set: function (t, k, v) {
+      if ((k === 'fillStyle' || k === 'strokeStyle') && isInk(v)) v = 'rgba(0,0,0,0)';
+      else if (k === 'fillStyle' && cementFill(v)) v = cementFill(v);
+      t[k] = v; return true;
+    }
   });
+}
+// a recording pass: every stroke's straight pieces in canvas pixels, in drawing order ({ s: [[x0, y0, x1, y1], …], c: curve })
+function recCtx(ctx, list) {
+  var segs = [], curve = false, cur = null, start = null;
+  function pt(t, x, y) { var m = t.getTransform(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; }
+  return new Proxy(ctx, {
+    get: function (t, k) {
+      if (k === 'fillText' || k === 'strokeText') return function () {};
+      if (k === 'beginPath') return function () { segs = []; curve = false; cur = start = null; t.beginPath(); };
+      if (k === 'moveTo') return function (x, y) { cur = start = pt(t, x, y); t.moveTo(x, y); };
+      if (k === 'lineTo') return function (x, y) { var q = pt(t, x, y); if (cur) segs.push([cur[0], cur[1], q[0], q[1]]); cur = q; t.lineTo(x, y); };
+      if (k === 'closePath') return function () { if (cur && start) segs.push([cur[0], cur[1], start[0], start[1]]); cur = start; t.closePath(); };
+      if (k === 'bezierCurveTo' || k === 'quadraticCurveTo' || k === 'arc' || k === 'arcTo' || k === 'ellipse' || k === 'rect') return function () { curve = true; return t[k].apply(t, arguments); };
+      if (k === 'stroke') return function () { list.push({ s: segs.slice(), c: curve }); };
+      var v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
+    },
+    set: function (t, k, v) { t[k] = v; return true; }
+  });
+}
+// Dimension lines (the user 10 Dec 2026, 500TLV L19: drawn black like the walls, so the colour cleaning kept them): a
+// straight axis line whose end carries a 45° tick and a short cross stub (each its own stroke, drawn next to it).
+// k = canvas pixels per PDF point. Returns { strokeNumber: true } for the line, its ticks and stubs.
+function dimStrokes(list, k) {
+  var one = list.map(function (o) {
+    if (o.c || o.s.length !== 1) return null;
+    var g = o.s[0], dx = g[2] - g[0], dy = g[3] - g[1], L = Math.hypot(dx, dy); if (L < 0.5 * k) return null;
+    var a = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 180;
+    var ax = a < 3 || a > 177 ? 'h' : Math.abs(a - 90) < 3 ? 'v' : (Math.abs(a - 45) < 6 || Math.abs(a - 135) < 6) ? 'd' : null;
+    return ax ? { g: g, L: L, ax: ax } : null;
+  });
+  var tol = 0.8 * k, skip = {};
+  function at(o, x, y) { return (Math.hypot(o.g[0] - x, o.g[1] - y) < tol) || (Math.hypot(o.g[2] - x, o.g[3] - y) < tol); }
+  for (var i = 0; i < one.length; i++) {
+    var o = one[i]; if (!o || o.ax === 'd' || o.L < 8 * k) continue;
+    var ends = [[o.g[0], o.g[1]], [o.g[2], o.g[3]]], hit = [];
+    ends.forEach(function (e) {
+      var tick = [], stub = [];
+      for (var j = Math.max(0, i - 12); j <= Math.min(one.length - 1, i + 12); j++) {
+        var q = one[j]; if (!q || j === i || q.L > 7 * k || !at(q, e[0], e[1])) continue;
+        if (q.ax === 'd' && q.L > 2 * k) tick.push(j); else if (q.ax !== 'd' && q.ax !== o.ax) stub.push(j);
+      }
+      if (tick.length && stub.length) hit = hit.concat(tick, stub);
+    });
+    if (hit.length) { skip[i] = true; hit.forEach(function (j) { skip[j] = true; }); }
+  }
+  return skip;
 }
 function planPicture(page, E, pf, asIs, clean) {
   var W = E[2] - E[0], H = E[3] - E[1], S = Math.min(1.5, Math.sqrt(14e6 / (W * H)));
   var vp = page.getViewport({ scale: S * (pf || 1), offsetX: -E[0] * S, offsetY: -E[1] * S });
   var c = document.createElement('canvas'); c.width = Math.round(W * S); c.height = Math.round(H * S);
   var ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-  return page.render({ canvasContext: clean ? cleanCtx(ctx) : ctx, viewport: vp }).promise.then(function () {
+  // clean: a first pass records the strokes, so dimension lines can be left out of the real drawing
+  var first = !clean ? Promise.resolve(null) : (function () {
+    var list = [], c0 = document.createElement('canvas'); c0.width = c.width; c0.height = c.height;
+    return page.render({ canvasContext: recCtx(c0.getContext('2d'), list), viewport: vp }).promise
+      .then(function () { c0.width = c0.height = 1; return dimStrokes(list, vp.scale); }, function () { return null; });
+  })();
+  return first.then(function (skip) { return page.render({ canvasContext: clean ? cleanCtx(ctx, skip) : ctx, viewport: vp }).promise; }).then(function () {
     if (asIs) return new Promise(function (ok, bad) { c.toBlob(function (b) { if (b) ok(b); else bad({ code: 'png' }); }, 'image/png'); });
     var im = ctx.getImageData(0, 0, c.width, c.height), d = im.data;
     for (var i = 0; i < d.length; i += 4) { var v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; v = v > 235 ? 255 : Math.round(v / 51) * 51; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
