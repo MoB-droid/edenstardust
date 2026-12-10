@@ -100,6 +100,8 @@
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');
+    var fb = e.target.closest('.furnbtn');
+    if (fb) { furnEdit(!FURN_EDIT); return; }
     var lt = e.target.closest('.laydet-tog');
     if (lt) {
       LAYDET_OPEN = lt.getAttribute('aria-expanded') !== 'true';
@@ -131,6 +133,47 @@
     var p = plan.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     return p.matrixTransform(plan.getScreenCTM().inverse());
   }
+  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas can be dragged; Lock furniture ends it.
+  // A move is kept with the layout (plan/current fmove); a new layout starts with none.
+  function furnEdit(on) {
+    FURN_EDIT = !!on && window.__edenRole !== 'viewer';
+    plan.classList.toggle('furnedit', FURN_EDIT);
+    document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
+      b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
+      b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
+      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas on the plan';
+    });
+  }
+  var fd = null, bgG = document.getElementById('bgwrap');
+  bgG.addEventListener('pointerdown', function (e) {
+    if (!FURN_EDIT || e.button > 0) return;
+    var g = e.target.closest('.sofa'); if (!g) return;
+    e.stopPropagation(); e.preventDefault();
+    var p = svgPt(e);
+    fd = { g: g, x: p.x, y: p.y, dx0: +g.dataset.dx || 0, dy0: +g.dataset.dy || 0, moved: false };
+    g.classList.add('drag');
+    try { g.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  bgG.addEventListener('pointermove', function (e) {
+    if (!fd) return;
+    e.preventDefault();
+    var p = svgPt(e), dx = fd.dx0 + p.x - fd.x, dy = fd.dy0 + p.y - fd.y;
+    fd.moved = fd.moved || Math.abs(p.x - fd.x) + Math.abs(p.y - fd.y) > 2;
+    fd.g.dataset.dx = f1(dx); fd.g.dataset.dy = f1(dy);
+    fd.g.setAttribute('transform', 'translate(' + f1(dx) + ' ' + f1(dy) + ')');
+  });
+  function endFurn(e) {
+    if (!fd) return;
+    var d = fd; fd = null;
+    d.g.classList.remove('drag');
+    try { d.g.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (!d.moved || !LAYOUT) return;
+    justDragged = true; setTimeout(function () { justDragged = false; }, 300);
+    var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
+    FM[d.g.dataset.fi] = [+d.g.dataset.dx, +d.g.dataset.dy, +d.g.dataset.cx, +d.g.dataset.cy];
+    if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
+  }
+  bgG.addEventListener('pointerup', endFurn); bgG.addEventListener('pointercancel', endFurn);
   function saveMove(t) {
     var mv = moveOf(t);
     relayout();

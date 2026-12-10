@@ -599,6 +599,12 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 
 /* LAY OUT header: Program table + Refresh on the right (the user 2 Dec 2026) */
 .layhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): top right of the LAY OUT box; in edit mode sofas move */
+.furnbtn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
+.furnbtn[aria-pressed="true"] { background: #000; color: #fff; }
+#plan.furnedit .furn .sofa, #plan.furnedit .furn .sofa .ft { pointer-events: all; cursor: grab; }
+#plan.furnedit .furn .sofa .ft { stroke: #BEAC6E; stroke-width: 3; }
+#plan.furnedit .furn .sofa.drag { cursor: grabbing; }
 .progbtns { display: flex; gap: 6px; align-items: center; }
 .progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }

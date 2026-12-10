@@ -370,7 +370,7 @@
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })
-  var TYHI = null, TYSETS = {}, LAYDET_OPEN = false, ROOM_OPEN = {}, ROOM_SEL = null;
+  var TYHI = null, TYSETS = {}, FURN_EDIT = false, LAYDET_OPEN = false, ROOM_OPEN = {}, ROOM_SEL = null;
   try { LAYDET_OPEN = localStorage.getItem('eden:laydet') === '1'; } catch (e) {}
   var TY_NAMES = { OS: 'Open space', OSH: 'Open space hidden', S: 'Single room', M: 'Manager room', C: 'C-level room' };
   R_TYPES.forEach(function (t) { TY_NAMES[t] = 'Room for ' + t.slice(1); });
@@ -394,6 +394,8 @@
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><div class="layhead"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2>'
+      // Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): sofas only for now; viewers never see it
+      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas on the plan') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button>' : '')
       + '</div><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'

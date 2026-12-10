@@ -229,7 +229,10 @@ function furnSvg(L) {
   // all furniture white with a black outline, like the tables (the user 10 Dec 2026): colours from --furn-* in style.css
   var top = ' class="ft"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
-  F.forEach(function (o) {
+  // sofas the user moved (item 10, the user 10 Dec 2026): L.fmove[i] = [dx, dy, cx, cy] (cx, cy = where it was read, so a
+  // new reading of the furniture never moves a different piece)
+  var FM = L.fmove && typeof L.fmove === 'object' ? L.fmove : {};
+  F.forEach(function (o, fi) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
       if (o.d) return;   // a desk's own chair is drawn with the desk
@@ -248,7 +251,9 @@ function furnSvg(L) {
       var x0 = cx - sw / 2, y0 = cy - sh / 2, a = sh * 0.16, sn = Math.max(1, o.n | 0), cw = (sw - 2 * a) / sn;
       var g = '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(sw) + '" height="' + f1(sh) + '" rx="' + f1(sh * 0.2) + '" ' + top + '/>';
       for (var j = 0; j < sn; j++) g += '<rect x="' + f1(x0 + a + cw * j + 1) + '" y="' + f1(y0 + sh * 0.26) + '" width="' + f1(cw - 2) + '" height="' + f1(sh * 0.74) + '" rx="' + f1(sh * 0.1) + '" ' + top + '/>';
-      hi.push('<g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g>');
+      var mv = FM[fi], dx = 0, dy = 0;
+      if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; }
+      hi.push('<g class="sofa" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" transform="translate(' + f1(dx) + ' ' + f1(dy) + ')"><g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g></g>');
     }
     else if (o.k === 'a' && o.c) {
       var s = o.s || 45, ax = o.c[0] - s / 2, ay = o.c[1] - s / 2;
