@@ -224,6 +224,7 @@ function roomHi(n) {
 }
 // The furniture layer (the user 9 Dec 2026): the pieces the server read (L.elements.furn), drawn under the desks.
 // Hard tops white with a black line; a chair is a grey circle; soft seats dark grey round a lighter seat.
+function mvTransform(dx, dy, ro, cx, cy) { return 'translate(' + f1(dx) + ' ' + f1(dy) + ')' + (ro ? ' rotate(' + ro + ' ' + f1(cx) + ' ' + f1(cy) + ')' : ''); }
 function furnSvg(L) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
   // all furniture white with a black outline, like the tables (the user 10 Dec 2026): colours from --furn-* in style.css
@@ -234,9 +235,10 @@ function furnSvg(L) {
   var FM = L.fmove && typeof L.fmove === 'object' ? L.fmove : {};
   // a piece that can be moved in Edit furniture (sofas, armchairs): wrapped in a group shifted by its stored move
   function movable(kind, fi, cx, cy, inner) {
-    var mv = FM[fi], dx = 0, dy = 0;
-    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; }
-    return '<g class="mv ' + kind + '" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" transform="translate(' + f1(dx) + ' ' + f1(dy) + ')">' + inner + '</g>';
+    // mv[4] = turn in degrees (90° steps, the user 10 Dec 2026), round the piece's own centre
+    var mv = FM[fi], dx = 0, dy = 0, ro = 0;
+    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }
+    return '<g class="mv ' + kind + '" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" data-ro="' + ro + '" transform="' + mvTransform(dx, dy, ro, cx, cy) + '">' + inner + '</g>';
   }
   F.forEach(function (o, fi) {
     if (!o) return;

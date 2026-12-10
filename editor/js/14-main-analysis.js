@@ -102,6 +102,7 @@
     var tb = e.target.closest('[data-ty]');
     var fb = e.target.closest('.furnbtn');
     if (fb) { furnEdit(!FURN_EDIT); return; }
+    if (e.target.closest('.furnturn')) { furnTurn(); return; }
     var lt = e.target.closest('.laydet-tog');
     if (lt) {
       LAYDET_OPEN = lt.getAttribute('aria-expanded') !== 'true';
@@ -143,6 +144,7 @@
     if (!FURN_EDIT) FSEL = {};
     plan.classList.toggle('furnedit', FURN_EDIT);
     furnPaintSel();
+    document.querySelectorAll('#summ .furnturn').forEach(function (b) { b.hidden = !FURN_EDIT; });
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
@@ -180,8 +182,7 @@
       fd.moved = fd.moved || Math.abs(mx) + Math.abs(my) > 2;
       fd.gs.forEach(function (g, i) {
         var dx = fd.d0[i][0] + mx, dy = fd.d0[i][1] + my;
-        g.dataset.dx = f1(dx); g.dataset.dy = f1(dy);
-        g.setAttribute('transform', 'translate(' + f1(dx) + ' ' + f1(dy) + ')');
+        g.dataset.dx = f1(dx); g.dataset.dy = f1(dy); mvSet(g);
       });
     } else if (fbox) {
       e.preventDefault();
@@ -204,10 +205,36 @@
     d.gs.forEach(function (g) { g.classList.remove('drag'); });
     if (!d.moved || !LAYOUT) return;
     justDragged = true; setTimeout(function () { justDragged = false; }, 300);
+    furnSave(d.gs);
+  }
+  function mvSet(g) { g.setAttribute('transform', mvTransform(+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.ro || 0, +g.dataset.cx, +g.dataset.cy)); }
+  function furnSave(gs) {
+    if (!LAYOUT) return;
     var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
-    d.gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy]; });
+    gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0]; });
     if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
+  // turn the picked pieces 90° clockwise (the user 10 Dec 2026): one piece turns in place; several turn together round
+  // the middle of the pick, keeping their places to each other. Button "Turn 90°" (edit mode) or the R key.
+  function furnTurn() {
+    if (!FURN_EDIT) return;
+    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    if (!gs.length) { showErr('Pick a sofa or armchair first, then turn it.'); return; }
+    showErr('');
+    var P = gs.map(function (g) { return [+g.dataset.cx + (+g.dataset.dx || 0), +g.dataset.cy + (+g.dataset.dy || 0)]; });
+    var mx = 0, my = 0; P.forEach(function (c) { mx += c[0]; my += c[1]; }); mx /= P.length; my /= P.length;
+    gs.forEach(function (g, i) {
+      var nx = mx - (P[i][1] - my), ny = my + (P[i][0] - mx);   // 90° clockwise on screen (y points down)
+      g.dataset.dx = f1(nx - g.dataset.cx); g.dataset.dy = f1(ny - g.dataset.cy);
+      g.dataset.ro = ((+g.dataset.ro || 0) + 90) % 360; mvSet(g);
+    });
+    furnSave(gs);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!FURN_EDIT || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'r' && e.key !== 'R')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); furnTurn();
+  });
   plan.addEventListener('pointerup', endFurn); plan.addEventListener('pointercancel', endFurn);
   function saveMove(t) {
     var mv = moveOf(t);
