@@ -102,7 +102,6 @@
     var tb = e.target.closest('[data-ty]');
     var fb = e.target.closest('.furnbtn');
     if (fb) { furnEdit(!FURN_EDIT); return; }
-    if (e.target.closest('.furnturn')) { furnTurn(); return; }
     var lt = e.target.closest('.laydet-tog');
     if (lt) {
       LAYDET_OPEN = lt.getAttribute('aria-expanded') !== 'true';
@@ -163,7 +162,6 @@
     if (!FURN_EDIT) FSEL = {};
     plan.classList.toggle('furnedit', FURN_EDIT);
     furnPaintSel();
-    document.querySelectorAll('#summ .furnturn').forEach(function (b) { b.hidden = !FURN_EDIT; });
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
@@ -236,7 +234,7 @@
     if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   // turn the picked pieces 90° clockwise (the user 10 Dec 2026): one piece turns in place; several turn together round
-  // the middle of the pick, keeping their places to each other. Button "Turn 90°" (edit mode) or the R key.
+  // the middle of the pick, keeping their places to each other. The turn icon on the pick or the R key.
   function furnTurn() {
     if (!FURN_EDIT) return;
     var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });

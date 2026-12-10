@@ -620,8 +620,6 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .furnbtn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
 .furnbtn[aria-pressed="true"] { background: #000; color: #fff; }
 .furnbtns { display: flex; gap: 6px; }
-.furnturn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #BEAC6E; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
-.furnturn[hidden] { display: none; }
 #furnrot { cursor: pointer; }
 #furnrot circle { fill: #fff; stroke: #BEAC6E; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 #furnrot path { fill: none; stroke: #000; stroke-linecap: round; }
@@ -3673,7 +3671,7 @@ function MAIN() {
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><div class="layhead"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2>'
       // Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): sofas and armchairs for now; viewers never see it
-      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<span class="furnbtns"><button type="button" class="furnturn"' + (FURN_EDIT ? '' : ' hidden') + ' title="Turn the picked furniture 90° (key R)" aria-label="Turn the picked furniture 90 degrees">Turn 90°</button><button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button></span>' : '')
+      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<span class="furnbtns"><button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button></span>' : '')
       + '</div><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
@@ -3820,7 +3818,6 @@ function MAIN() {
     var tb = e.target.closest('[data-ty]');
     var fb = e.target.closest('.furnbtn');
     if (fb) { furnEdit(!FURN_EDIT); return; }
-    if (e.target.closest('.furnturn')) { furnTurn(); return; }
     var lt = e.target.closest('.laydet-tog');
     if (lt) {
       LAYDET_OPEN = lt.getAttribute('aria-expanded') !== 'true';
@@ -3881,7 +3878,6 @@ function MAIN() {
     if (!FURN_EDIT) FSEL = {};
     plan.classList.toggle('furnedit', FURN_EDIT);
     furnPaintSel();
-    document.querySelectorAll('#summ .furnturn').forEach(function (b) { b.hidden = !FURN_EDIT; });
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
@@ -3954,7 +3950,7 @@ function MAIN() {
     if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   // turn the picked pieces 90° clockwise (the user 10 Dec 2026): one piece turns in place; several turn together round
-  // the middle of the pick, keeping their places to each other. Button "Turn 90°" (edit mode) or the R key.
+  // the middle of the pick, keeping their places to each other. The turn icon on the pick or the R key.
   function furnTurn() {
     if (!FURN_EDIT) return;
     var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
