@@ -3925,7 +3925,7 @@ function MAIN() {
       if (!FSEL[fi]) { FSEL = {}; FSEL[fi] = 1; }
       furnPaintSel();
       var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
-      fd = { gs: gs, x: p.x, y: p.y, d0: gs.map(function (x) { return [+x.dataset.dx || 0, +x.dataset.dy || 0]; }), moved: false };
+      fd = { gs: gs, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY, d0: gs.map(function (x) { return [+x.dataset.dx || 0, +x.dataset.dy || 0]; }), moved: false };
       gs.forEach(function (x) { x.classList.add('drag'); });
       try { plan.setPointerCapture(e.pointerId); } catch (err) {}
       return;
@@ -3941,8 +3941,10 @@ function MAIN() {
   plan.addEventListener('pointermove', function (e) {
     if (fd) {
       e.preventDefault();
+      // a click to pick a piece is not a move (no Undo step): it moves only after 5 px on screen
+      if (!fd.moved && Math.abs(e.clientX - fd.sx) + Math.abs(e.clientY - fd.sy) < 5) return;
+      fd.moved = true;
       var p = svgPt(e), mx = p.x - fd.x, my = p.y - fd.y;
-      fd.moved = fd.moved || Math.abs(mx) + Math.abs(my) > 2;
       fd.gs.forEach(function (g, i) {
         var dx = fd.d0[i][0] + mx, dy = fd.d0[i][1] + my;
         g.dataset.dx = f1(dx); g.dataset.dy = f1(dy); mvSet(g);
