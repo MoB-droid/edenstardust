@@ -3562,7 +3562,7 @@ function MAIN() {
       + '<button type="button" class="st free" data-ty="all" data-k="free" aria-pressed="false" title="Show the available seats on the plan"><b>' + free + '</b><span>Available</span></button>'
       + '</div>'
       // seats by type and meeting rooms fold away under one line (the user 6 Dec 2026); open or closed is remembered
-      + '<div class="laydet"><button type="button" class="fold laydet-tog" aria-expanded="' + (LAYDET_OPEN ? 'true' : 'false') + '" aria-controls="laydet-body"><span class="car" aria-hidden="true"></span><span>Seats by type and rooms</span></button><div class="laydet-body" id="laydet-body"' + (LAYDET_OPEN ? '' : ' hidden') + '>'
+      + '<div class="laydet"><button type="button" class="fold laydet-tog" aria-expanded="' + (LAYDET_OPEN ? 'true' : 'false') + '" aria-controls="laydet-body" aria-label="Seats by type and rooms"><span class="car" aria-hidden="true"></span></button><div class="laydet-body" id="laydet-body"' + (LAYDET_OPEN ? '' : ' hidden') + '>'
       + (function () {
           var ts = TY_ORDER.filter(function (t) { return sets[t] && sets[t].total.length; });
           if (!ts.length) return '';
