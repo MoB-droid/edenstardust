@@ -90,10 +90,28 @@
     teamIds.length = 0;
     baseIds.concat(ids).forEach(function (t) { teamIds.push(t); });
   }
-  var allDesks = Array.prototype.slice.call(document.querySelectorAll('#desks .dk'));
+  // Edit furniture (the user 10 Dec 2026): a desk moved or turned stands in its new place for everything (benches, team
+  // markers, Generate); a deleted desk (class ddel) is no seat at all. deskGeom() keeps data-x / y / w / h at the desk's
+  // place now (the first place is kept in data-ox / oy / ow / oh); refreshDesks() rebuilds the lists after a change.
+  function deskGeom() {
+    document.querySelectorAll('#desks .dk').forEach(function (d) {
+      if (d.dataset.ox == null) { d.dataset.ox = d.dataset.x; d.dataset.oy = d.dataset.y; d.dataset.ow = d.dataset.w; d.dataset.oh = d.dataset.h; }
+      var w = +d.dataset.ow, h = +d.dataset.oh, cx = +d.dataset.ox + w / 2 + (+d.dataset.dx || 0), cy = +d.dataset.oy + h / 2 + (+d.dataset.dy || 0);
+      if ((+d.dataset.ro || 0) % 180 === 90) { var t = w; w = h; h = t; }
+      d.dataset.x = f1(cx - w / 2); d.dataset.y = f1(cy - h / 2); d.dataset.w = f1(w); d.dataset.h = f1(h);
+    });
+  }
+  function liveDesks() { deskGeom(); return Array.prototype.slice.call(document.querySelectorAll('#desks .dk:not(.ddel)')); }
+  function refreshDesks() {
+    allDesks = liveDesks();
+    deskBy = {}; allDesks.forEach(function (d) { deskBy[d.dataset.s] = d; });
+    BENCH = benchOf();
+  }
+  var allDesks = liveDesks();
   var deskBy = {}; allDesks.forEach(function (d) { deskBy[d.dataset.s] = d; });
   // Benches = groups of desks that touch each other.
-  var BENCH = (function () {
+  var BENCH = benchOf();
+  function benchOf() {
     var par = allDesks.map(function (_, i) { return i; });
     function f(i) { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }
     var R = allDesks.map(function (d) { return { x: +d.dataset.x, y: +d.dataset.y, w: +d.dataset.w, h: +d.dataset.h }; });
@@ -105,7 +123,7 @@
     allDesks.forEach(function (d, i) { var r = f(i); if (!(r in map)) { map[r] = out.length; out.push({ desks: [] }); } out[map[r]].desks.push(d); d.dataset.bench = map[r]; });
     out.forEach(function (b) { var c = b.desks.map(ctr); b.x = c.reduce(function (s, p) { return s + p.x; }, 0) / c.length; b.y = c.reduce(function (s, p) { return s + p.y; }, 0) / c.length; });
     return out;
-  })();
+  }
   // A single desk touches no other desk (a bench of one). A person "sits at a single desk" when the program gives
   // their type as S, M or C, or (no type given) when they sat at a single desk when the team last moved or Suggest ran.
   // leave out benches the team does not need: while the other benches still hold everyone, drop the last-listed one

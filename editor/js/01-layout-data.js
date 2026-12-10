@@ -347,8 +347,9 @@ function renderLayout(L) {
     // a desk at an angle (L.ang) is drawn turned around its centre
     var an = Array.isArray(L.ang) ? +L.ang[i] || 0 : 0, rot = Math.abs(an) >= 0.5 ? ' transform="rotate(' + an + ' ' + f1((x0 + x1) / 2) + ' ' + f1((y0 + y1) / 2) + ')"' : '';
     // work desks move in Edit furniture too (the user 10 Dec 2026), with their chair and numbers: key "d" + seat number
-    var fa = fmAttrs(FMOVE, 'd' + s, (x0 + x1) / 2, (y0 + y1) / 2) || fmAttrs({}, 'd' + s, (x0 + x1) / 2, (y0 + y1) / 2);
-    dk.push('<g class="dk fm desk" data-s="' + s + '" data-t="' + t + '" data-x="' + x0 + '" data-y="' + y0 + '" data-w="' + f1(w) + '" data-h="' + f1(h) + '"' + fa + '>' + chs + '<rect x="' + x0 + '" y="' + y0 + '" width="' + f1(w) + '" height="' + f1(h) + '"' + rot + '/><text class="dn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '">' + s + '</text><text class="pn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '"></text></g>');
+    var fa = fmAttrs(FMOVE, 'd' + s, (x0 + x1) / 2, (y0 + y1) / 2), gone = fa === null;   // null: deleted in Edit furniture
+    if (gone) fa = fmAttrs({}, 'd' + s, (x0 + x1) / 2, (y0 + y1) / 2);
+    dk.push('<g class="dk fm desk' + (gone ? ' ddel' : '') + '" data-s="' + s + '" data-t="' + t + '" data-x="' + x0 + '" data-y="' + y0 + '" data-w="' + f1(w) + '" data-h="' + f1(h) + '"' + fa + '>' + chs + '<rect x="' + x0 + '" y="' + y0 + '" width="' + f1(w) + '" height="' + f1(h) + '"' + rot + '/><text class="dn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '">' + s + '</text><text class="pn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '"></text></g>');
   });
   document.getElementById('desks').innerHTML = dk.join('');
   drawRooms(L);

@@ -136,7 +136,7 @@
   // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the furniture (not the fixed pieces) can be dragged; Lock furniture ends it.
   // Several at once (the user 10 Dec 2026): drag a box on the empty plan round them, or Shift / Ctrl / Cmd + click to add or
   // remove one; dragging a selected piece moves them all. A move is kept with the layout (plan/current fmove).
-  var FSEL = {}, FMQ = '#bgwrap .fm, #desks .fm';   // movable pieces: furniture and work desks
+  var FSEL = {}, FMQ = '#bgwrap .fm, #desks .fm:not(.ddel)';   // movable pieces: furniture and work desks
   function furnPaintSel() { document.querySelectorAll(FMQ).forEach(function (g) { g.classList.toggle('sel', FURN_EDIT && !!FSEL[g.dataset.fi]); }); furnRotIcon(); }
   // the turn icon (the user 10 Dec 2026): a small round button at the top right corner of the picked pieces, shown while
   // something is picked in edit mode; pressing it turns the pick 90°
@@ -156,8 +156,6 @@
       + '<path d="M' + f1(cx - a) + ' ' + f1(cy) + ' A' + f1(a) + ' ' + f1(a) + ' 0 1 1 ' + f1(cx) + ' ' + f1(cy + a) + '" stroke-width="' + f1(2 * k) + '"/>'
       + '<path class="hd" d="M' + f1(cx - 4 * k) + ' ' + f1(cy + a) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a - 4 * k) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a + 4 * k) + 'Z"/>';   // arrow head at the end: clockwise
     // the trash icon (the user 10 Dec 2026) at the top left corner of the pick: deletes the picked pieces
-    // no trash when only desks are picked: desks are seats and are never deleted here
-    if (!gs.some(function (x) { return x.closest('#bgwrap'); })) { plan.appendChild(g); return; }
     var q = plan.createSVGPoint(); q.x = R.l; q.y = R.t; q = q.matrixTransform(I);
     var tx = q.x - 6 * k, b = 5 * k;
     g.innerHTML += '<g class="furndel" role="button" aria-label="Delete"><title>Delete (key Delete)</title><circle cx="' + f1(tx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
@@ -172,10 +170,12 @@
     items.forEach(function (it) { if (it[2]) FM[it[1]] = it[2]; else delete FM[it[1]]; });
     // redraw only the pieces of this step, in place (the rest of the layer is untouched)
     var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
+    var deskMoved = false;
     items.forEach(function (it) {
       if (String(it[1]).charAt(0) === 'd') {   // a desk: put its move back in place
         var dg = document.querySelector('#desks .fm[data-fi="' + it[1] + '"]'); if (!dg) return;
-        var m = it[2] || [0, 0, 0, 0, 0]; dg.dataset.dx = f1(+m[0] || 0); dg.dataset.dy = f1(+m[1] || 0); dg.dataset.ro = +m[4] || 0; mvSet(dg); return;
+        var m = it[2] || [0, 0, 0, 0, 0]; dg.dataset.dx = f1(+m[0] || 0); dg.dataset.dy = f1(+m[1] || 0); dg.dataset.ro = +m[4] || 0; mvSet(dg);
+        dg.classList.toggle('ddel', !!m[5]); deskMoved = true; return;
       }
       var now = document.querySelector('#bgwrap .fm[data-fi="' + it[1] + '"]'), fresh = tmp.querySelector('.fm[data-fi="' + it[1] + '"]');
       if (now && fresh) now.replaceWith(fresh);
@@ -186,6 +186,7 @@
         if (after) after.parentNode.insertBefore(fresh, after); else if (lay) lay.appendChild(fresh);
       }
     });
+    if (deskMoved) refreshDesks();   // relayout follows (the Undo button redraws)
     furnPaintSel();
     if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
@@ -209,17 +210,24 @@
     document.querySelectorAll('#desks .fm').forEach(function (dg) {
       var m = FMOVE[dg.dataset.fi], ok = Array.isArray(m) && Math.abs(m[2] - dg.dataset.cx) < 5 && Math.abs(m[3] - dg.dataset.cy) < 5;
       dg.dataset.dx = f1(ok ? +m[0] || 0 : 0); dg.dataset.dy = f1(ok ? +m[1] || 0 : 0); dg.dataset.ro = ok ? +m[4] || 0 : 0; mvSet(dg);
+      dg.classList.toggle('ddel', !!(ok && m[5]));
     });
+    refreshDesks(); relayout();
     furnPaintSel();
   }
   function furnDelete() {
     if (!FURN_EDIT) return;
-    // work desks are seats: never deleted here (only furniture)
-    var gs = [].slice.call(document.querySelectorAll('#bgwrap .fm')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    // furniture and work desks (the user 10 Dec 2026: desks can be deleted). A deleted desk is no seat: it is hidden and
+    // marked gone (its person loses the desk); one Undo step brings it all back.
+    var gs = [].slice.call(document.querySelectorAll(FMQ)).filter(function (x) { return FSEL[x.dataset.fi]; });
     if (!gs.length) return;
-    var FM = FMOVE;
-    pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
-    gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0, 1]; g.remove(); });
+    var FM = FMOVE, desks = gs.filter(function (g) { return g.closest('#desks'); });
+    batch(function () {
+      pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
+      gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0, 1]; if (g.closest('#desks')) g.classList.add('ddel'); else g.remove(); });
+      desks.forEach(function (g) { if (!store.gone[g.dataset.s]) saveGone(g.dataset.s, true); });
+    });
+    if (desks.length) { refreshDesks(); relayout(); }
     FSEL = {}; furnRotIcon();
     if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
@@ -303,6 +311,7 @@
     // one Undo step (the Undo button by Generate, the user 10 Dec 2026): the pieces' moves before this change
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
     gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0]; });
+    if (gs.some(function (g) { return g.closest('#desks'); })) { refreshDesks(); relayout(); }   // the layout changed: benches, markers, Generate follow
     if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   // turn the picked pieces 90° clockwise (the user 10 Dec 2026): one piece turns in place; several turn together round
