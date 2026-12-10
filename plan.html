@@ -2415,6 +2415,7 @@ function MAIN() {
   function dropDeskAt(x, y) { var el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('#desks .dk') : null; }
   document.getElementById('desks').addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'touch' || e.button > 0) return;
+    if (FURN_EDIT) return;   // Edit furniture: desks move as furniture; people never move from desk to desk (the user 10 Dec 2026)
     var d = e.target.closest('.dk'); if (!d) return;
     var r = rowOfDesk(d.dataset.s); if (!r || deskOfRow(r) !== d.dataset.s) return;
     pd = { d: d, r: r, x: e.clientX, y: e.clientY, moving: false, over: null };
