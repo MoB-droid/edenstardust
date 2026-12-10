@@ -1678,14 +1678,16 @@ function cementFill(v) {
   var c = typeof planRGB === 'function' ? planRGB('--plan-cement', '#303030') : [48, 48, 48];
   return 'rgb(' + c.join(',') + ')';
 }
-// skip = stroke numbers not to draw (dimension lines, found by dimStrokes); strokes are counted in drawing order
+// skip = { s: { strokeNo: true }, f: { fillNo: true } }: strokes / fills not to draw (dimension lines, see dimStrokes);
+// both are counted in drawing order, the same in the recording pass and the real one
 function cleanCtx(ctx, skip) {
   if (typeof Proxy !== 'function') return ctx;
-  var n = 0;
+  var ns = 0, nf = 0, S = (skip && skip.s) || {}, F = (skip && skip.f) || {};
   return new Proxy(ctx, {
     get: function (t, k) {
       if (k === 'fillText' || k === 'strokeText') return function () {};
-      if (k === 'stroke') return function () { var i = n++; if (!skip || !skip[i]) return t.stroke.apply(t, arguments); };
+      if (k === 'stroke') return function () { if (!S[ns++]) return t.stroke.apply(t, arguments); };
+      if (k === 'fill') return function () { if (!F[nf++]) return t.fill.apply(t, arguments); };
       var v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
     },
     set: function (t, k, v) {
@@ -1695,51 +1697,95 @@ function cleanCtx(ctx, skip) {
     }
   });
 }
-// a recording pass: every stroke's straight pieces in canvas pixels, in drawing order ({ s: [[x0, y0, x1, y1], …], c: curve })
-function recCtx(ctx, list) {
-  var segs = [], curve = false, cur = null, start = null;
-  function pt(t, x, y) { var m = t.getTransform(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; }
+// a recording pass: every stroke's and fill's straight pieces in canvas pixels, in drawing order
+// strokes: { s: [[x0, y0, x1, y1], …], c: has curves }   fills: { s, c, b: [x0, y0, x1, y1] box of all its points }
+function recCtx(ctx, strokes, fills) {
+  var segs = [], curve = false, cur = null, start = null, box = null;
+  function pt(t, x, y) { var m = t.getTransform(), q = [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; grow(q); return q; }
+  function grow(q) { if (!box) box = [q[0], q[1], q[0], q[1]]; else { box[0] = Math.min(box[0], q[0]); box[1] = Math.min(box[1], q[1]); box[2] = Math.max(box[2], q[0]); box[3] = Math.max(box[3], q[1]); } }
+  function curvePts(t, xs) { for (var i = 0; i + 1 < xs.length; i += 2) pt(t, xs[i], xs[i + 1]); }
   return new Proxy(ctx, {
     get: function (t, k) {
       if (k === 'fillText' || k === 'strokeText') return function () {};
-      if (k === 'beginPath') return function () { segs = []; curve = false; cur = start = null; t.beginPath(); };
+      if (k === 'beginPath') return function () { segs = []; curve = false; cur = start = box = null; t.beginPath(); };
       if (k === 'moveTo') return function (x, y) { cur = start = pt(t, x, y); t.moveTo(x, y); };
       if (k === 'lineTo') return function (x, y) { var q = pt(t, x, y); if (cur) segs.push([cur[0], cur[1], q[0], q[1]]); cur = q; t.lineTo(x, y); };
-      if (k === 'closePath') return function () { if (cur && start) segs.push([cur[0], cur[1], start[0], start[1]]); cur = start; t.closePath(); };
-      if (k === 'bezierCurveTo' || k === 'quadraticCurveTo' || k === 'arc' || k === 'arcTo' || k === 'ellipse' || k === 'rect') return function () { curve = true; return t[k].apply(t, arguments); };
-      if (k === 'stroke') return function () { list.push({ s: segs.slice(), c: curve }); };
+      if (k === 'closePath') return function () { if (cur && start && (cur[0] !== start[0] || cur[1] !== start[1])) segs.push([cur[0], cur[1], start[0], start[1]]); cur = start; t.closePath(); };
+      if (k === 'bezierCurveTo' || k === 'quadraticCurveTo') return function () { curve = true; var a = [].slice.call(arguments); curvePts(t, a); cur = pt(t, a[a.length - 2], a[a.length - 1]); return t[k].apply(t, arguments); };
+      if (k === 'rect') return function (x, y, w, h) { curve = true; pt(t, x, y); pt(t, x + w, y + h); return t.rect(x, y, w, h); };
+      if (k === 'arc' || k === 'arcTo' || k === 'ellipse') return function () { curve = true; return t[k].apply(t, arguments); };
+      if (k === 'stroke') return function () { strokes.push({ s: segs.slice(), c: curve }); };
+      if (k === 'fill') return function () { fills.push({ s: segs.slice(), c: curve, b: box ? box.slice() : null }); };
       var v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
     },
     set: function (t, k, v) { t[k] = v; return true; }
   });
 }
-// Dimension lines (the user 10 Dec 2026, 500TLV L19: drawn black like the walls, so the colour cleaning kept them): a
-// straight axis line whose end carries a 45° tick and a short cross stub (each its own stroke, drawn next to it).
-// k = canvas pixels per PDF point. Returns { strokeNumber: true } for the line, its ticks and stubs.
-function dimStrokes(list, k) {
-  var one = list.map(function (o) {
+// Dimension lines are never part of the plan picture (the user 10 Dec 2026: "erased all the time"), whatever their
+// colour. A dimension = a straight line (any angle, 3 pt or more) with a dimension mark on BOTH ends:
+//   tick   a short slash (1.5-9 pt in all) at 30-60° to the line that crosses the end: one stroke with the end near
+//          its middle, or two strokes of the same slant going out from the end to opposite sides (500TLV L19)
+//   arrow  two short strokes (1.5-9 pt) from the end at 8-35° to the line, one on each side, pointing back along it
+// or a mark on one end and the measure (a number) beside its middle. Also left out: the marks and the short cross
+// stubs (up to 4 pt) at a marked end. Drawings made of many short pieces (circles, chairs) never pass: a mark must
+// cross the end or come in a mirrored pair. k = canvas pixels per PDF point; nums = numbers [{ x, y }] (canvas pixels).
+// Returns { s: { strokeNo: true }, f: {} }.
+function dimStrokes(strokes, k, fills, nums) {
+  nums = nums || [];
+  var tol = 0.6 * k, cell = 5 * k, grid = {};
+  function add(x, y, v) { var kk = Math.floor(x / cell) + ',' + Math.floor(y / cell); (grid[kk] = grid[kk] || []).push(v); }
+  function near(x, y) { var o = [], cx = Math.floor(x / cell), cy = Math.floor(y / cell); for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { var g = grid[(cx + a) + ',' + (cy + b)]; if (g) o = o.concat(g); } return o; }
+  var one = strokes.map(function (o, i) {
     if (o.c || o.s.length !== 1) return null;
-    var g = o.s[0], dx = g[2] - g[0], dy = g[3] - g[1], L = Math.hypot(dx, dy); if (L < 0.5 * k) return null;
-    var a = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 180;
-    var ax = a < 3 || a > 177 ? 'h' : Math.abs(a - 90) < 3 ? 'v' : (Math.abs(a - 45) < 6 || Math.abs(a - 135) < 6) ? 'd' : null;
-    return ax ? { g: g, L: L, ax: ax } : null;
+    var g = o.s[0], dx = g[2] - g[0], dy = g[3] - g[1], L = Math.hypot(dx, dy); if (L < 0.3 * k) return null;
+    return { i: i, g: g, L: L, a: Math.atan2(dy, dx) };
   });
-  var tol = 0.8 * k, skip = {};
-  function at(o, x, y) { return (Math.hypot(o.g[0] - x, o.g[1] - y) < tol) || (Math.hypot(o.g[2] - x, o.g[3] - y) < tol); }
-  for (var i = 0; i < one.length; i++) {
-    var o = one[i]; if (!o || o.ax === 'd' || o.L < 8 * k) continue;
-    var ends = [[o.g[0], o.g[1]], [o.g[2], o.g[3]]], hit = [];
-    ends.forEach(function (e) {
-      var tick = [], stub = [];
-      for (var j = Math.max(0, i - 12); j <= Math.min(one.length - 1, i + 12); j++) {
-        var q = one[j]; if (!q || j === i || q.L > 7 * k || !at(q, e[0], e[1])) continue;
-        if (q.ax === 'd' && q.L > 2 * k) tick.push(j); else if (q.ax !== 'd' && q.ax !== o.ax) stub.push(j);
-      }
-      if (tick.length && stub.length) hit = hit.concat(tick, stub);
-    });
-    if (hit.length) { skip[i] = true; hit.forEach(function (j) { skip[j] = true; }); }
+  one.forEach(function (o) { if (o && o.L <= 9 * k) { add(o.g[0], o.g[1], o); add(o.g[2], o.g[3], o); add((o.g[0] + o.g[2]) / 2, (o.g[1] + o.g[3]) / 2, o); } });
+  function rel(a, b) { var d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d) * 180 / Math.PI; }
+  // q's direction going out from the point (x, y) (its far end), or null when q does not start there
+  function outDir(q, x, y) {
+    if (Math.hypot(q.g[0] - x, q.g[1] - y) < tol) return [q.g[2] - q.g[0], q.g[3] - q.g[1]];
+    if (Math.hypot(q.g[2] - x, q.g[3] - y) < tol) return [q.g[0] - q.g[2], q.g[1] - q.g[3]];
+    return null;
   }
-  return skip;
+  function crossesMid(q, x, y) {
+    var dx = q.g[2] - q.g[0], dy = q.g[3] - q.g[1], t = ((x - q.g[0]) * dx + (y - q.g[1]) * dy) / (q.L * q.L);
+    return t > 0.25 && t < 0.75 && Math.abs((x - q.g[0]) * dy - (y - q.g[1]) * dx) / q.L < tol;
+  }
+  function mark(o, e, inward) {   // the stroke numbers of a dimension mark at end e, or null
+    var ux = inward[0] / o.L, uy = inward[1] / o.L, out = [], slashes = [], arrows = [];
+    near(e[0], e[1]).forEach(function (q) {
+      if (q === o || out.indexOf(q.i) >= 0) return;
+      var r = rel(q.a, o.a);
+      if (r >= 30 && r <= 60 && q.L >= 1.5 * k && crossesMid(q, e[0], e[1])) { slashes.push([q]); return; }
+      var d = outDir(q, e[0], e[1]); if (!d) return;
+      var side = ux * d[1] - uy * d[0], along = (ux * d[0] + uy * d[1]) / q.L;
+      if (r >= 30 && r <= 60 && q.L <= 6 * k) arrows.push({ q: q, half: true, side: side, d: d });
+      else if (r >= 8 && r <= 35 && q.L >= 1.5 * k && along > 0) arrows.push({ q: q, side: side });
+      else if (r >= 80 && q.L <= 4 * k) out.push(q.i);
+    });
+    if (slashes.length) return out.concat(slashes[0][0].i);
+    for (var i = 0; i < arrows.length; i++) for (var j = i + 1; j < arrows.length; j++) {
+      var A = arrows[i], B = arrows[j];
+      if (!!A.half !== !!B.half || A.side * B.side >= 0) continue;
+      if (A.half ? (rel(A.q.a, B.q.a) < 12 && A.d[0] * B.d[0] + A.d[1] * B.d[1] < 0) : Math.abs(rel(A.q.a, o.a) - rel(B.q.a, o.a)) < 6)
+        return out.concat(A.q.i, B.q.i);
+    }
+    return null;
+  }
+  var res = { s: {}, f: {} };
+  one.forEach(function (o) {
+    if (!o || o.L < 3 * k) return;
+    var d = [o.g[2] - o.g[0], o.g[3] - o.g[1]];
+    var m0 = mark(o, [o.g[0], o.g[1]], d), m1 = mark(o, [o.g[2], o.g[3]], [-d[0], -d[1]]);
+    var ok = m0 && m1;
+    if (!ok && (m0 || m1)) {
+      var mx = (o.g[0] + o.g[2]) / 2, my = (o.g[1] + o.g[3]) / 2;
+      ok = nums.some(function (p) { var t = ((p.x - o.g[0]) * d[0] + (p.y - o.g[1]) * d[1]) / (o.L * o.L); return t > 0.2 && t < 0.8 && Math.abs((p.x - o.g[0]) * d[1] - (p.y - o.g[1]) * d[0]) / o.L < 8 * k && Math.hypot(p.x - mx, p.y - my) < Math.max(12 * k, o.L * 0.35); });
+    }
+    if (ok) { res.s[o.i] = true; (m0 || []).concat(m1 || []).forEach(function (i) { res.s[i] = true; }); }
+  });
+  return res;
 }
 function planPicture(page, E, pf, asIs, clean) {
   var W = E[2] - E[0], H = E[3] - E[1], S = Math.min(1.5, Math.sqrt(14e6 / (W * H)));
@@ -1748,9 +1794,17 @@ function planPicture(page, E, pf, asIs, clean) {
   var ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
   // clean: a first pass records the strokes, so dimension lines can be left out of the real drawing
   var first = !clean ? Promise.resolve(null) : (function () {
-    var list = [], c0 = document.createElement('canvas'); c0.width = c.width; c0.height = c.height;
-    return page.render({ canvasContext: recCtx(c0.getContext('2d'), list), viewport: vp }).promise
-      .then(function () { c0.width = c0.height = 1; return dimStrokes(list, vp.scale); }, function () { return null; });
+    var list = [], fl = [], nums = [], c0 = document.createElement('canvas'); c0.width = c.width; c0.height = c.height;
+    var U = window.pdfjsLib && window.pdfjsLib.Util;
+    return page.getTextContent().then(function (tc) {
+      tc.items.forEach(function (it) {
+        if (!U || !/^\s*\d+([.,]\d+)?\s*$/.test(it.str || '')) return;
+        var m = U.transform(vp.transform, it.transform), w = (it.width || 0) * vp.scale, h = (it.height || 0) * vp.scale;
+        var ux = m[0], uy = m[1], n = Math.hypot(ux, uy) || 1;   // the text's own direction (rotated text too)
+        nums.push({ x: m[4] + ux / n * w / 2 + (m[2] / (Math.hypot(m[2], m[3]) || 1)) * h / 2, y: m[5] + uy / n * w / 2 + (m[3] / (Math.hypot(m[2], m[3]) || 1)) * h / 2 });   // the text's middle
+      });
+    }, function () {}).then(function () { return page.render({ canvasContext: recCtx(c0.getContext('2d'), list, fl), viewport: vp }).promise; })
+      .then(function () { c0.width = c0.height = 1; return dimStrokes(list, vp.scale, fl, nums); }, function () { return null; });
   })();
   return first.then(function (skip) { return page.render({ canvasContext: clean ? cleanCtx(ctx, skip) : ctx, viewport: vp }).promise; }).then(function () {
     if (asIs) return new Promise(function (ok, bad) { c.toBlob(function (b) { if (b) ok(b); else bad({ code: 'png' }); }, 'image/png'); });
