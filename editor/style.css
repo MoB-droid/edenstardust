@@ -614,6 +614,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #plan.furnedit #desks .fm { cursor: grab; }
 #desks .dk.ddel { display: none; }
 #plan #fpatch g * { fill: var(--plan-floor) !important; stroke: var(--plan-floor) !important; stroke-width: 12px !important; stroke-linejoin: round; mix-blend-mode: normal; pointer-events: none; }   /* item 15: floor over a moved piece's first place, 6 units (about 12 cm) round it so small lines go too (the user 10 Dec 2026) */   /* a desk deleted in Edit furniture: no seat */
+#plan #fpatch.wide g * { stroke-width: 40px !important; }   /* item 16: walls, glass, doors, core, shell and columns kept by a mask, so the patch cleans 40 cm round the piece */
 #plan.furnedit #desks .fm rect, #plan.furnedit #desks .fm circle.ch { stroke: #BEAC6E; stroke-width: 3; }   /* desks and their chairs gold in edit mode, like the furniture (the user 10 Dec 2026) */
 #plan.furnedit #desks .fm.sel rect, #plan.furnedit #desks .fm.sel circle.ch { stroke: #8C7A3E; stroke-width: 4; }
 #plan.furnedit .furn .fm .ft { stroke: #BEAC6E; stroke-width: 3; }

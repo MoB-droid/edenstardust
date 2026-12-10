@@ -276,6 +276,28 @@ function paintPatches() {
       + R.map(function (b) { return '<rect x="' + f1(b[0] - P4) + '" y="' + f1(b[1] - P4) + '" width="' + f1(b[2] - b[0] + 2 * P4) + '" height="' + f1(b[3] - b[1] + 2 * P4) + '" fill="#000"/>'; }).join('') + '</mask>';
     html += '<g mask="url(#fpopen)">' + open.join('') + '</g>';
   }
+  // item 16 (the user 10 Dec 2026): the building layer (core, shell, columns) and the architecture layer (walls, glass
+  // walls, doors) are never touched; with them known, the patch is wide and cleans every leftover line round the piece
+  // (a plan read before the walls were kept has no wall boxes: it keeps the narrow patch)
+  var K = [], walls = 0, shell = '', lines = '';
+  (LAYOUT.elements && Array.isArray(LAYOUT.elements.rows) ? LAYOUT.elements.rows : []).forEach(function (r) {
+    // the outlines of the core and the shell (their boxes miss parts of the line): kept as a 14-unit band; the patch also
+    // stays inside the shell's contour
+    if (/^(1a|1e)$/.test(String(r.id || '')) && Array.isArray(r.poly) && r.poly.length >= 6 && r.poly.every(isFinite)) {
+      var pts = r.poly.map(function (v) { return f1(v); }).join(' ');
+      lines += '<polygon points="' + pts + '" fill="none" stroke="#000" stroke-width="14" stroke-linejoin="round"/>';
+      if (r.id === '1e') shell = '<polygon points="' + pts + '" fill="#fff"/>';
+    }
+    if (/^(1a|1e|1f|2a|2b|2c)$/.test(String(r.id || '')) && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite)) { K.push(b); if (/^2[ab]$/.test(r.id)) walls++; } });
+  });
+  var wide = walls > 0;
+  P.setAttribute('class', wide ? 'wide' : '');
+  if (wide && html) {
+    var x1 = E[0] - M, y1 = E[1] - M, w1 = E[2] - E[0] + 2 * M, h1 = E[3] - E[1] + 2 * M, P2 = 2;
+    defs += '<mask id="fpkeep" maskUnits="userSpaceOnUse" x="' + x1 + '" y="' + y1 + '" width="' + w1 + '" height="' + h1 + '"><rect x="' + x1 + '" y="' + y1 + '" width="' + w1 + '" height="' + h1 + '" fill="' + (shell ? '#000' : '#fff') + '"/>' + shell
+      + K.map(function (b) { return '<rect x="' + f1(b[0] - P2) + '" y="' + f1(b[1] - P2) + '" width="' + f1(b[2] - b[0] + 2 * P2) + '" height="' + f1(b[3] - b[1] + 2 * P2) + '" fill="#000"/>'; }).join('') + lines + '</mask>';
+    html = '<g mask="url(#fpkeep)">' + html + '</g>';
+  }
   P.innerHTML = (defs ? '<defs>' + defs + '</defs>' : '') + html;
 }
 function furnSvg(L, FMo) {
