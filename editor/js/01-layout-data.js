@@ -2,6 +2,9 @@ var EMBED = {"v": 1794390941597, "extent": [0, 0, 2400, 1700], "margin": 250, "h
 // ---- Layout data. The plan is drawn from EMBED (built by Claude) or, when newer, from the automatic
 // analysis of an uploaded PDF saved in the database (doc plan/current). Upload layout runs that analysis here.
 var LAYOUT = null, ANALYZING = false;
+// the furniture moves of the plan shown (item 10): a private copy of LAYOUT.fmove. A plan read from the database can come
+// back read-only, so changes are made here and saved from here (the user 10 Dec 2026: Undo went back to the start)
+var FMOVE = {};
 // Team colours: the Stardust family (sand, cream, peach, stone…), spread wider in lightness and warmth so teams are
 // easy to tell apart (the user 29 Nov 2026: "keep the old palette, just expand it"): from cream #F3EBDD to dark stone
 // #A99F8E, light and dark alternating; black text on all (contrast 8:1 or more).
@@ -232,7 +235,7 @@ function furnSvg(L) {
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
   // sofas the user moved (item 10, the user 10 Dec 2026): L.fmove[i] = [dx, dy, cx, cy] (cx, cy = where it was read, so a
   // new reading of the furniture never moves a different piece)
-  var FM = L.fmove && typeof L.fmove === 'object' ? L.fmove : {};
+  var FM = L === LAYOUT ? FMOVE : (L.fmove && typeof L.fmove === 'object' ? L.fmove : {});
   // a piece that can be moved in Edit furniture (sofas, armchairs): wrapped in a group shifted by its stored move
   function movable(kind, fi, cx, cy, inner) {
     // mv[4] = turn in degrees (90° steps, the user 10 Dec 2026), round the piece's own centre
@@ -270,6 +273,7 @@ function furnSvg(L) {
 }
 function renderLayout(L) {
   LAYOUT = L;
+  try { FMOVE = JSON.parse(JSON.stringify(L.fmove && typeof L.fmove === 'object' ? L.fmove : {})) || {}; } catch (e) { FMOVE = {}; }
   cropToShell(L);
   var E = L.extent, X0 = E[0], Y0 = E[1], X1 = E[2], Y1 = E[3], M = L.margin || 250;
   var plan = document.getElementById('plan');

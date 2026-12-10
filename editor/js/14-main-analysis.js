@@ -166,7 +166,7 @@
   // Undo of a furniture step: put the stored moves back, redraw the furniture layer and save
   function furnUndo(items) {
     if (!LAYOUT) return;
-    var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
+    var FM = FMOVE;
     items.forEach(function (it) { if (it[2]) FM[it[1]] = it[2]; else delete FM[it[1]]; });
     // redraw only the pieces of this step, in place (the rest of the layer is untouched)
     var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
@@ -187,7 +187,7 @@
     if (!FURN_EDIT) return;
     var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
     if (!gs.length) return;
-    var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
+    var FM = FMOVE;
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
     gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0, 1]; g.remove(); });
     FSEL = {}; furnRotIcon();
@@ -268,7 +268,7 @@
   function mvSet(g) { g.setAttribute('transform', mvTransform(+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.ro || 0, +g.dataset.cx, +g.dataset.cy)); }
   function furnSave(gs) {
     if (!LAYOUT) return;
-    var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
+    var FM = FMOVE;
     // one Undo step (the Undo button by Generate, the user 10 Dec 2026): the pieces' moves before this change
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
     gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0]; });
