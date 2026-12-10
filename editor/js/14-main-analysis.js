@@ -156,6 +156,8 @@
       + '<path d="M' + f1(cx - a) + ' ' + f1(cy) + ' A' + f1(a) + ' ' + f1(a) + ' 0 1 1 ' + f1(cx) + ' ' + f1(cy + a) + '" stroke-width="' + f1(2 * k) + '"/>'
       + '<path class="hd" d="M' + f1(cx - 4 * k) + ' ' + f1(cy + a) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a - 4 * k) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a + 4 * k) + 'Z"/>';   // arrow head at the end: clockwise
     // the trash icon (the user 10 Dec 2026) at the top left corner of the pick: deletes the picked pieces
+    // no trash when only desks are picked: desks are seats and are never deleted here
+    if (!gs.some(function (x) { return x.closest('#bgwrap'); })) { plan.appendChild(g); return; }
     var q = plan.createSVGPoint(); q.x = R.l; q.y = R.t; q = q.matrixTransform(I);
     var tx = q.x - 6 * k, b = 5 * k;
     g.innerHTML += '<g class="furndel" role="button" aria-label="Delete"><title>Delete (key Delete)</title><circle cx="' + f1(tx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
