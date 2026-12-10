@@ -69,7 +69,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #outlines path, #outlines rect { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
 .dk rect { fill: var(--tc, var(--desk)); fill-opacity: 1; stroke: var(--desk-edge); stroke-width: 1.4; }
 /* chairs: a grey dot under each desk's seat edge, drawn before the desk; never shaded */
-.dk circle.ch { fill: #8C8C8C; stroke: none; pointer-events: none; }
+.dk circle.ch { fill: #FFFFFF; stroke: #000000; stroke-width: 1.4; pointer-events: none; }   /* chairs white, black outline, like all furniture (the user 10 Dec 2026) */
 .dk text { fill: var(--tci, var(--ink)); font: 600 15px var(--mono); text-anchor: middle; dominant-baseline: central; }
 .dk { cursor: pointer; }
 /* person names on desks: bigger and bold (set by the user 18 Nov 2026) */
@@ -995,32 +995,33 @@ function roomHi(n) {
 // Hard tops white with a black line; a chair is a grey circle; soft seats dark grey round a lighter seat.
 function furnSvg(L) {
   var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
-  var G = '#8C8C8C', DK = '#787878', LT = '#BEBEBE', top = ' fill="#FFFFFF" stroke="#000000" stroke-width="1.4"', lo = [], hi = [];
+  // all furniture white with a black outline, like the tables (the user 10 Dec 2026)
+  var top = ' fill="#FFFFFF" stroke="#000000" stroke-width="1.4"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
   F.forEach(function (o) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
       if (o.d) return;   // a desk's own chair is drawn with the desk
-      lo.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" fill="' + G + '"/>');
+      lo.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" ' + top + '/>');
     }
     else if ((o.k === 't' || o.k === 'x') && o.b) hi.push(rect(o.b, top));
     else if (o.k === 'o' && o.c) hi.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>');
     else if (o.k === 'b' && o.b) {
       var b = o.b, w = b[2] - b[0], h = b[3] - b[1], v = h > w, n = Math.max(1, o.n | 0), r = Math.min(w, h) * 0.36, q = rect(b, top);
-      for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; q += '<circle cx="' + f1(v ? (b[0] + b[2]) / 2 : b[0] + w * t) + '" cy="' + f1(v ? b[1] + h * t : (b[1] + b[3]) / 2) + '" r="' + f1(r) + '" fill="' + G + '"/>'; }
+      for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; q += '<circle cx="' + f1(v ? (b[0] + b[2]) / 2 : b[0] + w * t) + '" cy="' + f1(v ? b[1] + h * t : (b[1] + b[3]) / 2) + '" r="' + f1(r) + '" ' + top + '/>'; }
       hi.push(q);
     }
     else if (o.k === 's' && o.b) {
       // drawn lying with its back up, then turned so the back is on its side (0 top, 1 right, 2 bottom, 3 left)
       var sb = o.b, cx = (sb[0] + sb[2]) / 2, cy = (sb[1] + sb[3]) / 2, sw = Math.max(sb[2] - sb[0], sb[3] - sb[1]), sh = Math.min(sb[2] - sb[0], sb[3] - sb[1]);
       var x0 = cx - sw / 2, y0 = cy - sh / 2, a = sh * 0.16, sn = Math.max(1, o.n | 0), cw = (sw - 2 * a) / sn;
-      var g = '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(sw) + '" height="' + f1(sh) + '" rx="' + f1(sh * 0.2) + '" fill="' + DK + '"/>';
-      for (var j = 0; j < sn; j++) g += '<rect x="' + f1(x0 + a + cw * j + 1) + '" y="' + f1(y0 + sh * 0.26) + '" width="' + f1(cw - 2) + '" height="' + f1(sh * 0.74) + '" rx="' + f1(sh * 0.1) + '" fill="' + LT + '"/>';
+      var g = '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(sw) + '" height="' + f1(sh) + '" rx="' + f1(sh * 0.2) + '" ' + top + '/>';
+      for (var j = 0; j < sn; j++) g += '<rect x="' + f1(x0 + a + cw * j + 1) + '" y="' + f1(y0 + sh * 0.26) + '" width="' + f1(cw - 2) + '" height="' + f1(sh * 0.74) + '" rx="' + f1(sh * 0.1) + '" ' + top + '/>';
       hi.push('<g transform="rotate(' + ([0, 90, 180, -90][o.a] || 0) + ' ' + f1(cx) + ' ' + f1(cy) + ')">' + g + '</g>');
     }
     else if (o.k === 'a' && o.c) {
       var s = o.s || 45, ax = o.c[0] - s / 2, ay = o.c[1] - s / 2;
-      hi.push('<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" fill="' + DK + '"/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" fill="' + LT + '"/></g>');
+      hi.push('<g transform="rotate(' + f1(o.a || 0) + ' ' + f1(o.c[0]) + ' ' + f1(o.c[1]) + ')"><rect x="' + f1(ax) + '" y="' + f1(ay) + '" width="' + f1(s) + '" height="' + f1(s) + '" rx="' + f1(s * 0.22) + '" ' + top + '/><rect x="' + f1(ax + s * 0.18) + '" y="' + f1(ay + s * 0.24) + '" width="' + f1(s * 0.64) + '" height="' + f1(s * 0.76) + '" rx="' + f1(s * 0.12) + '" ' + top + '/></g>');
     }
   });
   return '<g class="furn" pointer-events="none">' + lo.join('') + hi.join('') + '</g>';
