@@ -13,6 +13,7 @@ function MAIN() {
     var w = fitWidth() * zoomF;
     plan.style.width = Math.floor(w) + 'px';
     wrap.classList.toggle('zoomed', zoomF > 1);
+    if (FURN_EDIT) furnRotIcon();   // the turn icon keeps its size on screen
   }
   btns.forEach(function (b) { b.addEventListener('click', function () {
     zoomF = parseFloat(b.dataset.z) || 1; applyZoom();

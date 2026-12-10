@@ -605,6 +605,11 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .furnbtns { display: flex; gap: 6px; }
 .furnturn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #BEAC6E; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
 .furnturn[hidden] { display: none; }
+#furnrot { cursor: pointer; }
+#furnrot circle { fill: #fff; stroke: #BEAC6E; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+#furnrot path { fill: none; stroke: #000; stroke-linecap: round; }
+#furnrot path.hd { fill: #000; stroke: none; }
+#furnrot:hover circle { fill: #BEAC6E; }
 #plan.furnedit .furn .mv, #plan.furnedit .furn .mv .ft { pointer-events: all; cursor: grab; }
 #plan.furnedit .furn .mv .ft { stroke: #BEAC6E; stroke-width: 3; }
 #plan.furnedit .furn .mv.drag { cursor: grabbing; }

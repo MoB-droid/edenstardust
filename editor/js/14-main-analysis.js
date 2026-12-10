@@ -138,7 +138,26 @@
   // Several at once (the user 10 Dec 2026): drag a box on the empty plan round them, or Shift / Ctrl / Cmd + click to add or
   // remove one; dragging a selected piece moves them all. A move is kept with the layout (plan/current fmove).
   var FSEL = {};
-  function furnPaintSel() { document.querySelectorAll('#bgwrap .mv').forEach(function (g) { g.classList.toggle('sel', FURN_EDIT && !!FSEL[g.dataset.fi]); }); }
+  function furnPaintSel() { document.querySelectorAll('#bgwrap .mv').forEach(function (g) { g.classList.toggle('sel', FURN_EDIT && !!FSEL[g.dataset.fi]); }); furnRotIcon(); }
+  // the turn icon (the user 10 Dec 2026): a small round button at the top right corner of the picked pieces, shown while
+  // something is picked in edit mode; pressing it turns the pick 90°
+  function furnRotIcon() {
+    var old = document.getElementById('furnrot'); if (old) old.remove();
+    if (!FURN_EDIT) return;
+    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    if (!gs.length) return;
+    var R = null;
+    gs.forEach(function (g) { var r = g.getBoundingClientRect(); R = R ? { l: Math.min(R.l, r.left), t: Math.min(R.t, r.top), r: Math.max(R.r, r.right) } : { l: r.left, t: r.top, r: r.right }; });
+    var M = plan.getScreenCTM(); if (!M) return;
+    var I = M.inverse(), k = 1 / (M.a || 1), p = plan.createSVGPoint(); p.x = R.r; p.y = R.t; p = p.matrixTransform(I);
+    var rr = 13 * k, cx = p.x + 6 * k, cy = p.y - 6 * k, a = 7 * k;
+    var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('id', 'furnrot'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'Turn 90 degrees');
+    g.innerHTML = '<title>Turn 90° (key R)</title><circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
+      + '<path d="M' + f1(cx - a) + ' ' + f1(cy) + ' A' + f1(a) + ' ' + f1(a) + ' 0 1 1 ' + f1(cx) + ' ' + f1(cy + a) + '" stroke-width="' + f1(2 * k) + '"/>'
+      + '<path class="hd" d="M' + f1(cx - 4 * k) + ' ' + f1(cy + a) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a - 4 * k) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a + 4 * k) + 'Z"/>';   // arrow head at the end: clockwise
+    plan.appendChild(g);
+  }
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
     if (!FURN_EDIT) FSEL = {};
@@ -154,6 +173,7 @@
   var fd = null, fbox = null;
   plan.addEventListener('pointerdown', function (e) {
     if (!FURN_EDIT || e.button > 0) return;
+    if (e.target.closest('#furnrot')) { e.stopPropagation(); e.preventDefault(); furnTurn(); return; }
     var g = e.target.closest('#bgwrap .mv'), add = e.shiftKey || e.ctrlKey || e.metaKey, p = svgPt(e);
     if (g) {
       e.stopPropagation(); e.preventDefault();
@@ -184,6 +204,7 @@
         var dx = fd.d0[i][0] + mx, dy = fd.d0[i][1] + my;
         g.dataset.dx = f1(dx); g.dataset.dy = f1(dy); mvSet(g);
       });
+      furnRotIcon();
     } else if (fbox) {
       e.preventDefault();
       var q = svgPt(e), x0 = Math.min(fbox.x, q.x), y0 = Math.min(fbox.y, q.y), x1 = Math.max(fbox.x, q.x), y1 = Math.max(fbox.y, q.y);
@@ -228,6 +249,7 @@
       g.dataset.dx = f1(nx - g.dataset.cx); g.dataset.dy = f1(ny - g.dataset.cy);
       g.dataset.ro = ((+g.dataset.ro || 0) + 90) % 360; mvSet(g);
     });
+    furnRotIcon();
     furnSave(gs);
   }
   document.addEventListener('keydown', function (e) {
