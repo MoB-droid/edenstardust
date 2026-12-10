@@ -237,7 +237,7 @@ function furnSvg(L) {
   function movable(kind, fi, cx, cy, inner) {
     // mv[4] = turn in degrees (90° steps, the user 10 Dec 2026), round the piece's own centre
     var mv = FM[fi], dx = 0, dy = 0, ro = 0;
-    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }
+    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { if (mv[5]) return ''; dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }   // mv[5] = 1: deleted by the user
     return '<g class="mv ' + kind + '" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" data-ro="' + ro + '" transform="' + mvTransform(dx, dy, ro, cx, cy) + '">' + inner + '</g>';
   }
   F.forEach(function (o, fi) {

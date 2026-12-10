@@ -624,7 +624,9 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #furnrot circle { fill: #fff; stroke: #BEAC6E; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 #furnrot path { fill: none; stroke: #000; stroke-linecap: round; }
 #furnrot path.hd { fill: #000; stroke: none; }
-#furnrot:hover circle { fill: #BEAC6E; }
+#furnrot > circle:hover, #furnrot .furndel:hover circle { fill: #BEAC6E; }
+#furnrot .furndel path { fill: none; stroke: #000; stroke-linejoin: round; }
+#furnrot .furndel:hover circle { fill: #E8B4B4; }
 #plan.furnedit .furn .mv, #plan.furnedit .furn .mv .ft { pointer-events: all; cursor: grab; }
 #plan.furnedit .furn .mv .ft { stroke: #BEAC6E; stroke-width: 3; }
 #plan.furnedit .furn .mv.drag { cursor: grabbing; }
@@ -1061,7 +1063,7 @@ function furnSvg(L) {
   function movable(kind, fi, cx, cy, inner) {
     // mv[4] = turn in degrees (90° steps, the user 10 Dec 2026), round the piece's own centre
     var mv = FM[fi], dx = 0, dy = 0, ro = 0;
-    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }
+    if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { if (mv[5]) return ''; dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }   // mv[5] = 1: deleted by the user
     return '<g class="mv ' + kind + '" data-fi="' + fi + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" data-ro="' + ro + '" transform="' + mvTransform(dx, dy, ro, cx, cy) + '">' + inner + '</g>';
   }
   F.forEach(function (o, fi) {
@@ -3871,7 +3873,22 @@ function MAIN() {
     g.innerHTML = '<title>Turn 90° (key R)</title><circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
       + '<path d="M' + f1(cx - a) + ' ' + f1(cy) + ' A' + f1(a) + ' ' + f1(a) + ' 0 1 1 ' + f1(cx) + ' ' + f1(cy + a) + '" stroke-width="' + f1(2 * k) + '"/>'
       + '<path class="hd" d="M' + f1(cx - 4 * k) + ' ' + f1(cy + a) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a - 4 * k) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a + 4 * k) + 'Z"/>';   // arrow head at the end: clockwise
+    // the trash icon (the user 10 Dec 2026) at the top left corner of the pick: deletes the picked pieces
+    var q = plan.createSVGPoint(); q.x = R.l; q.y = R.t; q = q.matrixTransform(I);
+    var tx = q.x - 6 * k, b = 5 * k;
+    g.innerHTML += '<g class="furndel" role="button" aria-label="Delete"><title>Delete (key Delete)</title><circle cx="' + f1(tx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
+      + '<path d="M' + f1(tx - b - 1.5 * k) + ' ' + f1(cy - b) + ' H' + f1(tx + b + 1.5 * k) + ' M' + f1(tx - 2 * k) + ' ' + f1(cy - b) + ' V' + f1(cy - b - 2 * k) + ' H' + f1(tx + 2 * k) + ' V' + f1(cy - b)
+      + ' M' + f1(tx - b) + ' ' + f1(cy - b) + ' L' + f1(tx - b + 1 * k) + ' ' + f1(cy + b + 1.5 * k) + ' H' + f1(tx + b - 1 * k) + ' L' + f1(tx + b) + ' ' + f1(cy - b) + '" stroke-width="' + f1(1.8 * k) + '"/></g>';
     plan.appendChild(g);
+  }
+  function furnDelete() {
+    if (!FURN_EDIT) return;
+    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    if (!gs.length) return;
+    var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
+    gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0, 1]; g.remove(); });
+    FSEL = {}; furnRotIcon();
+    if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
@@ -3887,6 +3904,7 @@ function MAIN() {
   var fd = null, fbox = null;
   plan.addEventListener('pointerdown', function (e) {
     if (!FURN_EDIT || e.button > 0) return;
+    if (e.target.closest('#furnrot .furndel')) { e.stopPropagation(); e.preventDefault(); furnDelete(); return; }
     if (e.target.closest('#furnrot')) { e.stopPropagation(); e.preventDefault(); furnTurn(); return; }
     var g = e.target.closest('#bgwrap .mv'), add = e.shiftKey || e.ctrlKey || e.metaKey, p = svgPt(e);
     if (g) {
@@ -3967,9 +3985,11 @@ function MAIN() {
     furnSave(gs);
   }
   document.addEventListener('keydown', function (e) {
-    if (!FURN_EDIT || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'r' && e.key !== 'R')) return;
+    if (!FURN_EDIT || e.ctrlKey || e.metaKey || e.altKey) return;
+    var del = e.key === 'Delete' || e.key === 'Backspace';
+    if (!del && e.key !== 'r' && e.key !== 'R') return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-    e.preventDefault(); furnTurn();
+    e.preventDefault(); if (del) furnDelete(); else furnTurn();
   });
   plan.addEventListener('pointerup', endFurn); plan.addEventListener('pointercancel', endFurn);
   function saveMove(t) {

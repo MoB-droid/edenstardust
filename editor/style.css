@@ -607,7 +607,9 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #furnrot circle { fill: #fff; stroke: #BEAC6E; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 #furnrot path { fill: none; stroke: #000; stroke-linecap: round; }
 #furnrot path.hd { fill: #000; stroke: none; }
-#furnrot:hover circle { fill: #BEAC6E; }
+#furnrot > circle:hover, #furnrot .furndel:hover circle { fill: #BEAC6E; }
+#furnrot .furndel path { fill: none; stroke: #000; stroke-linejoin: round; }
+#furnrot .furndel:hover circle { fill: #E8B4B4; }
 #plan.furnedit .furn .mv, #plan.furnedit .furn .mv .ft { pointer-events: all; cursor: grab; }
 #plan.furnedit .furn .mv .ft { stroke: #BEAC6E; stroke-width: 3; }
 #plan.furnedit .furn .mv.drag { cursor: grabbing; }

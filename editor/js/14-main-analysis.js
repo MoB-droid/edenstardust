@@ -155,7 +155,22 @@
     g.innerHTML = '<title>Turn 90° (key R)</title><circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
       + '<path d="M' + f1(cx - a) + ' ' + f1(cy) + ' A' + f1(a) + ' ' + f1(a) + ' 0 1 1 ' + f1(cx) + ' ' + f1(cy + a) + '" stroke-width="' + f1(2 * k) + '"/>'
       + '<path class="hd" d="M' + f1(cx - 4 * k) + ' ' + f1(cy + a) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a - 4 * k) + ' L' + f1(cx + 1.5 * k) + ' ' + f1(cy + a + 4 * k) + 'Z"/>';   // arrow head at the end: clockwise
+    // the trash icon (the user 10 Dec 2026) at the top left corner of the pick: deletes the picked pieces
+    var q = plan.createSVGPoint(); q.x = R.l; q.y = R.t; q = q.matrixTransform(I);
+    var tx = q.x - 6 * k, b = 5 * k;
+    g.innerHTML += '<g class="furndel" role="button" aria-label="Delete"><title>Delete (key Delete)</title><circle cx="' + f1(tx) + '" cy="' + f1(cy) + '" r="' + f1(rr) + '"/>'
+      + '<path d="M' + f1(tx - b - 1.5 * k) + ' ' + f1(cy - b) + ' H' + f1(tx + b + 1.5 * k) + ' M' + f1(tx - 2 * k) + ' ' + f1(cy - b) + ' V' + f1(cy - b - 2 * k) + ' H' + f1(tx + 2 * k) + ' V' + f1(cy - b)
+      + ' M' + f1(tx - b) + ' ' + f1(cy - b) + ' L' + f1(tx - b + 1 * k) + ' ' + f1(cy + b + 1.5 * k) + ' H' + f1(tx + b - 1 * k) + ' L' + f1(tx + b) + ' ' + f1(cy - b) + '" stroke-width="' + f1(1.8 * k) + '"/></g>';
     plan.appendChild(g);
+  }
+  function furnDelete() {
+    if (!FURN_EDIT) return;
+    var gs = [].slice.call(document.querySelectorAll('#bgwrap .mv')).filter(function (x) { return FSEL[x.dataset.fi]; });
+    if (!gs.length) return;
+    var FM = LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : (LAYOUT.fmove = {});
+    gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0, 1]; g.remove(); });
+    FSEL = {}; furnRotIcon();
+    if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
@@ -171,6 +186,7 @@
   var fd = null, fbox = null;
   plan.addEventListener('pointerdown', function (e) {
     if (!FURN_EDIT || e.button > 0) return;
+    if (e.target.closest('#furnrot .furndel')) { e.stopPropagation(); e.preventDefault(); furnDelete(); return; }
     if (e.target.closest('#furnrot')) { e.stopPropagation(); e.preventDefault(); furnTurn(); return; }
     var g = e.target.closest('#bgwrap .mv'), add = e.shiftKey || e.ctrlKey || e.metaKey, p = svgPt(e);
     if (g) {
@@ -251,9 +267,11 @@
     furnSave(gs);
   }
   document.addEventListener('keydown', function (e) {
-    if (!FURN_EDIT || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'r' && e.key !== 'R')) return;
+    if (!FURN_EDIT || e.ctrlKey || e.metaKey || e.altKey) return;
+    var del = e.key === 'Delete' || e.key === 'Backspace';
+    if (!del && e.key !== 'r' && e.key !== 'R') return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-    e.preventDefault(); furnTurn();
+    e.preventDefault(); if (del) furnDelete(); else furnTurn();
   });
   plan.addEventListener('pointerup', endFurn); plan.addEventListener('pointercancel', endFurn);
   function saveMove(t) {
