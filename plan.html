@@ -1041,7 +1041,11 @@ function renderLayout(L) {
     bg += '<defs><mask id="shellmask" maskUnits="userSpaceOnUse" x="' + VX + '" y="' + VY + '" width="' + VW + '" height="' + VH + '"><polygon points="' + pts.join(' ') + '" fill="#fff" stroke="#fff" stroke-width="' + f1(2 * (L.clipPad || 0)) + '" stroke-linejoin="round"/></mask></defs>';
     mask = ' mask="url(#shellmask)"';
   }
-  if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><image id="bgimage" href="' + xesc(window.__blobUrl ? window.__blobUrl(L.img) : L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g>';
+  // the default wall shade (the user 10 Dec 2026): any light grey ink of the drawing (about #8C8C8C–#E6E6E6: walls the
+  // brain did not read) shows mid grey #828282 like the interior walls; darker ink and the white paper stay as they are
+  if (L.img) bg += '<defs><filter id="midgrey" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer>'
+    + '<feFuncR type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/><feFuncG type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/><feFuncB type="table" tableValues="0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4 0.45 0.5 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.51 0.8 1"/></feComponentTransfer></filter></defs>';
+  if (L.img) bg += '<g class="bgimg' + (L.asIs ? ' asis' : '') + '"' + mask + '><g filter="url(#midgrey)"><image id="bgimage" href="' + xesc(window.__blobUrl ? window.__blobUrl(L.img) : L.img) + '" x="' + IB[0] + '" y="' + IB[1] + '" width="' + (IB[2] - IB[0]) + '" height="' + (IB[3] - IB[1]) + '"/></g></g>';
   // the warm plan look (the user 8 Dec 2026, as on the older Seat Plan): the picture faded, the floor plate filled warm
   // (multiplied over the picture) and a thin black line on its outer line
   if (SP && L.asIs) {
