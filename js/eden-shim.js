@@ -61,7 +61,7 @@
   function rowFromCache() {
     var cur = colOf('plan').current || {}, t = colOf('meta').title;
     var title = (t && t.name) || cur.heading || 'New floor';
-    return { title: String(title).replace(/^Layout\s*·\s*/, '').slice(0, 120) || 'New floor', seats: (cur.desks || []).length, thumb: cur.imgAsset || null };
+    return { title: String(title).replace(/^Layout\s*·\s*/, '').slice(0, 120) || 'New floor', seats: (cur.desks || []).length, thumb: cur.thumbAsset || cur.imgAsset || null };   // the coloured plan picture made by the editor, else the raw drawing
   }
   // layout and title changes update the dashboard row right away (the page may reload next); the rest just mark the time
   function afterWrite(c, id) {
