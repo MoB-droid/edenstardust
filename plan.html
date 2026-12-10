@@ -616,7 +616,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 
 /* LAY OUT header: Program table + Refresh on the right (the user 2 Dec 2026) */
 .layhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-/* Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): top right of the LAY OUT box; in edit mode sofas and armchairs move */
+/* Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): top right of the LAY OUT box; in edit mode all furniture but the fixed pieces moves */
 .furnbtn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
 .furnbtn[aria-pressed="true"] { background: #000; color: #fff; }
 .furnbtns { display: flex; gap: 6px; }
@@ -1073,14 +1073,16 @@ function furnSvg(L) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
       if (o.d) return;   // a desk's own chair is drawn with the desk
-      lo.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" ' + top + '/>');
+      lo.push(movable('chair', fi, o.c[0], o.c[1], '<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" ' + top + '/>'));
     }
-    else if ((o.k === 't' || o.k === 'x') && o.b) hi.push(rect(o.b, top));
-    else if (o.k === 'o' && o.c) hi.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>');
+    // fixed furniture (k 'x': reception counter, kitchen, island) never moves; every other piece can (the user 10 Dec 2026)
+    else if (o.k === 'x' && o.b) hi.push(rect(o.b, top));
+    else if (o.k === 't' && o.b) hi.push(movable('table', fi, (o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2, rect(o.b, top)));
+    else if (o.k === 'o' && o.c) hi.push(movable('table', fi, o.c[0], o.c[1], '<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>'));
     else if (o.k === 'b' && o.b) {
       var b = o.b, w = b[2] - b[0], h = b[3] - b[1], v = h > w, n = Math.max(1, o.n | 0), r = Math.min(w, h) * 0.36, q = rect(b, top);
       for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; q += '<circle cx="' + f1(v ? (b[0] + b[2]) / 2 : b[0] + w * t) + '" cy="' + f1(v ? b[1] + h * t : (b[1] + b[3]) / 2) + '" r="' + f1(r) + '" ' + top + '/>'; }
-      hi.push(q);
+      hi.push(movable('bench', fi, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, q));
     }
     else if (o.k === 's' && o.b) {
       // drawn lying with its back up, then turned so the back is on its side (0 top, 1 right, 2 bottom, 3 left)
@@ -3676,8 +3678,8 @@ function MAIN() {
     el.innerHTML =
       // the Layout box: seat totals and seats by type in a thin frame with its name (the user 29 Nov 2026)
       '<div class="cgroup laygrp"><div class="layhead"><h2 class="laytitle" style="font-size:' + ((document.querySelector('.tabletitle h2') || {}).style || {}).fontSize + '">Lay Out</h2>'
-      // Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): sofas and armchairs for now; viewers never see it
-      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<span class="furnbtns"><button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button></span>' : '')
+      // Edit furniture / Lock furniture (item 10, the user 10 Dec 2026): all furniture except the fixed pieces; viewers never see it
+      + (LAYOUT && LAYOUT.img && window.__edenRole !== 'viewer' ? '<span class="furnbtns"><button type="button" class="furnbtn" aria-pressed="' + (FURN_EDIT ? 'true' : 'false') + '" title="' + (FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the furniture on the plan (fixed furniture stays)') + '">' + (FURN_EDIT ? 'Lock furniture' : 'Edit furniture') + '</button></span>' : '')
       + '</div><div class="sum-stats">'
       + '<button type="button" class="st" data-ty="all" data-k="total" aria-pressed="false" title="Show all seats on the plan"><b>' + total + '</b><span>Total seats</span></button>'
       + '<button type="button" class="st used" data-ty="all" data-k="used" aria-pressed="false" title="Show the used seats on the plan"><b>' + used + '</b><span>Used</span></button>'
@@ -3855,7 +3857,7 @@ function MAIN() {
     var p = plan.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     return p.matrixTransform(plan.getScreenCTM().inverse());
   }
-  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas and armchairs can be dragged; Lock furniture ends it.
+  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the furniture (not the fixed pieces) can be dragged; Lock furniture ends it.
   // Several at once (the user 10 Dec 2026): drag a box on the empty plan round them, or Shift / Ctrl / Cmd + click to add or
   // remove one; dragging a selected piece moves them all. A move is kept with the layout (plan/current fmove).
   var FSEL = {};
@@ -3923,7 +3925,7 @@ function MAIN() {
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
-      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan (drag a box round several to move them together)';
+      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the furniture on the plan (fixed furniture stays) (drag a box round several to move them together)';
     });
   }
   var fd = null, fbox = null;

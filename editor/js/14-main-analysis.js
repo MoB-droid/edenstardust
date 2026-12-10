@@ -133,7 +133,7 @@
     var p = plan.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
     return p.matrixTransform(plan.getScreenCTM().inverse());
   }
-  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the sofas and armchairs can be dragged; Lock furniture ends it.
+  // ---- Edit furniture (item 10, the user 10 Dec 2026): in edit mode the furniture (not the fixed pieces) can be dragged; Lock furniture ends it.
   // Several at once (the user 10 Dec 2026): drag a box on the empty plan round them, or Shift / Ctrl / Cmd + click to add or
   // remove one; dragging a selected piece moves them all. A move is kept with the layout (plan/current fmove).
   var FSEL = {};
@@ -201,7 +201,7 @@
     document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
-      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the sofas and armchairs on the plan (drag a box round several to move them together)';
+      b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the furniture on the plan (fixed furniture stays) (drag a box round several to move them together)';
     });
   }
   var fd = null, fbox = null;

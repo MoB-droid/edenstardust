@@ -247,14 +247,16 @@ function furnSvg(L) {
     if (!o) return;
     if (o.k === 'c' && o.c) {
       if (o.d) return;   // a desk's own chair is drawn with the desk
-      lo.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" ' + top + '/>');
+      lo.push(movable('chair', fi, o.c[0], o.c[1], '<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" ' + top + '/>'));
     }
-    else if ((o.k === 't' || o.k === 'x') && o.b) hi.push(rect(o.b, top));
-    else if (o.k === 'o' && o.c) hi.push('<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>');
+    // fixed furniture (k 'x': reception counter, kitchen, island) never moves; every other piece can (the user 10 Dec 2026)
+    else if (o.k === 'x' && o.b) hi.push(rect(o.b, top));
+    else if (o.k === 't' && o.b) hi.push(movable('table', fi, (o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2, rect(o.b, top)));
+    else if (o.k === 'o' && o.c) hi.push(movable('table', fi, o.c[0], o.c[1], '<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>'));
     else if (o.k === 'b' && o.b) {
       var b = o.b, w = b[2] - b[0], h = b[3] - b[1], v = h > w, n = Math.max(1, o.n | 0), r = Math.min(w, h) * 0.36, q = rect(b, top);
       for (var i = 0; i < n; i++) { var t = (i + 0.5) / n; q += '<circle cx="' + f1(v ? (b[0] + b[2]) / 2 : b[0] + w * t) + '" cy="' + f1(v ? b[1] + h * t : (b[1] + b[3]) / 2) + '" r="' + f1(r) + '" ' + top + '/>'; }
-      hi.push(q);
+      hi.push(movable('bench', fi, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, q));
     }
     else if (o.k === 's' && o.b) {
       // drawn lying with its back up, then turned so the back is on its side (0 top, 1 right, 2 bottom, 3 left)
