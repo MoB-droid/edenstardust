@@ -4,7 +4,7 @@
 // the copy; changes then go to that milestone only, earlier ones stay as they were. Switching reloads the page.
 // seat types R2…R10: a desk in a closed room for N people (set by the user 24 Nov 2026)
 var R_TYPES = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
-var MS_COLS = { names: 1, teams: 1, need: 1, moves: 1, assign: 1, deleted: 1, gone: 1, added: 1, flags: 1, pseat: 1, ptype: 1, pkind: 1, pinfo: 1 };
+var MS_COLS = { names: 1, teams: 1, need: 1, moves: 1, assign: 1, deleted: 1, gone: 1, added: 1, flags: 1, pseat: 1, ptype: 1, pkind: 1, pinfo: 1, fmove: 1 };   // fmove: furniture moves, per scenario (the user 10 Dec 2026)
 var MS = { list: [{ id: 'm0', label: '' }], active: 'm0', db: null };
 function msCol(c, id) { id = id || MS.active; return MS_COLS[c] && id !== 'm0' ? c + '@' + id : c; }
 // the editor's db, routed to the milestone shown. Live listeners are kept so a switch re-points them in place (no reload:

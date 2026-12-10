@@ -187,7 +187,30 @@
       }
     });
     furnPaintSel();
-    if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
+    if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
+  }
+  // Furniture moves belong to the scenario shown (collection fmove, doc current: { m: moves }; the user 10 Dec 2026): a new
+  // scenario starts as a copy of the one before it, and moving furniture in one never changes another. A scenario with no
+  // moves of its own yet uses the moves the plan kept before (plan/current fmove).
+  function furnLoad(snap) {
+    var doc = snap && snap.docs ? snap.docs.filter(function (x) { return x.id === 'current'; })[0] : null, b = doc && doc.data();
+    var src = b && b.m && typeof b.m === 'object' ? b.m : (LAYOUT && LAYOUT.fmove && typeof LAYOUT.fmove === 'object' ? LAYOUT.fmove : {});
+    var next; try { next = JSON.parse(JSON.stringify(src)) || {}; } catch (e) { next = {}; }
+    if (JSON.stringify(next) === JSON.stringify(FMOVE)) return;
+    if (fd) return;   // never while a piece is being dragged
+    FMOVE = next; furnRedrawAll();
+  }
+  function furnRedrawAll() {
+    if (!LAYOUT) return;
+    var old = document.querySelector('#bgwrap g.furn'), tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tmp.innerHTML = furnSvg(LAYOUT);
+    var fresh = tmp.firstChild;
+    if (old && fresh) old.parentNode.replaceChild(fresh, old); else if (fresh) document.getElementById('bgwrap').appendChild(fresh); else if (old) old.remove();
+    document.querySelectorAll('#desks .fm').forEach(function (dg) {
+      var m = FMOVE[dg.dataset.fi], ok = Array.isArray(m) && Math.abs(m[2] - dg.dataset.cx) < 5 && Math.abs(m[3] - dg.dataset.cy) < 5;
+      dg.dataset.dx = f1(ok ? +m[0] || 0 : 0); dg.dataset.dy = f1(ok ? +m[1] || 0 : 0); dg.dataset.ro = ok ? +m[4] || 0 : 0; mvSet(dg);
+    });
+    furnPaintSel();
   }
   function furnDelete() {
     if (!FURN_EDIT) return;
@@ -198,7 +221,7 @@
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
     gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx || 0, +g.dataset.dy || 0, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0, 1]; g.remove(); });
     FSEL = {}; furnRotIcon();
-    if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
+    if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   function furnEdit(on) {
     FURN_EDIT = !!on && window.__edenRole !== 'viewer';
@@ -280,7 +303,7 @@
     // one Undo step (the Undo button by Generate, the user 10 Dec 2026): the pieces' moves before this change
     pushStep(gs.map(function (g) { return ['fmove', g.dataset.fi, clone(FM[g.dataset.fi]) || null]; }));
     gs.forEach(function (g) { FM[g.dataset.fi] = [+g.dataset.dx, +g.dataset.dy, +g.dataset.cx, +g.dataset.cy, +g.dataset.ro || 0]; });
-    if (db) db.doc('plan/current').update({ fmove: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
+    if (db) db.collection('fmove').doc('current').set({ m: FM }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
   }
   // turn the picked pieces 90° clockwise (the user 10 Dec 2026): one piece turns in place; several turn together round
   // the middle of the pick, keeping their places to each other. The turn icon on the pick or the R key.
