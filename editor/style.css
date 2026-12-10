@@ -669,7 +669,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 /* LAY OUT: seats by type and meeting rooms fold under one line (the user 6 Dec 2026) */
 .laydet { display: grid; gap: 10px; }
 .fold.laydet-tog { font: 600 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 0; justify-self: start; }
-.fold.laydet-tog .car { border-left-width: 8px; border-top-width: 6px; border-bottom-width: 6px; border-left-color: var(--muted); }
+.fold.laydet-tog .car { border-left-width: 10px; border-top-width: 7px; border-bottom-width: 7px; border-left-color: var(--fg); }   /* same triangle as PROGRAM (the user 10 Dec 2026) */
 .laydet-body { display: grid; gap: 10px; }
 .laydet-body[hidden] { display: none; }
 /* Release 8 Dec 2026 (the user): Linked program in the Upload bar, one message bar under Generate,
