@@ -62,7 +62,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
    thin black outer and core lines, as on the older Seat Plan */
 #plan .bgimg.asis[mask] { filter: var(--img-filter); opacity: var(--img-op); }   /* the drawing as the PDF has it, full strength (update 15, the user 9 Dec 2026) */
 #plan .floorfill { fill: rgb(248, 247, 244); mix-blend-mode: multiply; pointer-events: none; }
-#plan .cement { fill: #787878; pointer-events: none; }   /* cement walls: one grey on every plan (the user 10 Dec 2026) */
+#plan .cement { fill: #303030; pointer-events: none; }   /* cement walls: one dark grey on every plan (the user 10 Dec 2026; #787878 was too light) */
 #plan .floorline { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
 /* thin black lines on the building shell and the core */
 #outlines path, #outlines rect { fill: none; stroke: #000000; stroke-width: 2; stroke-linejoin: miter; pointer-events: none; }
@@ -1056,7 +1056,7 @@ function renderLayout(L) {
     bg += '<defs>' + paper + '</defs><path class="floorfill" mask="url(#papermask)" fill-rule="evenodd" d="' + dOf(SP) + (CP ? dOf(CP) : '') + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
   // cement walls (core walls and columns, as the brain read them) in one fixed grey on every plan (the user 10 Dec 2026:
-  // each PDF draws its cement in its own grey; now always #787878): the drawing's ink inside those wall pieces is painted
+  // each PDF draws its cement in its own grey; now always #303030): the drawing's ink inside those wall pieces is painted
   // in that grey, the paper between hatch lines stays as it is
   var CW = L.img ? cementBoxes(L) : [];
   if (CW.length) {

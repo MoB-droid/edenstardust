@@ -258,7 +258,7 @@ function renderLayout(L) {
     bg += '<defs>' + paper + '</defs><path class="floorfill" mask="url(#papermask)" fill-rule="evenodd" d="' + dOf(SP) + (CP ? dOf(CP) : '') + '"/><polygon class="floorline" points="' + line(SP) + '"/>';
   }
   // cement walls (core walls and columns, as the brain read them) in one fixed grey on every plan (the user 10 Dec 2026:
-  // each PDF draws its cement in its own grey; now always #787878): the drawing's ink inside those wall pieces is painted
+  // each PDF draws its cement in its own grey; now always #303030): the drawing's ink inside those wall pieces is painted
   // in that grey, the paper between hatch lines stays as it is
   var CW = L.img ? cementBoxes(L) : [];
   if (CW.length) {
