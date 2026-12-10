@@ -333,7 +333,11 @@
   var FLOOR = [243, 240, 232];   // #F3F0E8 (a bit less white, update 16)
   function paintFloor() {
     var old = document.getElementById('floorplate'); if (old) old.remove();
+    var oldL = document.getElementById('outlines'); if (oldL) oldL.remove();
     if (!SHELL) return;
+    // one source for the plan look (the user 10 Dec 2026): where the layout already drew the floor fill and the outer
+    // line from the clean 1e contour (renderLayout, .floorfill / .floorline), the rough grid fill and line are not drawn
+    if (document.querySelector('#bgwrap .floorfill')) return;
     try {
       var c = document.createElement('canvas'); c.width = SHELL.cols; c.height = SHELL.rows;
       var CP = polyOf(LAYOUT, /core/i);
