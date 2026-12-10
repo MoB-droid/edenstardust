@@ -109,6 +109,30 @@ function cropToShell(L) {
 // the floor plate's outer line, a room against the core just inside the core's contour, any other room at the nearer
 // of the two. Room outlines come from the ANALYSIS rows (polys, plan units).
 var ROOM_ROWS = ['3d', '3e', '3f', '3g', '3h', '3j', '5a', '5b', '5c', '5d'], ROOMS = [];
+// the white core area (update 17): the core contour, but never past the core's own cement walls (the user 10 Dec 2026,
+// 500TLV L19: the contour ran on down a corridor and left a white strip in the floor). Clipped to the box round the core's
+// wall pieces (plus 20 cm); without wall pieces, the contour as it is.
+function coreWhite(L) {
+  var CP = polyOf(L, /core/i); if (!CP) return null;
+  var W = cementBoxes(L, /^cement core/i); if (!W.length) return CP;
+  var pad = 0.2 * (+L.scale > 0 ? +L.scale : 50), B = [Infinity, Infinity, -Infinity, -Infinity];
+  W.forEach(function (b) { B[0] = Math.min(B[0], b[0]); B[1] = Math.min(B[1], b[1]); B[2] = Math.max(B[2], b[2]); B[3] = Math.max(B[3], b[3]); });
+  B = [B[0] - pad, B[1] - pad, B[2] + pad, B[3] + pad];
+  var P = []; for (var i = 0; i < CP.length; i += 2) P.push([CP[i], CP[i + 1]]);
+  // Sutherland-Hodgman: clip by each side of the box
+  [[0, 1, B[0]], [0, -1, B[2]], [1, 1, B[1]], [1, -1, B[3]]].forEach(function (e) {
+    var ax = e[0], sg = e[1], v = e[2], out = [];
+    function ins(p) { return sg > 0 ? p[ax] >= v : p[ax] <= v; }
+    for (var j = 0; j < P.length; j++) {
+      var cu = P[j], pr = P[(j + P.length - 1) % P.length];
+      if (ins(cu)) { if (!ins(pr)) out.push(cut(pr, cu)); out.push(cu); } else if (ins(pr)) out.push(cut(pr, cu));
+    }
+    function cut(p, q) { var t = (v - p[ax]) / (q[ax] - p[ax]); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }
+    P = out;
+  });
+  if (P.length < 3) return null;
+  var R = []; P.forEach(function (p) { R.push(p[0], p[1]); }); return R;
+}
 // a plan colour from the PLAN LOOK block in style.css (the one source); [r, g, b] 0-255
 function planRGB(name, dflt) {
   var v = ''; try { v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); } catch (e) {}
@@ -261,7 +285,7 @@ function renderLayout(L) {
     var line = function (P) { var q = []; for (var k = 0; k < P.length; k += 2) q.push(f1(P[k]) + ',' + f1(P[k + 1])); return q.join(' '); };
     // no line on the core's contour (the user 8 Dec 2026, update 11)
     // inside the core's contour the background stays white, like outside the floor plate (update 17, the user 9 Dec 2026)
-    var CP = polyOf(L, /core/i), dOf = function (P) { return 'M' + line(P).split(' ').join('L') + 'Z'; };
+    var CP = coreWhite(L), dOf = function (P) { return 'M' + line(P).split(' ').join('L') + 'Z'; };
     // the warm tint goes only on the white paper of the drawing: cement walls, lines and furniture keep the PDF's own
     // grey (the user 10 Dec 2026: the core's cement walls showed two shades, warm outside the core contour, grey inside)
     var paper = '<filter id="paperonly" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>'

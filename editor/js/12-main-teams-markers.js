@@ -340,7 +340,7 @@
     if (document.querySelector('#bgwrap .floorfill')) return;
     try {
       var c = document.createElement('canvas'); c.width = SHELL.cols; c.height = SHELL.rows;
-      var CP = polyOf(LAYOUT, /core/i);
+      var CP = coreWhite(LAYOUT);
       var ctx = c.getContext('2d'), im = ctx.createImageData(SHELL.cols, SHELL.rows), d = im.data;
       for (var i = 0; i < SHELL.g.length; i++) {
         var inside = SHELL.g[i] !== 1;
