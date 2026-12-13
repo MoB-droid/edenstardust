@@ -283,12 +283,14 @@ function paintPatches() {
   (LAYOUT.elements && Array.isArray(LAYOUT.elements.rows) ? LAYOUT.elements.rows : []).forEach(function (r) {
     // the outlines of the core and the shell (their boxes miss parts of the line): kept as a 14-unit band; the patch also
     // stays inside the shell's contour
-    if (/^(1a|1e)$/.test(String(r.id || '')) && Array.isArray(r.poly) && r.poly.length >= 6 && r.poly.every(isFinite)) {
+    // by name, not number (the brain renumbered section 1 on 13 Dec 2026: core contour 1a, facade 1f, columns 1g)
+    var nm = String(r.name || ''), isCore = /^cement core/i.test(nm), isShell = /^facade/i.test(nm);
+    if ((isCore || isShell) && Array.isArray(r.poly) && r.poly.length >= 6 && r.poly.every(isFinite)) {
       var pts = r.poly.map(function (v) { return f1(v); }).join(' ');
       lines += '<polygon points="' + pts + '" fill="none" stroke="#000" stroke-width="14" stroke-linejoin="round"/>';
-      if (r.id === '1e') shell = '<polygon points="' + pts + '" fill="#fff"/>';
+      if (isShell) shell = '<polygon points="' + pts + '" fill="#fff"/>';
     }
-    if (/^(1a|1e|1f|2a|2b|2c)$/.test(String(r.id || '')) && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite)) { K.push(b); if (/^2[ab]$/.test(r.id)) walls++; } });
+    if ((isCore || isShell || /^columns/i.test(nm) || /^2[abc]$/.test(String(r.id || ''))) && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite)) { K.push(b); if (/^2[ab]$/.test(r.id)) walls++; } });
   });
   var wide = walls > 0;
   P.setAttribute('class', wide ? 'wide' : '');
