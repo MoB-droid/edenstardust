@@ -118,10 +118,10 @@
       ctx.font = '600 ' + (40 * k) + 'px ' + F; ctx.fillText(title, x, y + 38 * k);
       ctx.font = '600 ' + (28 * k) + 'px ' + F; ctx.fillText('Option ' + no + '  ·  ' + day, x, y + 76 * k);
       ctx.fillStyle = '#6E6E6E'; ctx.font = '500 ' + (22 * k) + 'px ' + M; ctx.fillText('edenstardust.com', x, y + 108 * k);
-      ctx.fillStyle = '#BEAC6E'; ctx.fillRect(pad, headH - 6 * k, W - 2 * pad, 3 * k);
+      ctx.fillStyle = '#E6C489'; ctx.fillRect(pad, headH - 6 * k, W - 2 * pad, 3 * k);
       // summary: total / used / available
       var top = headH + 20 * k, tw = (W - 2 * pad - 2 * gap) / 3;
-      [[sum.total, 'TOTAL SEATS', '#000000'], [sum.used, 'USED', '#000000'], [Math.max(0, sum.total - sum.used), 'AVAILABLE', '#BEAC6E']].forEach(function (t, i) {
+      [[sum.total, 'TOTAL SEATS', '#000000'], [sum.used, 'USED', '#000000'], [Math.max(0, sum.total - sum.used), 'AVAILABLE', '#E6C489']].forEach(function (t, i) {
         var tx = pad + i * (tw + gap);
         rrect(ctx, tx, top, tw, tileH - 10 * k, 14 * k); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#E5E5E5'; ctx.stroke();
         ctx.fillStyle = t[2]; ctx.font = '700 ' + (46 * k) + 'px ' + F; ctx.fillText(String(t[0]), tx + 22 * k, top + 52 * k);

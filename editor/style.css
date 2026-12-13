@@ -1,9 +1,9 @@
 /* Layout: zoomable plan with numbered desks and team markers outside the shell, then one foldable seats table. */
 :root {
-  /* brand palette (Stardust guidelines): gold #BEAC6E, black #000000, greys #E5E5E5 / #F7F7F7, white #FFFFFF */
+  /* brand palette (Stardust guidelines): cream #E6C489 (Starlight cream #F3D9A4 on dark), black #000000, greys #E5E5E5 / #F7F7F7, white #FFFFFF */
   --bg: #F7F7F7; --paper: #FFFFFF; --fg: #000000; --muted: #6E6E6E; --line: #E5E5E5;
-  --desk: #E5E5E5; --desk-edge: #000000; --ink: #000000; --accent: #BEAC6E; --pill: #000000; --pill-ink: #FFFFFF;
-  --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #BEAC6E; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: none; --img-op: 1;
+  --desk: #E5E5E5; --desk-edge: #000000; --ink: #000000; --accent: #E6C489; --pill: #000000; --pill-ink: #FFFFFF;
+  --clash: #d92d20; --clash-ink: #5c0d06; --team-hi: #E6C489; --team-hi-ink: #000000; --plan: #FFFFFF; --img-filter: none; --img-op: 1;
   /* PLAN LOOK: the one place for the plan's colours (locked by the user 10 Dec 2026). The page reads these; change here only.
      The floor inside the core contour has no tint (white paper, update 17). */
   --plan-floor: #F8F7F4;      /* floor plate (warm white) */
@@ -301,7 +301,7 @@ main > section.stack { display: grid; gap: 10px; }
 .tn[data-flag]::after { content: "  ⚠ " attr(data-flag); color: var(--clash); font: 500 12px var(--display); white-space: nowrap; }
 .notes { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; display: grid; gap: 4px; max-width: 75ch; }
 /* buttons use the brand palette: black buttons, gold frames, grey when off */
-:root { --btn: #000000; --btn-hover: #333333; --btn-ink: #FFFFFF; --btn-soft: #BEAC6E; --btn-off: #E5E5E5; --btn-off-ink: #8C8C8C; --btn-line-ink: #000000; }
+:root { --btn: #000000; --btn-hover: #333333; --btn-ink: #FFFFFF; --btn-soft: #E6C489; --btn-off: #E5E5E5; --btn-off-ink: #8C8C8C; --btn-line-ink: #000000; }
 .undo { background: var(--btn) !important; color: var(--btn-ink) !important; border-color: var(--btn) !important; }
 .undo:hover:not(:disabled) { background: var(--btn-hover) !important; border-color: var(--btn-hover) !important; }
 .undo:disabled { background: var(--btn-off) !important; color: var(--btn-off-ink) !important; border-color: var(--btn-off) !important; }
@@ -495,7 +495,7 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 #elhi .elc { fill: none; stroke: #1E5AC8; stroke-width: 8; stroke-linejoin: round; }
 
 /* View (Fit / 2× / 3×) sits on the plan, under the share icon, as a column of 44 px buttons (the user 29 Nov 2026) */
-.zoom.zoomv { position: absolute; z-index: 8; display: flex; flex-direction: column; width: 44px; border: 1px solid #BEAC6E !important; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.zoom.zoomv { position: absolute; z-index: 8; display: flex; flex-direction: column; width: 44px; border: 1px solid #E6C489 !important; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
 .zoom.zoomv button { width: 44px; height: 40px; padding: 0; font: 600 13px var(--mono); }
 .zoom.zoomv button + button { border-left: 0; border-top: 1px solid var(--btn-soft); }
 .ctrl-left .actgrp { grid-column: 1 / -1; }
@@ -604,10 +604,10 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .furnbtn[aria-pressed="true"] { background: #000; color: #fff; }
 .furnbtns { display: flex; gap: 6px; }
 #furnrot { cursor: pointer; }
-#furnrot circle { fill: #fff; stroke: #BEAC6E; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+#furnrot circle { fill: #fff; stroke: #E6C489; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 #furnrot path { fill: none; stroke: #000; stroke-linecap: round; }
 #furnrot path.hd { fill: #000; stroke: none; }
-#furnrot > circle:hover, #furnrot .furndel:hover circle { fill: #BEAC6E; }
+#furnrot > circle:hover, #furnrot .furndel:hover circle { fill: #E6C489; }
 #furnrot .furndel path { fill: none; stroke: #000; stroke-linejoin: round; }
 #furnrot .furndel:hover circle { fill: #E8B4B4; }
 #plan.furnedit .furn .fm, #plan.furnedit .furn .fm .ft { pointer-events: all; cursor: grab; }
@@ -615,13 +615,13 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 #desks .dk.ddel { display: none; }
 #plan #fpatch g * { fill: var(--plan-floor) !important; stroke: var(--plan-floor) !important; stroke-width: 12px !important; stroke-linejoin: round; mix-blend-mode: normal; pointer-events: none; }   /* item 15: floor over a moved piece's first place, 6 units (about 12 cm) round it so small lines go too (the user 10 Dec 2026) */   /* a desk deleted in Edit furniture: no seat */
 #plan #fpatch.wide g * { stroke-width: 40px !important; }   /* item 16: walls, glass, doors, core, shell and columns kept by a mask, so the patch cleans 40 cm round the piece */
-#plan.furnedit #desks .fm rect, #plan.furnedit #desks .fm circle.ch { stroke: #BEAC6E; stroke-width: 3; }   /* desks and their chairs gold in edit mode, like the furniture (the user 10 Dec 2026) */
+#plan.furnedit #desks .fm rect, #plan.furnedit #desks .fm circle.ch { stroke: #E6C489; stroke-width: 3; }   /* desks and their chairs cream in edit mode, like the furniture (the user 10 Dec 2026) */
 #plan.furnedit #desks .fm.sel rect, #plan.furnedit #desks .fm.sel circle.ch { stroke: #8C7A3E; stroke-width: 4; }
-#plan.furnedit .furn .fm .ft { stroke: #BEAC6E; stroke-width: 3; }
+#plan.furnedit .furn .fm .ft { stroke: #E6C489; stroke-width: 3; }
 #plan.furnedit .furn .fm.drag, #plan.furnedit #desks .fm.drag { cursor: grabbing; }
 #plan.furnedit { cursor: crosshair; }
 #plan.furnedit .furn .fm.sel .ft { fill: #F3EEDC; stroke: #8C7A3E; stroke-width: 4; }   /* picked pieces (several move together) */
-#plan .furnbox { fill: rgba(190, 172, 110, .12); stroke: #BEAC6E; stroke-width: 3; stroke-dasharray: 12 8; pointer-events: none; }
+#plan .furnbox { fill: rgba(230, 196, 137, .12); stroke: #E6C489; stroke-width: 3; stroke-dasharray: 12 8; pointer-events: none; }
 .progbtns { display: flex; gap: 6px; align-items: center; }
 .progbtns button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .progbtns #progref { padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
@@ -642,7 +642,7 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .seats tbody.grp .addbtn { display: none !important; }
 /* drag a person to another team (the user 2 Dec 2026) */
 #srows tr.m[draggable="true"] { cursor: grab; }
-#srows tbody.grp.dropto tr.gh td { box-shadow: inset 0 -3px 0 var(--accent, #BEAC6E); }
+#srows tbody.grp.dropto tr.gh td { box-shadow: inset 0 -3px 0 var(--accent, #E6C489); }
 /* drag handle on every PROGRAM row (the user 2 Dec 2026) */
 #srows .grip { display: inline-block; cursor: grab; color: #8C8C8C; font-size: 16px; line-height: 1; margin-right: 6px; user-select: none; vertical-align: middle; }
 #srows .grip:hover { color: var(--fg, #000); }

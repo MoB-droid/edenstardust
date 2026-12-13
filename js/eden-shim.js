@@ -295,7 +295,7 @@
     var logo = bar.querySelector('.logo');
     if (logo) logo.insertAdjacentElement('afterend', a); else bar.insertBefore(a, bar.firstChild);
     var st = document.createElement('style');
-    st.textContent = '.eden-back{display:inline-flex;align-items:center;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible{outline:2px solid #BEAC6E;outline-offset:2px}';
+    st.textContent = '.eden-back{display:inline-flex;align-items:center;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible{outline:2px solid #E6C489;outline-offset:2px}';
     document.head.appendChild(st);
   });
 
@@ -305,7 +305,7 @@
     var st = document.createElement('style');
     st.textContent = '.eden-viewer #topbar,.eden-viewer #suggest,.eden-viewer #undo,.eden-viewer #addteam,.eden-viewer #delprog,.eden-viewer #pushsheet,.eden-viewer .delbtn,.eden-viewer .addbtn,.eden-viewer .tl-add,.eden-viewer .eden-share{display:none!important}'
       + '.eden-viewer .ed,.eden-viewer #ltitle,.eden-viewer #teams,.eden-viewer #desks{pointer-events:none}'
-      + '.eden-viewonly{display:inline-flex;align-items:center;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid #BEAC6E;border-radius:8px;font:600 14px "IBM Plex Mono",ui-monospace,monospace;color:#000;background:#FFF;white-space:nowrap}';
+      + '.eden-viewonly{display:inline-flex;align-items:center;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid #E6C489;border-radius:8px;font:600 14px "IBM Plex Mono",ui-monospace,monospace;color:#000;background:#FFF;white-space:nowrap}';
     document.head.appendChild(st);
     ready.then(function () {
       if (ROLE !== 'viewer') return;
@@ -334,16 +334,16 @@
     var wrap = document.getElementById('wrap'), sec = wrap && wrap.parentNode;
     if (!sec) return;
     var st = document.createElement('style');
-    st.textContent = '.eden-share{position:absolute;z-index:8;width:44px;height:44px;display:grid;place-items:center;background:#FFFFFF;color:#000000;border:1px solid #BEAC6E;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}'
-      + '.eden-share:hover,.eden-share[aria-expanded="true"]{background:#F7F7F7}.eden-share:focus-visible{outline:2px solid #BEAC6E;outline-offset:2px}.eden-share svg{width:22px;height:22px}'
+    st.textContent = '.eden-share{position:absolute;z-index:8;width:44px;height:44px;display:grid;place-items:center;background:#FFFFFF;color:#000000;border:1px solid #E6C489;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}'
+      + '.eden-share:hover,.eden-share[aria-expanded="true"]{background:#F7F7F7}.eden-share:focus-visible{outline:2px solid #E6C489;outline-offset:2px}.eden-share svg{width:22px;height:22px}'
       + '.eden-sharebox{position:absolute;z-index:9;width:min(340px,calc(100% - 24px));box-sizing:border-box;display:grid;gap:10px;padding:16px;background:#FFFFFF;border:1px solid #E5E5E5;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);font:400 15px "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;color:#000000}'
       + '.eden-sharebox h3{margin:0;font-weight:600;font-size:18px}.eden-sharebox p{margin:0;color:#6E6E6E;font-size:14px;line-height:1.35}'
-      + '.eden-sharebox input{font:inherit;font-size:16px;padding:9px 11px;border:1px solid #E5E5E5;border-radius:8px;background:#FFFFFF;color:#000000}.eden-sharebox input:focus{outline:2px solid #BEAC6E;outline-offset:1px}'
+      + '.eden-sharebox input{font:inherit;font-size:16px;padding:9px 11px;border:1px solid #E5E5E5;border-radius:8px;background:#FFFFFF;color:#000000}.eden-sharebox input:focus{outline:2px solid #E6C489;outline-offset:1px}'
       + '.eden-sharebox .row{display:flex;gap:8px;justify-content:flex-end}.eden-sharebox button{font:600 15px "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;border-radius:8px;padding:8px 16px;cursor:pointer}'
       + '.eden-sharebox .go{background:#000000;color:#FFFFFF;border:0}.eden-sharebox .go:hover{background:#333333}.eden-sharebox .go:disabled{opacity:.6;cursor:wait}'
       + '.eden-sharebox .ranks{display:flex;gap:18px}.eden-sharebox .ranks label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.eden-sharebox .ranks input{accent-color:#000}'
       + '.eden-sharebox .people{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:180px;overflow:auto;font-size:14px}.eden-sharebox .people li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #E5E5E5;padding-top:4px}.eden-sharebox .people li span:last-child{color:#6E6E6E;text-transform:capitalize}'
-      + '.eden-sharebox .no{background:#FFFFFF;color:#000000;border:1px solid #BEAC6E}.eden-sharebox .msg{min-height:1.2em;color:#000000}.eden-sharebox .msg.err{color:#d92d20}';
+      + '.eden-sharebox .no{background:#FFFFFF;color:#000000;border:1px solid #E6C489}.eden-sharebox .msg{min-height:1.2em;color:#000000}.eden-sharebox .msg.err{color:#d92d20}';
     document.head.appendChild(st);
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'eden-share'; btn.title = 'Share this plan'; btn.setAttribute('aria-label', 'Share this plan with another user');
