@@ -116,7 +116,7 @@ var ROOM_ROWS = ['3d', '3e', '3f', '3g', '3h', '3j', '5a', '5b', '5c', '5d'], RO
 // 500TLV L19: the contour ran on down a corridor and left a white strip in the floor). Clipped to the box round the core's
 // wall pieces (plus 20 cm); without wall pieces, the contour as it is.
 function coreWhite(L) {
-  var CP = polyOf(L, /core/i); if (!CP) return null;
+  var CP = corePoly(L); if (!CP) return null;
   var W = cementBoxes(L, /^cement core/i); if (!W.length) return CP;
   var pad = 0.2 * (+L.scale > 0 ? +L.scale : 50), B = [Infinity, Infinity, -Infinity, -Infinity];
   W.forEach(function (b) { B[0] = Math.min(B[0], b[0]); B[1] = Math.min(B[1], b[1]); B[2] = Math.max(B[2], b[2]); B[3] = Math.max(B[3], b[3]); });
@@ -153,6 +153,9 @@ function polyOf(L, re) {
   for (var i = 0; i < R.length; i++) { var P = R[i].poly; if (re.test(R[i].name || '') && Array.isArray(P) && P.length >= 6 && P.every(isFinite)) return P; }
   return null;
 }
+// the core line: the one adjusted to the core doors (brain step 3, row "Core line adjusted to the doors"), else the plain
+// contour (the user 14 Dec 2026, update 50: the plan follows the adjusted line)
+function corePoly(L) { return polyOf(L, /^core line adjusted/i) || polyOf(L, /^cement core/i) || polyOf(L, /core/i); }
 function polyCtr(P) { var x = 0, y = 0, n = P.length / 2; for (var i = 0; i < P.length; i += 2) { x += P[i]; y += P[i + 1]; } return [x / n, y / n]; }
 function inPolyXY(x, y, P) { var ins = false; for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if ((P[i + 1] > y) !== (P[j + 1] > y) && x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) ins = !ins; } return ins; }
 // nearest point on a closed line to (x, y): [qx, qy, distance]
@@ -179,7 +182,7 @@ function roomNumbers(L) {
     });
   });
   if (!list.length) return [];
-  var SH = shellPoly(L), CO = polyOf(L, /core/i), E = L.extent;
+  var SH = shellPoly(L), CO = corePoly(L), E = L.extent;
   var mid = SH ? polyCtr(SH) : CO ? polyCtr(CO) : [(E[0] + E[2]) / 2, (E[1] + E[3]) / 2];
   // clockwise from the north (the page's y runs down)
   list.forEach(function (o) { var a = Math.atan2(o.c[0] - mid[0], -(o.c[1] - mid[1])); o.a = a < 0 ? a + 2 * Math.PI : a; });
@@ -285,6 +288,7 @@ function paintPatches() {
     // stays inside the shell's contour
     // by name, not number (the brain renumbered section 1 on 13 Dec 2026: core contour 1a, facade 1f, columns 1g)
     var nm = String(r.name || ''), isCore = /^cement core/i.test(nm), isShell = /^facade/i.test(nm);
+    if (isCore) { var cp0 = corePoly(LAYOUT); if (cp0) r = { name: r.name, id: r.id, boxes: r.boxes, poly: cp0 }; }
     if ((isCore || isShell) && Array.isArray(r.poly) && r.poly.length >= 6 && r.poly.every(isFinite)) {
       var pts = r.poly.map(function (v) { return f1(v); }).join(' ');
       lines += '<polygon points="' + pts + '" fill="none" stroke="#000" stroke-width="14" stroke-linejoin="round"/>';
