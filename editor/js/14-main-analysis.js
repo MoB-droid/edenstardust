@@ -8,6 +8,17 @@
     var r = anSel ? anRows().filter(function (x) { return x.id === anSel; })[0] : null;
     if (!r || !Array.isArray(r.boxes) || !r.boxes.length) { g.innerHTML = ''; return; }
     var h = [];
+    // the core row shows the whole core reading at once (the user 14 Dec 2026, update 50): cement walls, core corridors,
+    // usable elevators, core doors and the core line adjusted to the doors (falls back to the plain contour)
+    if (/^cement core/i.test(r.name || '')) {
+      var by = function (re) { return anRows().filter(function (x) { return re.test(x.name || ''); })[0]; };
+      var rect = function (b, c) { return Array.isArray(b) && b.length >= 4 && b.every(isFinite) ? '<rect class="' + c + '" x="' + f1(Math.min(b[0], b[2])) + '" y="' + f1(Math.min(b[1], b[3])) + '" width="' + f1(Math.abs(b[2] - b[0])) + '" height="' + f1(Math.abs(b[3] - b[1])) + '"/>' : ''; };
+      var layer = function (row, c) { if (row && Array.isArray(row.boxes)) row.boxes.forEach(function (b) { h.push(rect(b, c)); }); };
+      layer(r, 'elf'); layer(by(/^core corridors/i), 'elk'); layer(by(/^usable elevators/i), 'ell'); layer(by(/^core doors/i), 'eld');
+      var adj = by(/^core line adjusted/i), P = adj && Array.isArray(adj.poly) && adj.poly.length >= 8 && adj.poly.every(isFinite) ? adj.poly : r.poly;
+      if (Array.isArray(P) && P.length >= 8 && P.every(isFinite)) { var q = []; for (var k = 0; k < P.length; k += 2) q.push(f1(P[k]) + ',' + f1(P[k + 1])); h.push('<polygon class="elc" points="' + q.join(' ') + '"/>'); }
+      g.innerHTML = h.join(''); return;
+    }
     // rooms, areas and corridors drawn along their own outline (polys: [[x, y, x, y, …], …] in plan units; the user 1 Dec 2026)
     if (Array.isArray(r.polys) && r.polys.length) {
       r.polys.forEach(function (P) {
