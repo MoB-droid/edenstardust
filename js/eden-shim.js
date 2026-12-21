@@ -47,14 +47,18 @@
 
   // keep the dashboard row (title, picture, seat count, last change) in step with the plan
   var touchTimer = null, pendingRow = {};
+  // times this window wrote as the plan's last change (live sync below tells our own changes from other windows')
+  var mine = new Set(), lastWrite = 0;
+  function stamp() { var t = new Date().toISOString(); mine.add(t); lastWrite = Date.now(); return t; }
+  var saidSaved = function () {};   // set by live sync: tells other tabs of this browser
   function touchPlan(extra) {
     if (ROLE === 'viewer') return;
     Object.assign(pendingRow, extra || {});
     clearTimeout(touchTimer);
     touchTimer = setTimeout(function () {
-      var row = Object.assign({ updated_at: new Date().toISOString() }, pendingRow);
+      var row = Object.assign({ updated_at: stamp() }, pendingRow);
       pendingRow = {};
-      sb.from('plans').update(row).eq('id', planId).then(function () {}, function () {});
+      sb.from('plans').update(row).eq('id', planId).then(function () { saidSaved(); }, function () {});
     }, 600);
   }
   // what the dashboard should show, worked out from the plan's own data
@@ -67,8 +71,8 @@
   function afterWrite(c, id) {
     if (ROLE === 'viewer') return;
     if ((c === 'plan' && id === 'current') || (c === 'meta' && id === 'title')) {
-      var row = Object.assign(rowFromCache(), { updated_at: new Date().toISOString() });
-      return sb.from('plans').update(row).eq('id', planId).then(function () {}, function () {});
+      var row = Object.assign(rowFromCache(), { updated_at: stamp() });
+      return sb.from('plans').update(row).eq('id', planId).then(function () { saidSaved(); }, function () {});
     }
     touchPlan();
   }
@@ -201,7 +205,7 @@
     var s = r && r.data && r.data.session;
     if (!s) { home(); throw { code: 'signed_out' }; }
     uid = s.user.id;
-    return sb.from('plans').select('id, title, seats, thumb').eq('id', planId).maybeSingle();
+    return sb.from('plans').select('id, title, seats, thumb, updated_at').eq('id', planId).maybeSingle();
   }).then(function (r) {
     if (r.error || !r.data) { home(); throw { code: 'not_found' }; }
     planRow = r.data;
@@ -423,4 +427,39 @@
       });
     });
   });
+
+  // Live sync (update 56, 21 Dec 2026): every open window of a plan shows the newest version on its own, for every
+  // user (owner, editors, viewers; same browser or another device). A window checks the plan's last-change time every
+  // 4 s while shown, at once when shown again, and at once when another tab of this browser says it saved. A change
+  // made by another window reloads the page, but never while this window has unsaved writes, is being dragged in,
+  // or wrote itself in the last 3 s.
+  ready.then(function () {
+    var seen = planRow && planRow.updated_at, busy = false, down = false, bc = null;
+    try { bc = new BroadcastChannel('eden-plan-' + planId); } catch (e) {}
+    addEventListener('pointerdown', function () { down = true; }, true);
+    addEventListener('pointerup', function () { down = false; setTimeout(check, 300); }, true);
+    function same(a, b) { return a && b && new Date(a).getTime() === new Date(b).getTime(); }
+    function isMine(t) { var x = new Date(t).getTime(); var hit = false; mine.forEach(function (m) { if (new Date(m).getTime() === x) hit = true; }); return hit; }
+    function check() {
+      if (busy || document.hidden) return;
+      busy = true;
+      sb.from('plans').select('updated_at').eq('id', planId).maybeSingle().then(function (r) {
+        busy = false;
+        var t = r && r.data && r.data.updated_at;
+        if (!t || same(t, seen)) return;
+        if (isMine(t)) { seen = t; return; }
+        if (pend.size || flushing || flushTimer || down || Date.now() - lastWrite < 3000) { setTimeout(check, 1500); return; }
+        seen = t;
+        location.reload();
+      }, function () { busy = false; });
+    }
+    window.__edenLiveCheck = check;
+    setInterval(check, 4000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    addEventListener('focus', check);
+    if (bc) {
+      bc.onmessage = function () { setTimeout(check, 200); };
+      saidSaved = function () { try { bc.postMessage(1); } catch (e) {} };
+    }
+  }, function () {});
 })();
