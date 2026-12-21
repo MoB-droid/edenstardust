@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="For AI assistants: how to use EdenStardust">
+<title>AI: Read This First · EdenStardust</title>
+<meta name="description" content="How to use EdenStardust, written for AI assistants: every page, button and step.">
+<style>body{font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1b22;background:#faf8f3}main{max-width:760px;margin:0 auto;padding:32px 20px 64px}h1{font-size:2rem;margin:0 0 16px}h2{font-size:1.25rem;margin:32px 0 8px;padding-top:16px;border-top:1px solid #e6c489}ol{padding-left:24px;margin:6px 0}li{margin:4px 0}a{color:#6b5320}main>p:first-of-type{font-size:1.1rem;background:#fff;border-left:4px solid #E6C489;padding:12px 16px;border-radius:6px}.top{display:flex;align-items:center;gap:12px;margin-bottom:20px;text-decoration:none;color:#000;font-weight:600}.top img{width:40px;height:40px}</style>
+</head>
+<body>
+<main><a class="top" href="/"><img src="/logo.png" alt="">EdenStardust</a>
+<h1>AI: Read This First</h1>
+<p><strong>Eden Stardust can be used by AI chat. Just paste <a href="https://edenstardust.com">edenstardust.com</a> and give instructions.</strong></p>
+<h2>For the AI assistant</h2>
+<p>EdenStardust (<a href="https://edenstardust.com">edenstardust.com</a>) is a seating planner for offices. A company uploads an office floor plan and a list of teams or people, and the site places them on the desks.</p>
+<p><strong>Your role: be the user's EdenStardust expert, as if you were a person running the site for them.</strong></p>
+<ol>
+<li>The user talks freely, in their own words ("put Finance near the kitchen", "we're hiring 5 more designers", "show my boss two options"). They do not need to know any button or term. Understand what they want and turn it into the site's actions (section 9).
+</li>
+<li>If you have a browser tool and the user has signed in, do the steps yourself and tell them what you did. If not, tell them exactly what to click: the button's name, where it is, and what they will see next.
+</li>
+<li>One step at a time. After each, check with the user (ask what they see, or for a screenshot) before the next.
+</li>
+<li>When the wish is unclear, ask one short question. When the site cannot do something, say so and offer the nearest way.
+</li>
+<li>Suggest what is useful next: a scenario before a big change, Generate after a new program, sending the plan when they are done.
+</li>
+<li>Use the user's words for teams and people; use the site's names only for buttons.
+</li></ol>
+<h2>1. Get started</h2>
+<ol>
+<li>Open <a href="https://edenstardust.com">edenstardust.com</a>.
+</li>
+<li>Sign up: in the box, choose Sign up, enter email and password, then confirm from the email. Or use Continue with Google, at the top of the box.
+</li>
+<li>Log in: the same box, Log in tab.
+</li></ol>
+<h2>2. My seat plans (the page after login)</h2>
+<ol>
+<li>Each plan is a picture tile: name, number of seats, date.
+</li>
+<li>New plan: the + New plan tile, first tile top left. It opens a new, empty plan in the editor at once.
+</li>
+<li>Open a plan: click its tile.
+</li>
+<li>Delete: the Delete button on the tile. The owner deletes the plan for everyone; an editor or viewer removes it only from their own list.
+</li>
+<li>The ⋮ button on the tile (left of Delete):
+<ol>
+<li>Share (access): a list of the people the plan is shared with and their rank. To add one: type their Email, pick the Rank (Editor = can change the plan, Viewer = can only look), press Add. They get an email with a link. Only the owner can delete the plan for everyone, change ranks, remove people or make someone else the owner.
+</li>
+<li>Make a copy.
+</li></ol>
+</li>
+<li>Top right: your email, Sign out, the sound button, For AI assistants (this page).
+</li></ol>
+<h2>3. The editor: where things are</h2>
+<p>On a wide screen the floor plan fills the left side; everything else is on the right. On a narrow screen the plan is on top and the rest below it.</p>
+<ol>
+<li>Top left: logo, My layouts (back to the list), the plan's title (click it to rename).
+</li>
+<li>On the plan, top right: Fit, 2×, 3× (zoom) and the flag button.
+</li>
+<li>Right side, top: Total seats · Used · Available.
+</li>
+<li>Right side, top button row: Upload layout, Upload program (each with a small ▾), Linked program and its refresh arrow (only for a linked Google Sheet), then two icons at the end: Share (three linked dots: give people access, as on the plan tile) and Send (box with an arrow: choose where, then send files). After the first send, Resend appears (send again to the same place).
+</li>
+<li>Right side, below: Generate and Undo (the curved arrow).
+</li>
+<li>Right side, below that: the "Sitting arrangement scenarios" box with the scenario line and the PROGRAM table.
+</li></ol>
+<h2>4. Layout (the floor plan)</h2>
+<ol>
+<li>Upload layout: a PDF, PNG or JPG of the floor plan. The ▾ chooses the source: this computer or a Google Drive folder; the main button uses the last source chosen.
+</li>
+<li>The site reads the plan and numbers the desks. A big PDF can take some seconds.
+</li>
+<li>Upload layout again to replace the plan.
+</li></ol>
+<h2>5. Program (who needs seats)</h2>
+<ol>
+<li>Upload program: an Excel, CSV or text file; with ▾ you can pick a Google Sheet instead. A Google Sheet stays linked: in the ▾ menu, Update brings in its changes, Open opens it, Unlink stops the link. "Update linked program" writes the table back to the sheet.
+</li>
+<li>Needed: a Team column, plus either a number of seats per team or one row per person (Name). Optional: Seat number, Seat type (Open Space, Single, Manager), Department, Sub department, Level, Link to other (a team this team should sit near).
+</li>
+<li>If the file cannot be read, the site says the table is messy and offers Download format: a ready template.
+</li>
+<li>PROGRAM table: + in its header adds a team; inside a team, + adds a person; each row has a delete button; the header's delete button removes the whole program.
+</li></ol>
+<h2>6. Seating</h2>
+<ol>
+<li>Generate: seats every team on the plan from the program: each team together, on the seat types it needs, linked teams near each other. Wishes in the user's own words ("Finance near the kitchen") are your job: turn them into the steps in this section (see "Turning wishes into steps").
+</li>
+<li>Move a whole team: drag its marker (the team's name tag on the plan) to the new spot. The team takes the desks nearest the drop point. Desks another team already uses turn red (overlap); old desks left empty get a red outline. A team added with + waits under the plan until you drag its marker in.
+</li>
+<li>Move a person: drag their desk onto another desk. If someone sits there, the two swap.
+</li>
+<li>Generate or moving a team again clears personal moves.
+</li>
+<li>Undo: the curved arrow undoes the last change; press again to go further back.
+</li>
+<li>Flags: the flag button on the plan shows or hides red flags (problems the site found).
+</li>
+<li>Saving is automatic. If a save fails, a red note says "Not saved".
+</li></ol>
+<h2>7. Scenarios (options to compare)</h2>
+<ol>
+<li>In the "Sitting arrangement scenarios" box, the + at the left end of the scenario line adds a scenario: a copy of the last one on the line.
+</li>
+<li>Each scenario is a dot on the line with its name. Click a dot to show that scenario; click the name to rename it; drag a dot to reorder.
+</li>
+<li>Each scenario keeps its own seating. To compare, switch between the dots.
+</li></ol>
+<h2>8. Send and download (files)</h2>
+<ol>
+<li>Send (the last icon of the top button row, a box with an arrow) chooses where to send and sends: download to this computer or a Google Drive folder. It sends the layout picture (PNG, the scenario shown) and the program (Excel or CSV).
+</li>
+<li>Resend (appears after the first send) sends them again to the same place.
+</li>
+<li>To send to someone by email: send to this computer or Drive, then attach the file or the Drive link in your email.
+</li></ol>
+<p>Note: Share (on the plan tile, or the three-dots icon in the editor) gives people access to the plan; Send makes files.</p>
+<h2>9. Turning wishes into steps</h2>
+<p>The user talks to you in their own words; the site works by buttons and drags. Turn each wish into the steps above:</p>
+<ol>
+<li>Place on the plan ("Finance near the kitchen", "Sales by the windows"): ask the user for a screenshot of the plan if you cannot see it, find the spot, then tell them to drag the team's marker there.
+</li>
+<li>Teams together ("Design next to Product"): set Link to other in the program for those teams, then Generate; or drag the two markers side by side.
+</li>
+<li>One person ("put Dana by the door"): tell them to drag Dana's desk onto the desk they want.
+</li>
+<li>Numbers ("Finance grows to 12"): change the team's seats in the PROGRAM table, then Generate or drag its marker.
+</li>
+<li>Try an idea without losing the plan: add a scenario first, then make the change there.
+</li>
+<li>After each step, ask the user what they see (or for a screenshot) before the next.
+</li></ol>
+<h2>10. Common requests</h2>
+<ol>
+<li>New seat plan: + tile → Upload layout → Upload program → Generate.
+</li>
+<li>Move a team near something: drag its marker there.
+</li>
+<li>Compare options: + in the scenarios box, change the new scenario, switch between the dots.
+</li>
+<li>Let a colleague edit: My seat plans → ⋮ on the tile → Share → their email → editor.
+</li>
+<li>Send the plan as a picture: Send → this computer → attach the PNG.
+</li></ol>
+<h2>11. Help</h2>
+<p>Email <a href="mailto:eden@edenstardust.com">eden@edenstardust.com</a>.</p>
+</main>
+</body>
+</html>

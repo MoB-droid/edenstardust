@@ -294,8 +294,13 @@
     a.setAttribute('aria-label', 'Back to my layouts');
     var logo = bar.querySelector('.logo');
     if (logo) logo.insertAdjacentElement('afterend', a); else bar.insertBefore(a, bar.firstChild);
+    // For AI assistants (the user 21 Dec 2026, update 53): far right of the top bar, opens edenstardust.com/ai in a new tab
+    var ai = document.createElement('a');
+    ai.href = '/ai'; ai.target = '_blank'; ai.rel = 'noopener'; ai.className = 'eden-back eden-ai'; ai.textContent = 'For AI assistants';
+    bar.appendChild(ai);
     var st = document.createElement('style');
     st.textContent = '.eden-back{display:inline-flex;align-items:center;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible{outline:2px solid #E6C489;outline-offset:2px}';
+    st.textContent += '.eden-ai{margin-left:auto}';
     document.head.appendChild(st);
   });
 

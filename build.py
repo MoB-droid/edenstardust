@@ -23,6 +23,7 @@ HEAD = (
     '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
     'body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n'
     '<link rel="icon" type="image/png" href="/favicon.png">\n<link rel="apple-touch-icon" href="/logo.png">\n'
+    '<link rel="alternate" type="text/plain" href="/llms.txt" title="For AI assistants: how to use EdenStardust">\n'
 )
 
 
@@ -32,6 +33,57 @@ def swap(text, old, new, count=1):
         sys.exit(f'build: expected {count}x {old[:60]!r}, found {found}')
     return text.replace(old, new)
 
+
+
+def md_html(md):
+    """The AI page's markdown (src/ai.md) as HTML: headings, numbered lists (3-space nesting), bold, paragraphs."""
+    def inline(t):
+        t = t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        t = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
+        t = re.sub(r'(?<![\w/@])(edenstardust\.com(?:/ai)?)', r'<a href="https://\1">\1</a>', t)
+        t = re.sub(r'([\w.]+@edenstardust\.com)', r'<a href="mailto:\1">\1</a>', t)
+        return t
+    out, stack, para = [], [], []
+    def flush():
+        if para: out.append('<p>' + inline(' '.join(para)) + '</p>'); para.clear()
+    def close(depth):
+        while len(stack) > depth: out.append('</li></ol>'); stack.pop()
+    for line in md.split('\n'):
+        m = re.match(r'^( *)(\d+)\. (.*)$', line)
+        if m:
+            flush(); depth = len(m.group(1)) // 3 + 1
+            if len(stack) < depth: out.append('<ol>'); stack.append(depth)
+            else: close(depth); out.append('</li>')
+            out.append('<li>' + inline(m.group(3))); continue
+        if not line.strip(): flush(); continue
+        close(0); h = re.match(r'^(#{1,3}) (.*)$', line)
+        if h: flush(); n = len(h.group(1)); out.append(f'<h{n}>{inline(h.group(2))}</h{n}>'); continue
+        para.append(line.strip())
+    flush(); close(0)
+    return '\n'.join(out)
+
+
+AI_STYLE = (
+    '<style>body{font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1b22;background:#faf8f3}'
+    'main{max-width:760px;margin:0 auto;padding:32px 20px 64px}h1{font-size:2rem;margin:0 0 16px}'
+    'h2{font-size:1.25rem;margin:32px 0 8px;padding-top:16px;border-top:1px solid #e6c489}'
+    'ol{padding-left:24px;margin:6px 0}li{margin:4px 0}a{color:#6b5320}'
+    'main>p:first-of-type{font-size:1.1rem;background:#fff;border-left:4px solid #E6C489;padding:12px 16px;border-radius:6px}'
+    '.top{display:flex;align-items:center;gap:12px;margin-bottom:20px;text-decoration:none;color:#000;font-weight:600}'
+    '.top img{width:40px;height:40px}</style>\n'
+)
+
+
+def build_ai():
+    """src/ai.md (one source) -> ai/index.html (edenstardust.com/ai) and llms.txt (the plain text AI tools look for)."""
+    md = (ROOT / 'src/ai.md').read_text(encoding='utf-8')
+    (ROOT / 'llms.txt').write_text(md, encoding='utf-8')
+    (ROOT / 'ai').mkdir(exist_ok=True)
+    body = ('<main><a class="top" href="/"><img src="/logo.png" alt="">EdenStardust</a>\n' + md_html(md) + '\n</main>')
+    (ROOT / 'ai/index.html').write_text(
+        HEAD + '<title>AI: Read This First · EdenStardust</title>\n'
+        '<meta name="description" content="How to use EdenStardust, written for AI assistants: every page, button and step.">\n'
+        + AI_STYLE + '</head>\n<body>\n' + body + '\n</body>\n</html>\n', encoding='utf-8')
 
 def build_index():
     src = (ROOT / 'src/index.html').read_text(encoding='utf-8')
@@ -123,6 +175,7 @@ def write_map():
 
 if __name__ == '__main__':
     build_index()
+    build_ai()
     build_plan()
     write_map()
     (ROOT / 'CNAME').write_text('edenstardust.com\n')
