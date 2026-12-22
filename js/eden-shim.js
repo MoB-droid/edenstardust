@@ -260,7 +260,7 @@
   // tables. The page sends what it read and gets the answer; the rules never reach the browser. Signed-in users only.
   // The master can try the next rules first: localStorage 'eden:brain' = 'dev' asks the brain-dev copy.
   var CLOUD_RUN = { 'brain': 'https://brain-151556140307.europe-west3.run.app', 'brain-dev': 'https://brain-dev-151556140307.europe-west3.run.app' };
-  var PLAN_OPS = { layout: 1, desks: 1, osh: 1, elements: 1 };
+  var PLAN_OPS = { layout: 1, desks: 1, osh: 1, elements: 1, pairs: 1 };   // pairs: people links (light, but deployed with these)
   window.__edenBrain = function (op, body) {
     var slug = 'brain';
     try { if (localStorage.getItem('eden:brain') === 'dev') slug = 'brain-dev'; } catch (e) {}

@@ -18,6 +18,10 @@
       if (hit.length !== 1) throw new Error(hit.length ? 'More than one team matches "' + q + '": ' + hit.map(nameOf).join(', ') : 'No team "' + q + '". Teams: ' + all.map(nameOf).join(', '));
       return hit[0];
     }
+    function findPeople(q) {
+      var w = String(q || '').trim().toLowerCase(), all = [].filter.call(document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m'), function (r) { return !r.classList.contains('unused') && !r.classList.contains('pgone') && personName(r.dataset.s).toLowerCase() === w; });
+      if (!w || !all.length) throw new Error('No person "' + q + '" in the program.'); return all;
+    }
     function desksOf(t) { return (CUR[t] || []).map(function (s) { return deskBy[s]; }).filter(Boolean); }
     function centre(ds) {
       if (!ds.length) return null;
@@ -27,10 +31,10 @@
     function report() {
       var txt = function (id) { var e = document.getElementById(id); return e ? +e.textContent || 0 : 0; };
       var teams = liveTeams().map(function (t) { return { team: nameOf(t), need: +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 0), seated: (CUR[t] || []).length, note: noteOf(t) }; });
-      return { seats: { total: txt('tottot'), used: txt('totused'), available: txt('totfree') }, teams: teams, problems: teams.filter(function (x) { return x.note; }).map(function (x) { return x.team + ': ' + x.note; }) };
+      return { seats: { total: txt('tottot'), used: txt('totused'), available: txt('totfree') }, teams: teams, problems: teams.filter(function (x) { return x.note; }).map(function (x) { return x.team + ': ' + x.note; }).concat(PL.apart.length ? [document.getElementById('linkmsg').textContent] : []) };
     }
     function hasOverlap() { return liveTeams().some(function (t) { return /seated with/.test(noteOf(t)); }); }
-    function saved() { return window.__edenFlush ? window.__edenFlush() : Promise.resolve(); }
+    function saved() { return pairsDone().then(function () { return window.__edenFlush ? window.__edenFlush() : null; }); }
     function settle(done, auto) {
       var before = done.before;
       return saved().then(function () {
@@ -172,6 +176,7 @@
             'eden.moveTeamTo(team, x, y)': 'move a team to a point of the plan (plan units, as the desks)',
             'eden.swapTeams(a, b)': 'swap the places of two teams; Generate runs by itself when it overlaps',
             'eden.setTeamSize(team, n)': 'seats a team needs; Generate runs by itself when seats are short or overlap',
+            'eden.linkPeople(a, b)': 'two people of one team sit next to each other; without b the link of a is removed',
             'eden.rooms()': 'every room (R1…): type, size, its desks and furniture with ids; eden.rooms("R1") for one',
             'eden.clearRoom(room)': 'delete all furniture and desks in a room',
             'eden.addBench(seats, where, { size, turn, turnedDesk })': 'a new desk or bench (1, 2, 3, 4, 5, 6 or 8 seats) in a room "R1", near "desk 45" or at { x, y }; desk size as the plan unless size: "160x70"; finds the roomiest place',
@@ -222,6 +227,19 @@
             });
           });
         } catch (e) { return Promise.reject(e); }
+      },
+      // two people of one team next to each other; without b the link is removed
+      linkPeople: function (a, b) {
+        return command(function () {
+          var A = findPeople(a), B = b == null || b === '' ? null : findPeople(b), was = before(), hit = [];
+          if (!B) { if (A.length !== 1) throw new Error('More than one person is called "' + a + '".'); setPlink(A[0].dataset.s, null); return settle({ did: 'Removed the link of ' + personName(A[0].dataset.s), before: was }, false); }
+          A.forEach(function (x) { B.forEach(function (y) { if (x !== y && x.parentNode === y.parentNode) hit.push([x.dataset.s, y.dataset.s]); }); });
+          if (hit.length !== 1) throw new Error(hit.length ? 'More than one pair has these names.' : a + ' and ' + b + ' are not in the same team: only people of one team can be linked.');
+          setPlink(hit[0][0], hit[0][1]);
+          return settle({ did: 'Linked ' + personName(hit[0][0]) + ' and ' + personName(hit[0][1]), before: was }, false).then(function (r) {
+            r.seats_of = hit[0].map(function (id) { return personName(id) + ': seat ' + deskOfRow(document.querySelector('#srows tr.m[data-s="' + id + '"]')); }); return r;
+          });
+        });
       },
       rooms: function (room) { return command(function () { return Promise.resolve(room == null ? roomList().map(roomInfo) : roomInfo(findRoom(room))); }); },
       clearRoom: function (room) { return command(function () { var o = findRoom(room); return removePieces(findPieces(o.n), 'Cleared ' + o.n + ': '); }); },

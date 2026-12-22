@@ -303,7 +303,7 @@
   });
   document.getElementById('undo').addEventListener('click', function () {
     var step = hist.pop(); if (!step) return;
-    undoing = true;
+    undoing = true; STEP_AT = 0;
     // try / finally: a failing step must never leave Undo stuck (then later actions were not recorded and the next Undo
     // jumped back several actions at once; the user 10 Dec 2026)
     try {
@@ -317,8 +317,10 @@
       else if (k === 'gone') saveGone(id, !!prev);
       else if (k === 'added') saveAdded(id, prev);
       else if (k === 'pseat') writePseat(id, prev || null);
+      else if (k === 'plink') writePlink(id, prev || null);
       else if (k === 'pkind') writePkind(id, !!prev);
       else if (k === 'ptype') writePtype(id, prev || null);
+      else if (k === 'pinfo') writePinfo(id, prev || null);
       else if (k === 'assign') writeAssign(id, prev || null);
       else if (k === 'title') window.__saveTitle(prev || '', false);
       else save(k, id, prev === undefined ? '' : String(prev));

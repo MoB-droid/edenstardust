@@ -6,7 +6,7 @@ var R = path.join(__dirname, '..', '..'), rd = function (f) { return fs.readFile
 var bad = 0, ok = function (c, what) { if (!c) { bad++; console.log('FAIL ' + what); } };
 var ai = rd('editor/js/19z-main-ai.js'), shim = rd('js/eden-shim.js'), md = rd('src/ai.md');
 ok(/if \(on\) window\.eden = eden/.test(ai), 'commands only for the test field');
-['report', 'teams', 'moveTeam', 'moveTeamTo', 'swapTeams', 'setTeamSize', 'generate', 'undo', 'help', 'rooms', 'clearRoom', 'addBench', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'library', 'addFurniture'].forEach(function (c) {
+['report', 'teams', 'moveTeam', 'moveTeamTo', 'swapTeams', 'setTeamSize', 'generate', 'undo', 'help', 'rooms', 'clearRoom', 'addBench', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'library', 'addFurniture', 'linkPeople'].forEach(function (c) {
   ok(new RegExp('\\b' + c + ':').test(ai), 'command ' + c + ' exists');
 });
 (md.match(/eden\.(\w+)\(/g) || []).forEach(function (m) { var c = m.slice(5, -1); ok(new RegExp('\\b' + c + ':').test(ai), 'AI page names eden.' + c + ', and it exists'); });

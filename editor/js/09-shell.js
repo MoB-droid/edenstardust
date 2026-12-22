@@ -120,7 +120,7 @@ function backfillShell(db) {
 // a new floor makes the old seat numbers meaningless: clear names, seats and moves of the drawn teams; keep added teams
 function clearOldSeating(db) {
   var raw = db && db.__raw ? db.__raw : db;
-  var cols = ['names', 'teams', 'need', 'moves', 'assign', 'deleted', 'gone', 'flags', 'pseat', 'pkind'], p = Promise.resolve();
+  var cols = ['names', 'teams', 'need', 'moves', 'assign', 'deleted', 'gone', 'flags', 'pseat', 'pkind', 'plink'], p = Promise.resolve();
   MS.list.forEach(function (m) {
     cols.forEach(function (c0) {
       var c = msCol(c0, m.id);

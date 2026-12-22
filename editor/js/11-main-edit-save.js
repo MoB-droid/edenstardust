@@ -39,6 +39,7 @@
     if (other) stp.push(['pkind', other.dataset.s, store.pkind[other.dataset.s] ? 1 : null]);
     if (other) stp.push(['pseat', other.dataset.s, clone(store.pseat[other.dataset.s])]);
     pushStep(stp);
+    PL.anchor = p.r.dataset.s;   // someone linked to them comes along (people links)
     writePseat(p.r.dataset.s, to.dataset.s);
     if (other) writePseat(other.dataset.s, from);
     if (!store.ptype[p.r.dataset.s]) writePkind(p.r.dataset.s, isSingleDesk(to));
@@ -59,7 +60,7 @@
     var b = g.querySelector('.fold'); b.setAttribute('aria-expanded', open ? 'true' : 'false');
     g.querySelectorAll('tr.m').forEach(function (r) { r.hidden = !open; });
   }
-  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {}, pinfo: {}, pcols: [] }, db = null, LS = "edits:Seat Plan";
+  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {}, pinfo: {}, plink: {}, pcols: [] }, db = null, LS = "edits:Seat Plan";
   // Undo: every change pushes one step (a list of [collection, id, previous value]).
   var hist = [], undoing = false, HK = LS + ':undo' + (MS.active === 'm0' ? '' : ':' + MS.active);
   try { hist = JSON.parse(localStorage.getItem(HK) || '[]') || []; } catch (e) { hist = []; }
@@ -77,7 +78,8 @@
     try { fn(); } finally { pushStep = orig; }
     if (step.length) pushStep(step);
   }
-  function pushStep(step) { if (undoing || !step.length) return; hist.push(step); if (hist.length > 200) hist.shift(); keepHist(); }
+  var STEP_AT = 0;   // when the last change was made here (people links: only then may people change places)
+  function pushStep(step) { if (undoing || !step.length) return; STEP_AT = Date.now(); hist.push(step); if (hist.length > 200) hist.shift(); keepHist(); }
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   // Names always start with a capital letter.
   function cap(v) { v = String(v); return v ? v.charAt(0).toLocaleUpperCase() + v.slice(1) : v; }
@@ -131,7 +133,7 @@
   }
   function paintTotal() {}
   function showErr(m) { var e = document.getElementById('saveerr'); e.textContent = m || ''; e.hidden = !m; alignProgram(); }
-  try { var ls = JSON.parse(localStorage.getItem(LS) || 'null'); if (ls && ls.names && ls.teams) { store = ls; if (!store.moves) store.moves = {}; if (!store.need) store.need = {}; if (!store.deleted) store.deleted = {}; if (!store.gone) store.gone = {}; if (!store.added) store.added = {}; if (!store.assign) store.assign = {}; if (!store.flags) store.flags = {}; if (!store.pseat) store.pseat = {}; if (!store.ptype) store.ptype = {}; if (!store.pkind) store.pkind = {}; } } catch (e) {}
+  try { var ls = JSON.parse(localStorage.getItem(LS) || 'null'); if (ls && ls.names && ls.teams) { store = ls; if (!store.plink) store.plink = {}; if (!store.moves) store.moves = {}; if (!store.need) store.need = {}; if (!store.deleted) store.deleted = {}; if (!store.gone) store.gone = {}; if (!store.added) store.added = {}; if (!store.assign) store.assign = {}; if (!store.flags) store.flags = {}; if (!store.pseat) store.pseat = {}; if (!store.ptype) store.ptype = {}; if (!store.pkind) store.pkind = {}; } } catch (e) {}
   paint();
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
@@ -154,6 +156,11 @@
       var n = {};
       snap.docs.forEach(function (doc) { var b = doc.data(); if (b && b.s) n[doc.id] = String(b.s); });
       store.pseat = n; relayout();
+    }, function () {});
+    d.collection('plink').onSnapshot(function (snap) {
+      var n = {};
+      snap.docs.forEach(function (doc) { var b = doc.data(); if (b && b.p) n[doc.id] = String(b.p); });
+      store.plink = n; relayout();
     }, function () {});
     d.collection('assign').onSnapshot(function (snap) {
       var n = {};

@@ -125,7 +125,7 @@
     var hr = tbl.querySelector('thead tr');
     if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
     tbl.querySelectorAll('tbody.grp').forEach(function (g) {
-      var t = g.dataset.t;
+      var t = g.dataset.t, mrows = [].slice.call(g.querySelectorAll('tr.m'));
       g.querySelectorAll('tr').forEach(function (r) {
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
@@ -143,6 +143,7 @@
           sel.addEventListener('change', function () { if (window.__setLink) window.__setLink(t, sel.value); });
           lc.appendChild(sel);
         }
+        else if (r.classList.contains('m')) { var pl = personLink(r, mrows); if (pl) lc.appendChild(pl); }
         r.insertBefore(lc, ty.nextSibling);
       });
     });
@@ -369,6 +370,7 @@
     renderSummary(allDesks.length, used, teamSum, sets);
     paintTyHi();
     freeRows(claim);
+    pairsCheck();
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })

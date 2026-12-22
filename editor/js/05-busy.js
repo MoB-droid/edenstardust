@@ -34,6 +34,6 @@ window.__busy = (function () {
   };
 })();
 // the label for a call to the server
-function busyLabel(op) { return op === 'suggest' ? 'Arranging seats…' : op === 'program' ? 'Reading the program…' : 'Reading the layout…'; }
+function busyLabel(op) { return op === 'suggest' || op === 'pairs' ? 'Arranging seats…' : op === 'program' ? 'Reading the program…' : 'Reading the layout…'; }
 // a promise that shows the indicator until it settles
 function busyWhile(label, p) { var end = window.__busy(label); return p.then(function (v) { end(); return v; }, function (e) { end(); throw e; }); }

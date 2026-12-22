@@ -80,7 +80,7 @@
         if (!t) { t = 'a' + Date.now().toString(36) + gi; saveAdded(t, { order: Date.now() + gi }); if (g.name) save('teams', t, g.name); nNew++; }
         seen[t] = true;
         if (window.__setLink) window.__setLink(t, g.link);
-        var oldN = +(store.need[t] || 0);
+        var oldN = +(store.need[t] || 0), wasL = plinkNames(t);
         save('need', t, String(n));
         for (var i = 0; i < Math.max(n, oldN); i++) {
           var id = t + '-' + (i + 1), nm = i < n ? (g.people[i] || '') : '', ty = i < n && g.types ? (g.types[i] || '') : '';
@@ -90,6 +90,7 @@
           var sn = bySeats && i < n && g.seatNo ? String(g.seatNo[i] || '') : '';
           if (bySeats && (store.pseat[id] || '') !== (sn && deskBy[sn] ? sn : '')) { pushStep([['pseat', id, store.pseat[id] || null]]); writePseat(id, sn && deskBy[sn] ? sn : null); }
         }
+        var lst = plinkSync(t, g.people, g.plink || null, wasL); if (lst.length) pushStep(lst);
         if (bySeats) {
           var seats = (g.seatNo || []).filter(function (x) { return x && deskBy[x]; });
           if (JSON.stringify(store.assign[t] || null) !== JSON.stringify(seats)) { pushStep([['assign', t, clone(store.assign[t])]]); writeAssign(t, seats); }
@@ -254,8 +255,8 @@
   function edenFloor() { var m = /(?:^|[^a-z0-9])(?:f|flr|floor|level|l)[ -]?(\d{1,3})(?![0-9])/i.exec(titleVal || (LAYOUT && LAYOUT.heading) || ''); return m ? +m[1] : ''; }
   // a milestone's program data: the one shown from the editor, the others read from the plan's saved collections
   function msData(id) {
-    if (id === MS.active || !(MS.wrapped && MS.wrapped.__raw)) return Promise.resolve({ shown: true, names: store.names, teams: store.teams, need: store.need, added: store.added, deleted: store.deleted, gone: store.gone, pinfo: store.pinfo, pcols: store.pcols || [], ptype: store.ptype, assign: store.assign, pseat: store.pseat });
-    var raw = MS.wrapped.__raw, D = { names: {}, teams: {}, need: {}, added: {}, deleted: {}, gone: {}, pinfo: {}, pcols: [], ptype: {}, assign: {}, pseat: {} };
+    if (id === MS.active || !(MS.wrapped && MS.wrapped.__raw)) return Promise.resolve({ shown: true, names: store.names, teams: store.teams, need: store.need, added: store.added, deleted: store.deleted, gone: store.gone, pinfo: store.pinfo, pcols: store.pcols || [], ptype: store.ptype, plink: store.plink, assign: store.assign, pseat: store.pseat });
+    var raw = MS.wrapped.__raw, D = { names: {}, teams: {}, need: {}, added: {}, deleted: {}, gone: {}, pinfo: {}, pcols: [], ptype: {}, plink: {}, assign: {}, pseat: {} };
     return Promise.all(Object.keys(D).filter(function (k) { return k !== 'pcols'; }).map(function (k) {
       return raw.collection(msCol(k, id)).get().then(function (snap) {
         snap.docs.forEach(function (doc) {
@@ -267,6 +268,7 @@
           else if (k === 'ptype') { if (b.t) D.ptype[doc.id] = String(b.t); }
           else if (k === 'assign') { if (Array.isArray(b.s)) D.assign[doc.id] = b.s.map(String); }
           else if (k === 'pseat') { if (b.s) D.pseat[doc.id] = String(b.s); }
+          else if (k === 'plink') { if (b.p) D.plink[doc.id] = String(b.p); }
           else if (k === 'pinfo') { if (doc.id === '_cols') D.pcols = Array.isArray(b.c) ? b.c : []; else if (Array.isArray(b.v)) D.pinfo[doc.id] = b.v; }
         });
       });
@@ -302,9 +304,10 @@
         ids.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
       }
       ids.forEach(function (id) {
+        var lp = D.plink[id];   // "Link to other": the team's link, then the person this one sits next to ("Sales; Omer")
         var v = D.pinfo[id] || [], at = function (k) { return k >= 0 ? String(v[k] || '') : ''; };
         if (D.shown) { var r = document.querySelector('#srows tr.m[data-s="' + id + '"]'), n = r && deskOfRow(r); if (n) seatOf[id] = n; }
-        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, link], ty = D.ptype[id] || '', sn = seatOf[id];
+        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, [link, lp && D.plink[lp] === id && cap(D.names[lp] || '')].filter(Boolean).join('; ')], ty = D.ptype[id] || '', sn = seatOf[id];
         if (sn && deskBy[sn] && !bySeat[sn]) bySeat[sn] = { ty: ty, row: row }; else extra.push({ ty: ty, row: row });
       });
     });
@@ -373,10 +376,22 @@
       if (cC >= 0 && /^\d+$/.test(at(r, cC)) && +at(r, cC) > 1) return;   // a team total row (older tables)
       var nm = at(r, cN), dep = at(r, cD), team = at(r, cT), sub = at(r, cS), key = dep || team || sub;
       if (!key) return;   // a free seat
-      var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '' });
+      var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '', lk: [] });
       if (teams.indexOf(g) < 0) teams.push(g);
       g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team]); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
-      if (!g.link && at(r, cL)) g.link = at(r, cL);
+      g.lk.push(at(r, cL).split(/\s*;\s*/).filter(Boolean));
+    });
+    // each name under "Link to other": someone of the same team = a person link, anything else = the team's link
+    teams.forEach(function (g) {
+      if (cL >= 0) g.plink = g.lk.map(function (L, i) {
+        var hit = null;
+        L.forEach(function (n) {
+          var j = -1; g.people.forEach(function (p, k) { if (j < 0 && k !== i && p && p.toLowerCase() === n.toLowerCase()) j = k; });
+          if (j >= 0) hit = j; else if (!g.link) g.link = n;
+        });
+        return hit;
+      });
+      delete g.lk;
     });
     teams.forEach(function (g) { g.seats = g.people.length; g.flag = ''; });
     return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'], item3: cY >= 0 && h[cY] !== 'type' } : null;
@@ -570,23 +585,33 @@
     var id = r.dataset.s, seat = deskOfRow(r) || store.pseat[id] || '', nB = +(store.need[B] || 0), nA = +(store.need[A] || 0), nid = B + '-' + (nB + 1);
     var carry = { name: store.names[id] || '', ty: store.ptype[id] || '', info: store.pinfo[id] || null };
     batch(function () {
+      // Undo puts back everyone's seat, type and columns too, not only the names (22 Dec 2026)
+      var old = []; rowsA.map(function (x) { return x.dataset.s; }).concat(nid).forEach(function (o) { old.push(['pseat', o, store.pseat[o] || null], ['ptype', o, store.ptype[o] || null], ['pinfo', o, store.pinfo[o] || null]); });
+      pushStep(old);
+      // the seat goes along: it leaves A's own list, else someone of A would be put on it as well
+      if (seat && store.assign[A] && store.assign[A].map(String).indexOf(String(seat)) >= 0) { pushStep([['assign', A, clone(store.assign[A])]]); writeAssign(A, store.assign[A].filter(function (x) { return String(x) !== String(seat); })); }
       // into B: one more seat needed, the person's name, type, columns and seat
       save('need', B, String(nB + 1));
       save('names', nid, carry.name);
       if (carry.ty) writePtype(nid, carry.ty);
       if (carry.info) writePinfo(nid, carry.info);
       if (seat) writePseat(nid, seat);
-      // out of A: the people after them move up one place, A needs one seat less
+      // out of A: the people after them move up one place, A needs one seat less; links follow (the one who left loses theirs)
+      var pos = rowsA.map(function (x) { return x.dataset.s; }), nw = function (o) { var k = pos.indexOf(o); return k < 0 || k === i ? null : pos[k > i ? k - 1 : k]; }, moved = {}, want = {};
+      pos.forEach(function (o) { var p = plinkOf(o); want[o] = null; if (p && o !== id && p !== id) moved[o] = nw(p); });
+      pos.forEach(function (o, k) { if (k < i && moved[o]) want[o] = moved[o]; });
       for (var k = i; k < rowsA.length - 1; k++) {
         var a = rowsA[k].dataset.s, b = rowsA[k + 1].dataset.s;
         save('names', a, store.names[b] || '');
         writePtype(a, store.ptype[b] || null);
         writePinfo(a, store.pinfo[b] || null);
         writePseat(a, store.pseat[b] || null);
+        if (moved[b]) want[a] = moved[b];
       }
       var last = rowsA[rowsA.length - 1].dataset.s;
       save('names', last, ''); writePtype(last, null); writePinfo(last, null); writePseat(last, null);
       save('need', A, String(Math.max(0, nA - 1)));
+      pushStep(plinkSteps(want));
     });
     relayout();
     progNote(cap(carry.name || 'The person') + ' moved to ' + (cap(store.teams[B] || '') || 'the other team') + (seat ? ', still at seat ' + seat : '') + '. Press Update linked program to save it to the sheet.');

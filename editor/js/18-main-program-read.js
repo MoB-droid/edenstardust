@@ -275,7 +275,7 @@
           (g.types || []).forEach(function (ty, i) { if (ty && i < n) { pushStep([['ptype', t + '-' + (i + 1), store.ptype[t + '-' + (i + 1)] || null]]); writePtype(t + '-' + (i + 1), ty); } });
         }
         if (g.flag) save('flags', t, g.flag);
-        setLink(t, g.link);
+        setLink(t, g.people.some(function (n) { return g.link && String(n).toLowerCase() === g.link.toLowerCase(); }) ? '' : g.link);   // a person's name there is not a team
       });
       syncAdded(); paint(); relayout();
       suggest();

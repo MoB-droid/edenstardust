@@ -862,6 +862,7 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
     <div class="msgbar" role="status" aria-live="polite">
       <p class="saveerr" id="laymsg" hidden></p>
       <p class="saveerr" id="shortmsg" hidden></p>
+      <p class="saveerr" id="linkmsg" hidden></p>
       <p class="saveerr" id="saveerr" hidden></p>
       <p class="saveerr messy" id="messymsg" hidden>Your table is messy. I can't understand the information in it. Please use my format. <button type="button" class="undo dlfmt" id="dlfmt">Download format</button></p>
     </div>
@@ -1544,7 +1545,7 @@ function watchPlan() {
 // the copy; changes then go to that milestone only, earlier ones stay as they were. Switching reloads the page.
 // seat types R2…R10: a desk in a closed room for N people (set by the user 24 Nov 2026)
 var R_TYPES = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
-var MS_COLS = { names: 1, teams: 1, need: 1, moves: 1, assign: 1, deleted: 1, gone: 1, added: 1, flags: 1, pseat: 1, ptype: 1, pkind: 1, pinfo: 1, fmove: 1 };   // fmove: furniture moves, per scenario (the user 10 Dec 2026)
+var MS_COLS = { names: 1, teams: 1, need: 1, moves: 1, assign: 1, deleted: 1, gone: 1, added: 1, flags: 1, pseat: 1, ptype: 1, pkind: 1, pinfo: 1, plink: 1, fmove: 1 };   // fmove: furniture moves, per scenario (the user 10 Dec 2026)
 var MS = { list: [{ id: 'm0', label: '' }], active: 'm0', db: null };
 function msCol(c, id) { id = id || MS.active; return MS_COLS[c] && id !== 'm0' ? c + '@' + id : c; }
 // the editor's db, routed to the milestone shown. Live listeners are kept so a switch re-points them in place (no reload:
@@ -2205,7 +2206,7 @@ window.__busy = (function () {
   };
 })();
 // the label for a call to the server
-function busyLabel(op) { return op === 'suggest' ? 'Arranging seats…' : op === 'program' ? 'Reading the program…' : 'Reading the layout…'; }
+function busyLabel(op) { return op === 'suggest' || op === 'pairs' ? 'Arranging seats…' : op === 'program' ? 'Reading the program…' : 'Reading the layout…'; }
 // a promise that shows the indicator until it settles
 function busyWhile(label, p) { var end = window.__busy(label); return p.then(function (v) { end(); return v; }, function (e) { end(); throw e; }); }
 // ---- OSH = open space hidden (rules C2 23-25). Which seats are OSH is decided by the brain (server) from the drawing;
@@ -2405,7 +2406,7 @@ function backfillShell(db) {
 // a new floor makes the old seat numbers meaningless: clear names, seats and moves of the drawn teams; keep added teams
 function clearOldSeating(db) {
   var raw = db && db.__raw ? db.__raw : db;
-  var cols = ['names', 'teams', 'need', 'moves', 'assign', 'deleted', 'gone', 'flags', 'pseat', 'pkind'], p = Promise.resolve();
+  var cols = ['names', 'teams', 'need', 'moves', 'assign', 'deleted', 'gone', 'flags', 'pseat', 'pkind', 'plink'], p = Promise.resolve();
   MS.list.forEach(function (m) {
     cols.forEach(function (c0) {
       var c = msCol(c0, m.id);
@@ -2660,6 +2661,7 @@ function MAIN() {
     if (other) stp.push(['pkind', other.dataset.s, store.pkind[other.dataset.s] ? 1 : null]);
     if (other) stp.push(['pseat', other.dataset.s, clone(store.pseat[other.dataset.s])]);
     pushStep(stp);
+    PL.anchor = p.r.dataset.s;   // someone linked to them comes along (people links)
     writePseat(p.r.dataset.s, to.dataset.s);
     if (other) writePseat(other.dataset.s, from);
     if (!store.ptype[p.r.dataset.s]) writePkind(p.r.dataset.s, isSingleDesk(to));
@@ -2680,7 +2682,7 @@ function MAIN() {
     var b = g.querySelector('.fold'); b.setAttribute('aria-expanded', open ? 'true' : 'false');
     g.querySelectorAll('tr.m').forEach(function (r) { r.hidden = !open; });
   }
-  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {}, pinfo: {}, pcols: [] }, db = null, LS = (window.__edenLS || "edits:Seat Plan");
+  var store = { names: {}, teams: {}, moves: {}, need: {}, deleted: {}, gone: {}, added: {}, assign: {}, flags: {}, pseat: {}, ptype: {}, pkind: {}, pinfo: {}, plink: {}, pcols: [] }, db = null, LS = (window.__edenLS || "edits:Seat Plan");
   // Undo: every change pushes one step (a list of [collection, id, previous value]).
   var hist = [], undoing = false, HK = LS + ':undo' + (MS.active === 'm0' ? '' : ':' + MS.active);
   try { hist = JSON.parse(localStorage.getItem(HK) || '[]') || []; } catch (e) { hist = []; }
@@ -2698,7 +2700,8 @@ function MAIN() {
     try { fn(); } finally { pushStep = orig; }
     if (step.length) pushStep(step);
   }
-  function pushStep(step) { if (undoing || !step.length) return; hist.push(step); if (hist.length > 200) hist.shift(); keepHist(); }
+  var STEP_AT = 0;   // when the last change was made here (people links: only then may people change places)
+  function pushStep(step) { if (undoing || !step.length) return; STEP_AT = Date.now(); hist.push(step); if (hist.length > 200) hist.shift(); keepHist(); }
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   // Names always start with a capital letter.
   function cap(v) { v = String(v); return v ? v.charAt(0).toLocaleUpperCase() + v.slice(1) : v; }
@@ -2752,7 +2755,7 @@ function MAIN() {
   }
   function paintTotal() {}
   function showErr(m) { var e = document.getElementById('saveerr'); e.textContent = m || ''; e.hidden = !m; alignProgram(); }
-  try { var ls = JSON.parse(localStorage.getItem(LS) || 'null'); if (ls && ls.names && ls.teams) { store = ls; if (!store.moves) store.moves = {}; if (!store.need) store.need = {}; if (!store.deleted) store.deleted = {}; if (!store.gone) store.gone = {}; if (!store.added) store.added = {}; if (!store.assign) store.assign = {}; if (!store.flags) store.flags = {}; if (!store.pseat) store.pseat = {}; if (!store.ptype) store.ptype = {}; if (!store.pkind) store.pkind = {}; } } catch (e) {}
+  try { var ls = JSON.parse(localStorage.getItem(LS) || 'null'); if (ls && ls.names && ls.teams) { store = ls; if (!store.plink) store.plink = {}; if (!store.moves) store.moves = {}; if (!store.need) store.need = {}; if (!store.deleted) store.deleted = {}; if (!store.gone) store.gone = {}; if (!store.added) store.added = {}; if (!store.assign) store.assign = {}; if (!store.flags) store.flags = {}; if (!store.pseat) store.pseat = {}; if (!store.ptype) store.ptype = {}; if (!store.pkind) store.pkind = {}; } } catch (e) {}
   paint();
   if (window.claude && window.claude.use) window.claude.use('db').then(function (d) {
     if (!d) return;
@@ -2775,6 +2778,11 @@ function MAIN() {
       var n = {};
       snap.docs.forEach(function (doc) { var b = doc.data(); if (b && b.s) n[doc.id] = String(b.s); });
       store.pseat = n; relayout();
+    }, function () {});
+    d.collection('plink').onSnapshot(function (snap) {
+      var n = {};
+      snap.docs.forEach(function (doc) { var b = doc.data(); if (b && b.p) n[doc.id] = String(b.p); });
+      store.plink = n; relayout();
     }, function () {});
     d.collection('assign').onSnapshot(function (snap) {
       var n = {};
@@ -3662,7 +3670,7 @@ function MAIN() {
     var hr = tbl.querySelector('thead tr');
     if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
     tbl.querySelectorAll('tbody.grp').forEach(function (g) {
-      var t = g.dataset.t;
+      var t = g.dataset.t, mrows = [].slice.call(g.querySelectorAll('tr.m'));
       g.querySelectorAll('tr').forEach(function (r) {
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
@@ -3680,6 +3688,7 @@ function MAIN() {
           sel.addEventListener('change', function () { if (window.__setLink) window.__setLink(t, sel.value); });
           lc.appendChild(sel);
         }
+        else if (r.classList.contains('m')) { var pl = personLink(r, mrows); if (pl) lc.appendChild(pl); }
         r.insertBefore(lc, ty.nextSibling);
       });
     });
@@ -3906,6 +3915,7 @@ function MAIN() {
     renderSummary(allDesks.length, used, teamSum, sets);
     paintTyHi();
     freeRows(claim);
+    pairsCheck();
     alignProgram();
   }
   // seat-type tiles: pressing one lights its desks on the plan (TYHI = { t: type or 'all', k: total / used / free })
@@ -4769,6 +4779,124 @@ function MAIN() {
     return suggestDone;
   }
   document.getElementById('suggest').addEventListener('click', suggest);
+  // ---- People links (update 69, 22 Dec 2026, the user): "Link to other" on a person's row holds the people of their own
+  // team; two linked people get desks next to each other. Who changes places is worked out on the server (brain op
+  // "pairs"); this page sends the team's people and desks and writes the answer as their own desks (pseat), in the same
+  // Undo step as the change that parted them (the link itself, Generate, a team or a person dragged, furniture moved).
+  // Collection plink, per scenario: { person row id: { p: the other's row id } }, kept on both.
+  // Opening a plan, or a change made by someone else, only checks and shows the note: nobody is moved.
+  var PL = { sig: '', anchor: null, apart: [], timer: 0, run: null, hold: false };
+  function plinkOf(id) { var o = store.plink[id]; return o && store.plink[o] === id ? o : null; }
+  function writePlink(id, val) {
+    if (val) store.plink[id] = String(val); else delete store.plink[id];
+    if (db) {
+      var ref = db.collection('plink').doc(String(id));
+      (val ? ref.set({ p: String(val) }) : ref.delete()).then(function () {}, function () { showErr('Not saved. You may not have edit access to this page.'); });
+    } else { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
+  }
+  // want: { person id: other id or null }, written with both sides kept in step; returns the Undo items
+  function plinkSteps(want) {
+    var st = [];
+    function w(id, v) { if ((store.plink[id] || null) === (v || null)) return; st.push(['plink', id, store.plink[id] || null]); writePlink(id, v); }
+    Object.keys(want).forEach(function (a) {
+      var b = want[a], o = store.plink[a]; if (o && o !== b && store.plink[o] === a) w(o, null);
+      if (b) { o = store.plink[b]; if (o && o !== a && store.plink[o] === b) w(o, null); w(b, a); }
+      w(a, b);
+    });
+    return st;
+  }
+  function setPlink(a, b) { var q = {}; q[a] = b || null; var st = plinkSteps(q); if (st.length) { pushStep(st); relayout(); } }
+  function personName(id) { return cap(store.names[id] || '').trim(); }
+  // the list on a person's row; its names are filled in when it is opened (a big team would make a slow table)
+  function personLink(r, rows) {
+    var id = r.dataset.s, nm = personName(id); if (!nm || r.classList.contains('unused') || r.classList.contains('pgone')) return null;
+    var sel = document.createElement('select'), cur = plinkOf(id), full = false;
+    sel.className = 'lksel plk'; sel.setAttribute('aria-label', nm + ' sits next to'); sel.title = nm + ' sits next to…'; sel.disabled = window.__edenRole === 'viewer';
+    function add(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; if (v === (cur || '')) o.selected = true; sel.appendChild(o); }
+    add('', '—'); if (cur) add(cur, personName(cur) || 'Seat ' + cur);
+    function fill() {
+      if (full) return; full = true; sel.textContent = ''; add('', '—');
+      rows.filter(function (x) { return x !== r && !x.classList.contains('unused') && !x.classList.contains('pgone') && (personName(x.dataset.s) || x.dataset.s === cur); })
+        .map(function (x) { return [x.dataset.s, personName(x.dataset.s) || 'Seat ' + deskOfRow(x)]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }).forEach(function (o) { add(o[0], o[1]); });
+    }
+    sel.addEventListener('focus', fill); sel.addEventListener('pointerdown', function (e) { fill(); e.stopPropagation(); });
+    sel.addEventListener('click', function (e) { e.stopPropagation(); });
+    sel.addEventListener('change', function () { setPlink(id, sel.value); });
+    return sel;
+  }
+  // the teams that have links, as the server takes them: [{ t, people, pairs }]
+  function pairTeams() {
+    if (!Object.keys(store.plink).length) return [];
+    return teamIds.filter(function (t) { return !store.deleted[t]; }).map(function (t) {
+      var P = [], on = {}, pairs = [];
+      document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m').forEach(function (r) {
+        if (r.classList.contains('unused') || r.classList.contains('pgone') || !r._desk) return;
+        var id = r.dataset.s; on[id] = 1; P.push({ id: id, d: r._desk.dataset.s, kind: rowSingle(id) ? 'S' : rowHidden(id) ? 'H' : '' });
+      });
+      P.forEach(function (p) { var o = plinkOf(p.id); if (o && on[o] && !pairs.some(function (x) { return x[1] === p.id; })) pairs.push([p.id, o]); });
+      return { t: t, people: P, pairs: pairs };
+    }).filter(function (x) { return x.pairs.length; });
+  }
+  function pairDesk(d) {
+    var c = ctr(d), a = LAYOUT && Array.isArray(LAYOUT.ang) ? +LAYOUT.ang[d.dataset.s - 1] || 0 : 0;
+    return { x: c.x, y: c.y, w: +d.dataset.w, h: +d.dataset.h, a: a, one: isSingleDesk(d) ? 1 : 0, osh: isOshDesk(d) ? 1 : 0 };
+  }
+  function pairSig(T) { return T.length ? MS.active + JSON.stringify(T) + T.map(function (x) { return x.people.map(function (p) { var d = deskBy[p.d]; return d ? d.dataset.x + ',' + d.dataset.y : ''; }).join(' '); }).join('|') : ''; }
+  function pairNote() {
+    var m = document.getElementById('linkmsg'); if (!m) return;
+    m.textContent = PL.apart.map(function (x) {
+      return (personName(x.a) || 'Someone') + ' and ' + (personName(x.b) || 'someone') + (x.why === 'kind' ? ' cannot sit next to each other: they need different kinds of seats.' : x.why === 'again' ? ' are linked but sit apart. Press Generate.' : ' cannot sit next to each other: no two free desks side by side.');
+    }).join(' ');
+    m.hidden = !PL.apart.length;
+  }
+  // after every redraw: when the seats of a team with links changed, ask the server who has to change places
+  function pairsCheck() {
+    if (!PL || PL.hold || dragT) return;
+    var T = pairTeams(), sig = pairSig(T); if (sig === PL.sig) return;
+    PL.sig = sig; clearTimeout(PL.timer); PL.timer = 0;
+    if (!T.length) { PL.apart = []; pairNote(); return; }
+    if (!window.__edenBrain) return;
+    PL.timer = setTimeout(function () { PL.timer = 0; pairsAsk(T, sig); }, 120);
+  }
+  function pairsAsk(T, sig) {
+    var mine = Date.now() - STEP_AT < 60000 && window.__edenRole !== 'viewer', used = {}, desk = {}, ms = MS.active;
+    teamIds.forEach(function (t) { (CUR[t] || []).forEach(function (s) { used[s] = 1; }); });
+    allDesks.forEach(function (d) { desk[d.dataset.s] = pairDesk(d); });
+    if (PL.anchor) T.forEach(function (x) { if (x.people.some(function (p) { return p.id === PL.anchor; })) x.anchor = PL.anchor; });
+    PL.anchor = null;
+    var q = { desk: desk, free: Object.keys(desk).filter(function (s) { return !used[s]; }), teams: T };
+    PL.run = (mine ? brain('pairs', null, q) : window.__edenBrain('pairs', '{"raw":{},"more":' + JSON.stringify(q) + '}')).then(function (a) {
+      PL.run = null;
+      if (MS.active !== ms || PL.sig !== sig) return;   // the seating changed meanwhile: a newer question is on its way
+      var S = (a && a.seats) || {}, ids = Object.keys(S); PL.apart = ((a && a.apart) || []).slice();
+      if (mine) STEP_AT = 0;   // this change is dealt with: what comes next from someone else is only checked
+      if (ids.length && mine) {
+        var st = ids.map(function (id) { return ['pseat', id, store.pseat[id] || null]; });
+        if (hist.length) { hist.push(hist.pop().concat(st)); keepHist(); }
+        PL.hold = true;
+        try { ids.forEach(function (id) { writePseat(id, S[id]); }); relayout(); } finally { PL.hold = false; }
+        PL.sig = pairSig(pairTeams());
+      } else if (ids.length) T.forEach(function (x) { x.pairs.forEach(function (p) { if (S[p[0]] || S[p[1]]) PL.apart.push({ a: p[0], b: p[1], why: 'again' }); }); });
+      pairNote(); alignProgram();
+    }, function () {
+      PL.run = null;
+      if (mine) showErr('Linked people could not be seated: the server did not answer. Press Generate to try again.');
+    });
+  }
+  // resolves when no question about links is open (the AI commands wait for it)
+  function pairsDone() {
+    return PL.timer ? new Promise(function (ok) { setTimeout(ok, 130); }).then(pairsDone) : PL.run ? PL.run.then(pairsDone) : Promise.resolve();
+  }
+  // a program read again (Refresh): names = the team's people in order, links = for each the place of the other one (from
+  // the sheet), or null when the file has no such column: then the links follow the names. Returns the Undo items.
+  function plinkSync(t, names, links, was) {
+    var want = {}, at = function (n) { for (var i = 0; i < names.length; i++) if (n && String(names[i] || '').toLowerCase() === n.toLowerCase()) return i; return -1; };
+    Object.keys(store.plink).forEach(function (id) { if (id.indexOf(t + '-') === 0) want[id] = null; });
+    if (links) links.forEach(function (j, i) { if (j != null && !want[t + '-' + (i + 1)] && !want[t + '-' + (j + 1)]) { want[t + '-' + (i + 1)] = t + '-' + (j + 1); want[t + '-' + (j + 1)] = t + '-' + (i + 1); } });
+    else was.forEach(function (p) { var i = at(p[0]), j = at(p[1]); if (i >= 0 && j >= 0 && i !== j) { want[t + '-' + (i + 1)] = t + '-' + (j + 1); want[t + '-' + (j + 1)] = t + '-' + (i + 1); } });
+    return plinkSteps(want);
+  }
+  function plinkNames(t) { return Object.keys(store.plink).filter(function (id) { return id.indexOf(t + '-') === 0 && plinkOf(id); }).map(function (id) { return [personName(id), personName(plinkOf(id))]; }); }
   // ---- Export: the layout as a PNG picture, the program as an Excel file (through the downloads capability).
   // Export: the Export next to Upload layout saves the layout picture; the one next to Upload program saves the Excel.
   function closeExp() {}
@@ -5372,7 +5500,7 @@ function MAIN() {
           (g.types || []).forEach(function (ty, i) { if (ty && i < n) { pushStep([['ptype', t + '-' + (i + 1), store.ptype[t + '-' + (i + 1)] || null]]); writePtype(t + '-' + (i + 1), ty); } });
         }
         if (g.flag) save('flags', t, g.flag);
-        setLink(t, g.link);
+        setLink(t, g.people.some(function (n) { return g.link && String(n).toLowerCase() === g.link.toLowerCase(); }) ? '' : g.link);   // a person's name there is not a team
       });
       syncAdded(); paint(); relayout();
       suggest();
@@ -5548,7 +5676,7 @@ function MAIN() {
         if (!t) { t = 'a' + Date.now().toString(36) + gi; saveAdded(t, { order: Date.now() + gi }); if (g.name) save('teams', t, g.name); nNew++; }
         seen[t] = true;
         if (window.__setLink) window.__setLink(t, g.link);
-        var oldN = +(store.need[t] || 0);
+        var oldN = +(store.need[t] || 0), wasL = plinkNames(t);
         save('need', t, String(n));
         for (var i = 0; i < Math.max(n, oldN); i++) {
           var id = t + '-' + (i + 1), nm = i < n ? (g.people[i] || '') : '', ty = i < n && g.types ? (g.types[i] || '') : '';
@@ -5558,6 +5686,7 @@ function MAIN() {
           var sn = bySeats && i < n && g.seatNo ? String(g.seatNo[i] || '') : '';
           if (bySeats && (store.pseat[id] || '') !== (sn && deskBy[sn] ? sn : '')) { pushStep([['pseat', id, store.pseat[id] || null]]); writePseat(id, sn && deskBy[sn] ? sn : null); }
         }
+        var lst = plinkSync(t, g.people, g.plink || null, wasL); if (lst.length) pushStep(lst);
         if (bySeats) {
           var seats = (g.seatNo || []).filter(function (x) { return x && deskBy[x]; });
           if (JSON.stringify(store.assign[t] || null) !== JSON.stringify(seats)) { pushStep([['assign', t, clone(store.assign[t])]]); writeAssign(t, seats); }
@@ -5722,8 +5851,8 @@ function MAIN() {
   function edenFloor() { var m = /(?:^|[^a-z0-9])(?:f|flr|floor|level|l)[ -]?(\d{1,3})(?![0-9])/i.exec(titleVal || (LAYOUT && LAYOUT.heading) || ''); return m ? +m[1] : ''; }
   // a milestone's program data: the one shown from the editor, the others read from the plan's saved collections
   function msData(id) {
-    if (id === MS.active || !(MS.wrapped && MS.wrapped.__raw)) return Promise.resolve({ shown: true, names: store.names, teams: store.teams, need: store.need, added: store.added, deleted: store.deleted, gone: store.gone, pinfo: store.pinfo, pcols: store.pcols || [], ptype: store.ptype, assign: store.assign, pseat: store.pseat });
-    var raw = MS.wrapped.__raw, D = { names: {}, teams: {}, need: {}, added: {}, deleted: {}, gone: {}, pinfo: {}, pcols: [], ptype: {}, assign: {}, pseat: {} };
+    if (id === MS.active || !(MS.wrapped && MS.wrapped.__raw)) return Promise.resolve({ shown: true, names: store.names, teams: store.teams, need: store.need, added: store.added, deleted: store.deleted, gone: store.gone, pinfo: store.pinfo, pcols: store.pcols || [], ptype: store.ptype, plink: store.plink, assign: store.assign, pseat: store.pseat });
+    var raw = MS.wrapped.__raw, D = { names: {}, teams: {}, need: {}, added: {}, deleted: {}, gone: {}, pinfo: {}, pcols: [], ptype: {}, plink: {}, assign: {}, pseat: {} };
     return Promise.all(Object.keys(D).filter(function (k) { return k !== 'pcols'; }).map(function (k) {
       return raw.collection(msCol(k, id)).get().then(function (snap) {
         snap.docs.forEach(function (doc) {
@@ -5735,6 +5864,7 @@ function MAIN() {
           else if (k === 'ptype') { if (b.t) D.ptype[doc.id] = String(b.t); }
           else if (k === 'assign') { if (Array.isArray(b.s)) D.assign[doc.id] = b.s.map(String); }
           else if (k === 'pseat') { if (b.s) D.pseat[doc.id] = String(b.s); }
+          else if (k === 'plink') { if (b.p) D.plink[doc.id] = String(b.p); }
           else if (k === 'pinfo') { if (doc.id === '_cols') D.pcols = Array.isArray(b.c) ? b.c : []; else if (Array.isArray(b.v)) D.pinfo[doc.id] = b.v; }
         });
       });
@@ -5770,9 +5900,10 @@ function MAIN() {
         ids.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
       }
       ids.forEach(function (id) {
+        var lp = D.plink[id];   // "Link to other": the team's link, then the person this one sits next to ("Sales; Omer")
         var v = D.pinfo[id] || [], at = function (k) { return k >= 0 ? String(v[k] || '') : ''; };
         if (D.shown) { var r = document.querySelector('#srows tr.m[data-s="' + id + '"]'), n = r && deskOfRow(r); if (n) seatOf[id] = n; }
-        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, link], ty = D.ptype[id] || '', sn = seatOf[id];
+        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, [link, lp && D.plink[lp] === id && cap(D.names[lp] || '')].filter(Boolean).join('; ')], ty = D.ptype[id] || '', sn = seatOf[id];
         if (sn && deskBy[sn] && !bySeat[sn]) bySeat[sn] = { ty: ty, row: row }; else extra.push({ ty: ty, row: row });
       });
     });
@@ -5841,10 +5972,22 @@ function MAIN() {
       if (cC >= 0 && /^\d+$/.test(at(r, cC)) && +at(r, cC) > 1) return;   // a team total row (older tables)
       var nm = at(r, cN), dep = at(r, cD), team = at(r, cT), sub = at(r, cS), key = dep || team || sub;
       if (!key) return;   // a free seat
-      var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '' });
+      var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '', lk: [] });
       if (teams.indexOf(g) < 0) teams.push(g);
       g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team]); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
-      if (!g.link && at(r, cL)) g.link = at(r, cL);
+      g.lk.push(at(r, cL).split(/\s*;\s*/).filter(Boolean));
+    });
+    // each name under "Link to other": someone of the same team = a person link, anything else = the team's link
+    teams.forEach(function (g) {
+      if (cL >= 0) g.plink = g.lk.map(function (L, i) {
+        var hit = null;
+        L.forEach(function (n) {
+          var j = -1; g.people.forEach(function (p, k) { if (j < 0 && k !== i && p && p.toLowerCase() === n.toLowerCase()) j = k; });
+          if (j >= 0) hit = j; else if (!g.link) g.link = n;
+        });
+        return hit;
+      });
+      delete g.lk;
     });
     teams.forEach(function (g) { g.seats = g.people.length; g.flag = ''; });
     return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'], item3: cY >= 0 && h[cY] !== 'type' } : null;
@@ -6038,23 +6181,33 @@ function MAIN() {
     var id = r.dataset.s, seat = deskOfRow(r) || store.pseat[id] || '', nB = +(store.need[B] || 0), nA = +(store.need[A] || 0), nid = B + '-' + (nB + 1);
     var carry = { name: store.names[id] || '', ty: store.ptype[id] || '', info: store.pinfo[id] || null };
     batch(function () {
+      // Undo puts back everyone's seat, type and columns too, not only the names (22 Dec 2026)
+      var old = []; rowsA.map(function (x) { return x.dataset.s; }).concat(nid).forEach(function (o) { old.push(['pseat', o, store.pseat[o] || null], ['ptype', o, store.ptype[o] || null], ['pinfo', o, store.pinfo[o] || null]); });
+      pushStep(old);
+      // the seat goes along: it leaves A's own list, else someone of A would be put on it as well
+      if (seat && store.assign[A] && store.assign[A].map(String).indexOf(String(seat)) >= 0) { pushStep([['assign', A, clone(store.assign[A])]]); writeAssign(A, store.assign[A].filter(function (x) { return String(x) !== String(seat); })); }
       // into B: one more seat needed, the person's name, type, columns and seat
       save('need', B, String(nB + 1));
       save('names', nid, carry.name);
       if (carry.ty) writePtype(nid, carry.ty);
       if (carry.info) writePinfo(nid, carry.info);
       if (seat) writePseat(nid, seat);
-      // out of A: the people after them move up one place, A needs one seat less
+      // out of A: the people after them move up one place, A needs one seat less; links follow (the one who left loses theirs)
+      var pos = rowsA.map(function (x) { return x.dataset.s; }), nw = function (o) { var k = pos.indexOf(o); return k < 0 || k === i ? null : pos[k > i ? k - 1 : k]; }, moved = {}, want = {};
+      pos.forEach(function (o) { var p = plinkOf(o); want[o] = null; if (p && o !== id && p !== id) moved[o] = nw(p); });
+      pos.forEach(function (o, k) { if (k < i && moved[o]) want[o] = moved[o]; });
       for (var k = i; k < rowsA.length - 1; k++) {
         var a = rowsA[k].dataset.s, b = rowsA[k + 1].dataset.s;
         save('names', a, store.names[b] || '');
         writePtype(a, store.ptype[b] || null);
         writePinfo(a, store.pinfo[b] || null);
         writePseat(a, store.pseat[b] || null);
+        if (moved[b]) want[a] = moved[b];
       }
       var last = rowsA[rowsA.length - 1].dataset.s;
       save('names', last, ''); writePtype(last, null); writePinfo(last, null); writePseat(last, null);
       save('need', A, String(Math.max(0, nA - 1)));
+      pushStep(plinkSteps(want));
     });
     relayout();
     progNote(cap(carry.name || 'The person') + ' moved to ' + (cap(store.teams[B] || '') || 'the other team') + (seat ? ', still at seat ' + seat : '') + '. Press Update linked program to save it to the sheet.');
@@ -6109,6 +6262,10 @@ function MAIN() {
       if (hit.length !== 1) throw new Error(hit.length ? 'More than one team matches "' + q + '": ' + hit.map(nameOf).join(', ') : 'No team "' + q + '". Teams: ' + all.map(nameOf).join(', '));
       return hit[0];
     }
+    function findPeople(q) {
+      var w = String(q || '').trim().toLowerCase(), all = [].filter.call(document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m'), function (r) { return !r.classList.contains('unused') && !r.classList.contains('pgone') && personName(r.dataset.s).toLowerCase() === w; });
+      if (!w || !all.length) throw new Error('No person "' + q + '" in the program.'); return all;
+    }
     function desksOf(t) { return (CUR[t] || []).map(function (s) { return deskBy[s]; }).filter(Boolean); }
     function centre(ds) {
       if (!ds.length) return null;
@@ -6118,10 +6275,10 @@ function MAIN() {
     function report() {
       var txt = function (id) { var e = document.getElementById(id); return e ? +e.textContent || 0 : 0; };
       var teams = liveTeams().map(function (t) { return { team: nameOf(t), need: +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 0), seated: (CUR[t] || []).length, note: noteOf(t) }; });
-      return { seats: { total: txt('tottot'), used: txt('totused'), available: txt('totfree') }, teams: teams, problems: teams.filter(function (x) { return x.note; }).map(function (x) { return x.team + ': ' + x.note; }) };
+      return { seats: { total: txt('tottot'), used: txt('totused'), available: txt('totfree') }, teams: teams, problems: teams.filter(function (x) { return x.note; }).map(function (x) { return x.team + ': ' + x.note; }).concat(PL.apart.length ? [document.getElementById('linkmsg').textContent] : []) };
     }
     function hasOverlap() { return liveTeams().some(function (t) { return /seated with/.test(noteOf(t)); }); }
-    function saved() { return window.__edenFlush ? window.__edenFlush() : Promise.resolve(); }
+    function saved() { return pairsDone().then(function () { return window.__edenFlush ? window.__edenFlush() : null; }); }
     function settle(done, auto) {
       var before = done.before;
       return saved().then(function () {
@@ -6263,6 +6420,7 @@ function MAIN() {
             'eden.moveTeamTo(team, x, y)': 'move a team to a point of the plan (plan units, as the desks)',
             'eden.swapTeams(a, b)': 'swap the places of two teams; Generate runs by itself when it overlaps',
             'eden.setTeamSize(team, n)': 'seats a team needs; Generate runs by itself when seats are short or overlap',
+            'eden.linkPeople(a, b)': 'two people of one team sit next to each other; without b the link of a is removed',
             'eden.rooms()': 'every room (R1…): type, size, its desks and furniture with ids; eden.rooms("R1") for one',
             'eden.clearRoom(room)': 'delete all furniture and desks in a room',
             'eden.addBench(seats, where, { size, turn, turnedDesk })': 'a new desk or bench (1, 2, 3, 4, 5, 6 or 8 seats) in a room "R1", near "desk 45" or at { x, y }; desk size as the plan unless size: "160x70"; finds the roomiest place',
@@ -6313,6 +6471,19 @@ function MAIN() {
             });
           });
         } catch (e) { return Promise.reject(e); }
+      },
+      // two people of one team next to each other; without b the link is removed
+      linkPeople: function (a, b) {
+        return command(function () {
+          var A = findPeople(a), B = b == null || b === '' ? null : findPeople(b), was = before(), hit = [];
+          if (!B) { if (A.length !== 1) throw new Error('More than one person is called "' + a + '".'); setPlink(A[0].dataset.s, null); return settle({ did: 'Removed the link of ' + personName(A[0].dataset.s), before: was }, false); }
+          A.forEach(function (x) { B.forEach(function (y) { if (x !== y && x.parentNode === y.parentNode) hit.push([x.dataset.s, y.dataset.s]); }); });
+          if (hit.length !== 1) throw new Error(hit.length ? 'More than one pair has these names.' : a + ' and ' + b + ' are not in the same team: only people of one team can be linked.');
+          setPlink(hit[0][0], hit[0][1]);
+          return settle({ did: 'Linked ' + personName(hit[0][0]) + ' and ' + personName(hit[0][1]), before: was }, false).then(function (r) {
+            r.seats_of = hit[0].map(function (id) { return personName(id) + ': seat ' + deskOfRow(document.querySelector('#srows tr.m[data-s="' + id + '"]')); }); return r;
+          });
+        });
       },
       rooms: function (room) { return command(function () { return Promise.resolve(room == null ? roomList().map(roomInfo) : roomInfo(findRoom(room))); }); },
       clearRoom: function (room) { return command(function () { var o = findRoom(room); return removePieces(findPieces(o.n), 'Cleared ' + o.n + ': '); }); },
@@ -6701,7 +6872,7 @@ function MAIN() {
   });
   document.getElementById('undo').addEventListener('click', function () {
     var step = hist.pop(); if (!step) return;
-    undoing = true;
+    undoing = true; STEP_AT = 0;
     // try / finally: a failing step must never leave Undo stuck (then later actions were not recorded and the next Undo
     // jumped back several actions at once; the user 10 Dec 2026)
     try {
@@ -6715,8 +6886,10 @@ function MAIN() {
       else if (k === 'gone') saveGone(id, !!prev);
       else if (k === 'added') saveAdded(id, prev);
       else if (k === 'pseat') writePseat(id, prev || null);
+      else if (k === 'plink') writePlink(id, prev || null);
       else if (k === 'pkind') writePkind(id, !!prev);
       else if (k === 'ptype') writePtype(id, prev || null);
+      else if (k === 'pinfo') writePinfo(id, prev || null);
       else if (k === 'assign') writeAssign(id, prev || null);
       else if (k === 'title') window.__saveTitle(prev || '', false);
       else save(k, id, prev === undefined ? '' : String(prev));

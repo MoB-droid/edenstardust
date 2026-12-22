@@ -140,6 +140,7 @@ PART_NOTES = {
     '13-main-parked-relayout.js': 'parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type',
     '14-main-analysis.js': 'ANALYSIS table (C3 element inventory), marker dragging, writing seats, moves and types to the database',
     '14z-main-add-furniture.js': 'Add furniture: the library window, the pieces, where a new piece waits outside the plan',
+    '15z-main-people-links.js': 'People links: the list on a person\'s row, asking the server who changes places, the note',
     '15-main-suggest.js': 'Suggest: seats every team following the rules',
     '16-main-export.js': 'Download layout (PNG picture with header) and Download program (Excel / CSV)',
     '17-main-title-upload.js': 'layout title, Upload layout, Delete program, CSV and Excel file loading',

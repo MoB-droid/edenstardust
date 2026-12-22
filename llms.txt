@@ -53,7 +53,7 @@ On a wide screen the floor plan fills the left side; everything else is on the r
 ## 5. Program (who needs seats)
 
 1. Upload program: an Excel, CSV or text file; with ▾ you can pick a Google Sheet instead. A Google Sheet stays linked: in the ▾ menu, Update brings in its changes, Open opens it, Unlink stops the link. "Update linked program" writes the table back to the sheet.
-2. Needed: a Team column, plus either a number of seats per team or one row per person (Name). Optional: Seat number, Seat type (Open Space, Single, Manager), Department, Sub department, Level, Link to other (a team this team should sit near).
+2. Needed: a Team column, plus either a number of seats per team or one row per person (Name). Optional: Seat number, Seat type (Open Space, Single, Manager), Department, Sub department, Level, Link to other (a team this team should sit near; on a person's row in the linked Google Sheet also the name of the teammate they sit next to, e.g. "Sales; Omer").
 3. If the file cannot be read, the site says the table is messy and offers Download format: a ready template.
 4. PROGRAM table: + in its header adds a team; inside a team, + adds a person; each row has a delete button; the header's delete button removes the whole program.
 
@@ -89,7 +89,7 @@ The user talks to you in their own words; the site works by buttons and drags. T
 1. Open a plan by name: two plans can have the same name; pick the one with the date and seat count the user means (newest if unsure), and say which you opened.
 2. Place on the plan ("Finance near the kitchen", "Sales by the windows"): take a screenshot, find the spot, drag the team's marker there. The site does not label rooms: the kitchen / café is the area with a counter or island, a sink and round or dining tables. If the team already sits next to it, say so instead of moving it.
 3. Swap teams ("switch Engineering with Product"): section 6, item 3.
-4. Teams together ("Design next to Product"): set Link to other in the program for those teams, then Generate; or drag the two markers side by side.
+4. Teams together ("Design next to Product"): set Link to other in the program for those teams, then Generate; or drag the two markers side by side. Two people of one team next to each other: Link to other on the person's row (`eden.linkPeople`).
 5. One person ("put Dana by the door"): drag Dana's desk onto the desk they want.
 6. Numbers ("add 5 to AI", "Finance grows to 12"): section 6, item 9.
 7. "Another option" / "a new arrangement": press Generate. To keep the current one too, add a scenario first, then Generate in it.
@@ -137,6 +137,7 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 25 | Editor | + (in the PROGRAM header) | PROGRAM, header | add a team | – |
 | 26 | Editor | delete (PROGRAM header) | PROGRAM, header | delete the whole program | – |
 | 27 | Editor | team row ▸ · SEAT number | PROGRAM rows | open the team · double-click to change its size | `eden.setTeamSize(team, n)` |
+| 27a | Editor | Link to other (person row) | PROGRAM, an open team | who this person sits next to, only from their own team | `eden.linkPeople(a, b)` |
 | 28 | Editor | delete (team / person row) | end of a row | delete that team or person | – |
 | 29 | Editor | team marker (name tag) | around the plan | drag to move the team | `eden.moveTeam(team, nextTo)`, `eden.moveTeamTo(team, x, y)`, `eden.swapTeams(a, b)` |
 | 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture and desks | `eden.rooms()`, `eden.clearRoom(room)`, `eden.moveFurniture(what, to)`, `eden.turnFurniture(what)`, `eden.deleteFurniture(what)` |
