@@ -150,7 +150,7 @@
     }
     function hasDesk(gs) { return gs.some(function (g) { return kindOfPiece(g) === 'desk'; }); }
     function command(fn) { try { canEdit(); was0 = badness(); was0.hist = hist.length; return fn(); } catch (e) { return Promise.reject(e); } }
-    function removePieces(gs, did) { var b = before(), ds = hasDesk(gs); did = did + names(gs); withPick(gs, furnDelete); return settleFurn({ did: did, before: b }, ds); }
+    function removePieces(gs, did) { var b = before(), ds = hasDesk(gs); gs = withChairs(gs); did = did + names(gs); withPick(gs, furnDelete); return settleFurn({ did: did, before: b }, ds); }
     // obstacles for pieces that move: what they already stand on (a table against its wall) does not hold them
     function wayOf(gs, R) {
       var skip = {}; gs.forEach(function (g) { skip[g.dataset.fi] = 1; });
