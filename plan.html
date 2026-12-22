@@ -5775,6 +5775,10 @@ function MAIN() {
     // the drop point next to a team: the middle of the free desks nearest to it, as many as the moving team needs
     function spotNear(t, by) {
       var theirs = desksOf(by); if (!theirs.length) throw new Error(nameOf(by) + ' has no desks yet.');
+      // a team split over the floor: aim at its main group (the bench holding most of its desks), not a stray desk
+      var cnt = {}; theirs.forEach(function (d) { var b = d.dataset.bench; cnt[b] = (cnt[b] || 0) + 1; });
+      var main = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0], mc = centre(theirs.filter(function (d) { return d.dataset.bench === main; }));
+      theirs = theirs.filter(function (d) { var p = ctr(d); return Math.hypot(p.x - mc.x, p.y - mc.y) <= 900; });   // about 9 m round it
       var mine = {}; (CUR[t] || []).forEach(function (s) { mine[s] = 1; });
       var held = {}; liveTeams().forEach(function (x) { if (x !== t) (CUR[x] || []).forEach(function (s) { held[s] = 1; }); });
       var pts = theirs.map(ctr), need = Math.max(1, (CUR[t] || []).length || +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 1));
