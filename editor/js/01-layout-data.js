@@ -242,7 +242,7 @@ function fmAttrs(FM, key, cx, cy) {
 // that first place. The patches lie under the interior and cement walls, which are painted again over them.
 function paintPatches() {
   var P = document.getElementById('fpatch'); if (!P || !LAYOUT) return;
-  var out = [], tmp = null;
+  var out = [], exact = [], tmp = null;
   Object.keys(FMOVE).forEach(function (k) {
     var m = FMOVE[k]; if (!Array.isArray(m) || !(+m[0] || +m[1] || +m[4] || m[5])) return;
     var src = null;
@@ -255,6 +255,16 @@ function paintPatches() {
       if (fg && Math.abs(+fg.dataset.cx - m[2]) < 5 && Math.abs(+fg.dataset.cy - m[3]) < 5) src = fg.innerHTML;
     }
     if (src) out.push([src, m[2], m[3]]);
+  });
+  // a piece marked w stands over its own drawing in the plan picture: that drawing is covered also when it has not moved
+  (LAYOUT.elements && Array.isArray(LAYOUT.elements.furn) ? LAYOUT.elements.furn : []).forEach(function (o, i) {
+    if (!o || !o.w) return;
+    if (!tmp) { tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT, {}); }
+    var fg = tmp.querySelector('.fm[data-fi="' + i + '"]');
+    if (!fg) return;
+    var x = +fg.dataset.cx, y = +fg.dataset.cy; out.push([fg.innerHTML, x, y]);
+    // the piece's own drawing exactly (p = its outline): covered to the last line, also beside a door or the core
+    exact.push([Array.isArray(o.p) && o.p.length >= 6 && o.p.every(isFinite) ? '<polygon points="' + o.p.map(function (v) { return f1(v); }).join(' ') + '"/>' : fg.innerHTML, x, y]);
   });
   // walls stay (the user 10 Dec 2026: a wide patch cut a thin room wall): a piece in a room is patched only inside that
   // room (its box less 4 units); a piece in the open space only outside the rooms (their boxes and 4 units more)
@@ -304,6 +314,10 @@ function paintPatches() {
       + K.map(function (b) { return '<rect x="' + f1(b[0] - P2) + '" y="' + f1(b[1] - P2) + '" width="' + f1(b[2] - b[0] + 2 * P2) + '" height="' + f1(b[3] - b[1] + 2 * P2) + '" fill="#000"/>'; }).join('') + lines + '</mask>';
     html = '<g mask="url(#fpkeep)">' + html + '</g>';
   }
+  if (exact.length) html += '<g class="exact">' + exact.map(function (o) {
+    var ri = -1; R.forEach(function (b, i) { if (ri < 0 && o[1] > b[0] && o[1] < b[2] && o[2] > b[1] && o[2] < b[3]) ri = i; });
+    return ri < 0 ? '' : '<g clip-path="url(#fpr' + ri + ')">' + o[0] + '</g>';
+  }).join('') + '</g>';
   P.innerHTML = (defs ? '<defs>' + defs + '</defs>' : '') + html;
 }
 function furnSvg(L, FMo) {
@@ -328,7 +342,7 @@ function furnSvg(L, FMo) {
     }
     // fixed furniture (k 'x': reception counter, kitchen, island) never moves; every other piece can (the user 10 Dec 2026)
     else if (o.k === 'x' && o.b) hi.push(rect(o.b, top));
-    else if (o.k === 't' && o.b) hi.push(movable('table', fi, (o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2, rect(o.b, top)));
+    else if (o.k === 't' && o.b) hi.push(movable('table', fi, (o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2, rect(o.b, (o.x ? ' rx="' + f1(o.x) + '"' : '') + (o.a ? ' transform="rotate(' + f1(o.a) + ' ' + f1((o.b[0] + o.b[2]) / 2) + ' ' + f1((o.b[1] + o.b[3]) / 2) + ')"' : '') + top)));
     else if (o.k === 'o' && o.c) hi.push(movable('table', fi, o.c[0], o.c[1], '<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="' + f1(o.r) + '"' + top + '/>'));
     else if (o.k === 'b' && o.b) {
       var b = o.b, w = b[2] - b[0], h = b[3] - b[1], v = h > w, n = Math.max(1, o.n | 0), r = Math.min(w, h) * 0.36, q = rect(b, top);
