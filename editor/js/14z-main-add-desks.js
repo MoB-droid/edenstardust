@@ -21,55 +21,68 @@
     });
     return best || '160×70';
   }
-  // what a new desk may not stand on: other desks and furniture where they are now, walls, columns, the core
+  // the places a piece on the plan takes now, as boxes (a desk: its top and its chair); turned pieces included
+  function pieceRects(g) {
+    var cx = +g.dataset.cx, cy = +g.dataset.cy, dx = +g.dataset.dx || 0, dy = +g.dataset.dy || 0, L = [];
+    if (g.closest('#desks')) {
+      var w0 = +(g.dataset.ow || g.dataset.w), h0 = +(g.dataset.oh || g.dataset.h), c = g.querySelector('circle.ch');
+      L.push([cx - w0 / 2, cy - h0 / 2, w0, h0]); if (c) L.push([+c.getAttribute('cx') - 13, +c.getAttribute('cy') - 13, 26, 26]);
+    } else { var b = g.getBBox(); L.push([b.x, b.y, b.width, b.height]); }
+    return L.map(function (r) {
+      var x = r[0] + r[2] / 2 - cx, y = r[1] + r[3] / 2 - cy, w = r[2] / 2, h = r[3] / 2, q = ((+g.dataset.ro || 0) / 90) % 4, t;
+      for (; q > 0; q--) { t = x; x = -y; y = t; t = w; w = h; h = t; }
+      return [cx + dx + x - w, cy + dy + y - h, cx + dx + x + w, cy + dy + y + h];
+    });
+  }
+  // what a desk may not stand on: other desks and furniture where they are now (not the pieces in skip), walls, columns, the core
   // (a wall box wide both ways is a slanted wall's outer box, mostly free floor: left out)
-  function standing() {
+  function standing(skip) {
     var B = [];
-    allDesks.forEach(function (d) {
-      B.push([+d.dataset.x, +d.dataset.y, +d.dataset.x + +d.dataset.w, +d.dataset.y + +d.dataset.h, 'a desk']);
-    });
-    document.querySelectorAll('#bgwrap .fm').forEach(function (g) {
-      var b = g.getBBox(), cx = +g.dataset.cx, cy = +g.dataset.cy, dx = +g.dataset.dx || 0, dy = +g.dataset.dy || 0, x = b.x + b.width / 2 - cx, y = b.y + b.height / 2 - cy, w = b.width / 2, h = b.height / 2, q = ((+g.dataset.ro || 0) / 90) % 4;
-      for (; q > 0; q--) { var t = x; x = -y; y = t; t = w; w = h; h = t; }
-      B.push([cx + dx + x - w, cy + dy + y - h, cx + dx + x + w, cy + dy + y + h, 'furniture']);
-    });
+    skip = skip || {};
+    allDesks.forEach(function (d) { if (!skip[d.dataset.fi]) B.push([+d.dataset.x, +d.dataset.y, +d.dataset.x + +d.dataset.w, +d.dataset.y + +d.dataset.h, 'a desk']); });
+    document.querySelectorAll('#bgwrap .fm').forEach(function (g) { if (!skip[g.dataset.fi]) pieceRects(g).forEach(function (r) { B.push(r.concat('furniture')); }); });
     document.querySelectorAll('#bgwrap .furn > rect').forEach(function (r) { var b = r.getBBox(); B.push([b.x, b.y, b.x + b.width, b.y + b.height, 'furniture']); });
     (LAYOUT.elements && Array.isArray(LAYOUT.elements.rows) ? LAYOUT.elements.rows : []).forEach(function (r) {
       if (/^(gypsum walls|interior glass walls|cement core|columns)/i.test(r.name || '') && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite) && !(/walls$/i.test(r.name) && Math.min(b[2] - b[0], b[3] - b[1]) > 60 * CM)) B.push([b[0], b[1], b[2], b[3], /^col/i.test(r.name) ? 'a column' : 'a wall']); });
     });
     return B;
   }
-  function blockedBy(D, x, y, B, SP) {
-    for (var i = 0; i < D.length; i++) {
-      var d = D[i], cx = x + d[0], cy = y + d[1], c = chairAt(cx, cy, d[2], d[3], d[4]);
-      var R = [[cx - d[2] / 2, cy - d[3] / 2, cx + d[2] / 2, cy + d[3] / 2], [c[0] - 13, c[1] - 13, c[0] + 13, c[1] + 13]];
-      for (var k = 0; k < 2; k++) {
-        var r = R[k];
-        if (SP && !(inPolyXY(r[0], r[1], SP) && inPolyXY(r[2], r[1], SP) && inPolyXY(r[0], r[3], SP) && inPolyXY(r[2], r[3], SP))) return 'outside the building';
-        for (var j = 0; j < B.length; j++) { var b = B[j]; if (r[0] < b[2] - 1 && r[2] > b[0] + 1 && r[1] < b[3] - 1 && r[3] > b[1] + 1) return b[4]; }
-      }
+  function deskRects(D) {
+    var R = [];
+    D.forEach(function (d) { var c = chairAt(d[0], d[1], d[2], d[3], d[4]); R.push([d[0] - d[2] / 2, d[1] - d[3] / 2, d[0] + d[2] / 2, d[1] + d[3] / 2], [c[0] - 13, c[1] - 13, c[0] + 13, c[1] + 13]); });
+    return R;
+  }
+  function crossing(r, b) { return r[0] < b[2] - 1 && r[2] > b[0] + 1 && r[1] < b[3] - 1 && r[3] > b[1] + 1; }
+  function boxIn(r, P) { return inPolyXY(r[0], r[1], P) && inPolyXY(r[2], r[1], P) && inPolyXY(r[0], r[3], P) && inPolyXY(r[2], r[3], P); }
+  // what is in the way of boxes R shifted by (x, y); '' = free
+  function hitBy(R, x, y, B, SP) {
+    for (var i = 0; i < R.length; i++) {
+      var r = [R[i][0] + x, R[i][1] + y, R[i][2] + x, R[i][3] + y];
+      if (SP && !boxIn(r, SP)) return 'outside the building';
+      for (var j = 0; j < B.length; j++) if (crossing(r, B[j])) return B[j][4];
     }
     return '';
   }
   // the nearest free place to (x, y), at most 60 cm away; else the place itself with what is in the way
-  function freePlace(D, x, y, B, SP) {
-    var why = blockedBy(D, x, y, B, SP); if (!why) return { x: x, y: y, why: '' };
-    for (var r = 5; r <= 34; r += 5) for (var a = 0; a < 16; a++) {
+  function freePlace(D, x, y, B, SP) { return freeSpot(deskRects(D), x, y, B, SP, 34); }
+  function freeSpot(R, x, y, B, SP, far) {
+    var why = hitBy(R, x, y, B, SP); if (!why) return { x: x, y: y, why: '' };
+    for (var r = 5; r <= far; r += 5) for (var a = 0; a < 16; a++) {
       var u = x + r * Math.cos(a * Math.PI / 8), v = y + r * Math.sin(a * Math.PI / 8);
-      if (!blockedBy(D, u, v, B, SP)) return { x: u, y: v, why: '' };
+      if (!hitBy(R, u, v, B, SP)) return { x: u, y: v, why: '' };
     }
     return { x: x, y: y, why: why };
   }
   // puts the desks on the plan (D round x, y) and saves; returns their seat numbers
-  function addDesks(D, x, y) {
+  function addDesks(D, x, y, quiet) {
     var s = (LAYOUT.desks || []).length, out = [];
     newDeskNos().forEach(function (n) { s = Math.max(s, n); });
     D.forEach(function (d) { s++; out.push(s); });
     pushStep(out.map(function (n) { return ['fmove', 'n' + n, null]; }));
     D.forEach(function (d, i) { FMOVE['n' + out[i]] = [+f1(x + d[0]), +f1(y + d[1]), +f1(d[2]), +f1(d[3]), d[4], LAYOUT.v || 0]; delete FMOVE['d' + out[i]]; });
     syncNewDesks(); refreshDesks(); relayout();
-    FSEL = {}; out.forEach(function (n) { FSEL['d' + n] = 1; });
-    furnEdit(true);   // the new bench is picked: drag it, turn it (R) or delete it right away
+    if (!quiet) { FSEL = {}; out.forEach(function (n) { FSEL['d' + n] = 1; }); }
+    if (!quiet) furnEdit(true);   // the new bench is picked: drag it, turn it (R) or delete it right away
     if (db) db.collection('fmove').doc('current').set({ m: FMOVE }).then(function () { showErr(''); }, function () { showErr('Not saved. You may not have edit access to this page.'); });
     return out;
   }

@@ -67,6 +67,100 @@
       var b = before();
       return Promise.resolve(suggest()).then(saved).then(function () { var r = report(); r.did = ['Generate']; r.before = b; return r; });
     }
+    // ---- rooms and furniture (update 65, 22 Dec 2026): the same steps as Edit furniture and Add desks by hand, one Undo each (with its Generate).
+    // Rooms by their number on the plan (R1…), desks by seat number, furniture by the id rooms() gives (f12).
+    var KIND = { table: 'table', chair: 'chair', sofa: 'sofa', arm: 'armchair', bench: 'bench seat', desk: 'desk' };
+    function canEdit() { if (window.__edenRole === 'viewer') throw new Error('This account can only view the plan.'); if (!LAYOUT || !LAYOUT.img) throw new Error('No layout on this page.'); }
+    function allPieces() { return [].slice.call(document.querySelectorAll('#bgwrap .fm, #desks .fm:not(.ddel)')); }
+    function kindOfPiece(g) { return g.closest('#desks') ? 'desk' : ['table', 'chair', 'sofa', 'arm', 'bench'].filter(function (k) { return g.classList.contains(k); })[0] || 'table'; }
+    function idOf(g) { return g.closest('#desks') ? 'desk ' + g.dataset.s : 'f' + g.dataset.fi; }
+    function midOf(g) { return [+g.dataset.cx + (+g.dataset.dx || 0), +g.dataset.cy + (+g.dataset.dy || 0)]; }
+    function hull(R) { return R.reduce(function (h, r) { return [Math.min(h[0], r[0]), Math.min(h[1], r[1]), Math.max(h[2], r[2]), Math.max(h[3], r[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]); }
+    function roomList() { return roomNumbers(LAYOUT).slice().sort(function (a, b) { return a.n.slice(1) - b.n.slice(1); }); }
+    function findRoom(q) {
+      var n = 'R' + String(q).replace(/^\s*(room\s*)?r?\s*/i, '').trim(), L = roomList(), hit = L.filter(function (o) { return o.n === n; })[0];
+      if (!hit) throw new Error('No room "' + q + '". Rooms: ' + (L.map(function (o) { return o.n; }).join(', ') || 'none on this plan'));
+      return hit;
+    }
+    function inRoom(o) { return allPieces().filter(function (g) { var c = midOf(g); return inPolyXY(c[0], c[1], o.poly); }); }
+    function sizeOf(P) { var x = P.filter(function (_, i) { return i % 2 === 0; }), y = P.filter(function (_, i) { return i % 2; }), m = function (a) { return Math.round((Math.max.apply(null, a) - Math.min.apply(null, a)) / CM / 10) / 10; }; return m(x) + ' × ' + m(y) + ' m'; }
+    function roomInfo(o) {
+      var gs = inRoom(o);
+      // furniture the reading did not find (sofas, armchairs on plans with no furniture tags) is only part of the picture
+      var read = ((LAYOUT.elements && LAYOUT.elements.furn) || []).some(function (f) { var c = f && !f.d && (f.c || (f.b && [(f.b[0] + f.b[2]) / 2, (f.b[1] + f.b[3]) / 2])); return c && inPolyXY(c[0], c[1], o.poly); });
+      var info = { room: o.n, type: o.type, size: sizeOf(o.poly), desks: gs.filter(function (g) { return kindOfPiece(g) === 'desk'; }).map(function (g) { return +g.dataset.s; }),
+        furniture: gs.filter(function (g) { return kindOfPiece(g) !== 'desk'; }).map(function (g) { return idOf(g) + ' ' + KIND[kindOfPiece(g)]; }) };
+      if (!read) info.note = 'No furniture was read in this room: anything drawn there (sofas, armchairs) is part of the picture, cannot be cleared, and a new desk may land on it. Look at the plan first.';
+      return info;
+    }
+    // "R1" (all in it) · "tables in R1" · 121 / "desk 121" · "bench 121" (the whole bench of that desk) · "f12" · a list of these
+    function findPieces(q) {
+      if (Array.isArray(q)) { var seen = {}, out = []; q.forEach(function (x) { findPieces(x).forEach(function (g) { if (!seen[g.dataset.fi]) { seen[g.dataset.fi] = 1; out.push(g); } }); }); if (!out.length) throw new Error('Nothing named.'); return out; }
+      var w = String(q == null ? '' : q).trim(), m;
+      if ((m = w.match(/^(?:desk|seat)?\s*#?(\d+)$/i))) { if (!deskBy[m[1]]) throw new Error('No desk ' + m[1] + ' on the plan.'); return [deskBy[m[1]]]; }
+      if ((m = w.match(/^bench\s*(?:of\s*)?(?:desk\s*)?#?(\d+)$/i))) { if (!deskBy[m[1]]) throw new Error('No desk ' + m[1] + ' on the plan.'); return BENCH[+deskBy[m[1]].dataset.bench].desks.slice(); }
+      if ((m = w.match(/^f(\d+)$/i))) { var one = document.querySelector('#bgwrap .fm[data-fi="' + m[1] + '"]'); if (!one) throw new Error('No piece ' + w + '. eden.rooms() lists them.'); return [one]; }
+      if ((m = w.match(/^(table|chair|sofa|armchair|desk)s?\s+in\s+(.+)$/i))) {
+        var k = m[1].toLowerCase() === 'armchair' ? 'arm' : m[1].toLowerCase(), o = findRoom(m[2]), L = inRoom(o).filter(function (g) { return kindOfPiece(g) === k; });
+        if (!L.length) throw new Error('No ' + m[1] + ' in ' + o.n + '.'); return L;
+      }
+      if (/^(room\s*)?r\s*\d+$/i.test(w)) { var r = findRoom(w), all = inRoom(r); if (!all.length) throw new Error(r.n + ' has no furniture to pick (it is empty, or its furniture is only part of the picture).'); return all; }
+      throw new Error('Not understood: "' + w + '". Use "R1", "tables in R1", "desk 121", "bench 121" or "f12".');
+    }
+    // runs a step of Edit furniture on these pieces, and leaves the editing mode as the user had it
+    function withPick(gs, fn) {
+      var was = FURN_EDIT, sel = FSEL; FURN_EDIT = true; FSEL = {}; gs.forEach(function (g) { FSEL[g.dataset.fi] = 1; });
+      try { fn(); } finally { FURN_EDIT = was; FSEL = was ? sel : {}; furnPaintSel(); }
+    }
+    function doorBoxes() { var B = []; ((LAYOUT.elements && LAYOUT.elements.rows) || []).forEach(function (r) { if (/^doors/i.test(r.name || '') && Array.isArray(r.boxes)) r.boxes.forEach(function (b) { if (Array.isArray(b) && b.length === 4 && b.every(isFinite)) B.push([b[0], b[1], b[2], b[3], 'a door']); }); }); return B; }
+    // the place in a room with the most free floor round the boxes R (R round 0, 0); null = does not fit
+    function roomSpot(o, R, B) {
+      var b = hull([[Infinity, Infinity, -Infinity, -Infinity]].concat(o.poly.reduce(function (a, v, i) { if (i % 2) a.push([o.poly[i - 1], v, o.poly[i - 1], v]); return a; }, []))), h = hull(R), st = 10 * CM, best = null;
+      var N = B.filter(function (q) { return q[0] < b[2] + 20 && q[2] > b[0] - 20 && q[1] < b[3] + 20 && q[3] > b[1] - 20; });
+      for (var x = b[0] - h[0]; x <= b[2] - h[2]; x += st) for (var y = b[1] - h[1]; y <= b[3] - h[3]; y += st) {
+        if (hitBy(R, x, y, N, o.poly)) continue;
+        var gap = Math.min(nearOn(o.poly, x + h[0], y + h[1])[2], nearOn(o.poly, x + h[2], y + h[1])[2], nearOn(o.poly, x + h[0], y + h[3])[2], nearOn(o.poly, x + h[2], y + h[3])[2]);
+        for (var i = 0; i < R.length && (!best || gap > best.gap - 1); i++) for (var j = 0; j < N.length; j++) {
+          var dx = Math.max(0, N[j][0] - R[i][2] - x, R[i][0] + x - N[j][2]), dy = Math.max(0, N[j][1] - R[i][3] - y, R[i][1] + y - N[j][3]), d = Math.hypot(dx, dy); if (d < gap) gap = d;
+        }
+        var off = Math.hypot(x + (h[0] + h[2]) / 2 - o.c[0], y + (h[1] + h[3]) / 2 - o.c[1]);
+        if (!best || gap > best.gap + 1 || (gap > best.gap - 1 && off < best.off)) best = { x: x, y: y, gap: gap, off: off };
+      }
+      return best;
+    }
+    // how many seats are short / shared with another team now
+    function badness() { var o = { short: 0, shared: 0 }; liveTeams().forEach(function (t) { var n = noteOf(t), k = parseInt(n, 10) || 0; if (/short/.test(n)) o.short += k; else if (/seated with/.test(n)) o.shared += k; }); return o; }
+    var was0 = null;   // the state before the running command
+    // after a change of desks Generate runs by itself only when it helps: a team is short while seats are free, or the change
+    // made more overlaps. A bench that only moves keeps its people. The change and its Generate are one Undo step.
+    function settleFurn(done, desks) {
+      var was = was0;
+      return settle(done, false).then(function (r) {
+        var now = badness();
+        if (!desks || !((now.short && r.seats.available > 0) || now.shared > was.shared)) return r;
+        return generate().then(function (g) {
+          if (hist.length === was.hist + 2) { var b = hist.pop(); hist.push(hist.pop().concat(b)); keepHist(); }
+          g.did.unshift(done.did); g.generated = true; g.before = done.before; return g;
+        });
+      }).then(function (r) { (done.more || function () {})(r); return r; });
+    }
+    function names(gs) {
+      var c = {}, d = []; gs.forEach(function (g) { var k = kindOfPiece(g); if (k === 'desk') d.push(g.dataset.s); else c[KIND[k]] = (c[KIND[k]] || 0) + 1; });
+      return Object.keys(c).map(function (k) { return c[k] + ' ' + k + (c[k] > 1 ? 's' : ''); }).concat(d.length ? [(d.length > 1 ? 'desks ' : 'desk ') + d.join(', ')] : []).join(', ');
+    }
+    function hasDesk(gs) { return gs.some(function (g) { return kindOfPiece(g) === 'desk'; }); }
+    function command(fn) { try { canEdit(); was0 = badness(); was0.hist = hist.length; return fn(); } catch (e) { return Promise.reject(e); } }
+    function removePieces(gs, did) { var b = before(), ds = hasDesk(gs); did = did + names(gs); withPick(gs, furnDelete); return settleFurn({ did: did, before: b }, ds); }
+    // obstacles for pieces that move: what they already stand on (a table against its wall) does not hold them
+    function wayOf(gs, R) {
+      var skip = {}; gs.forEach(function (g) { skip[g.dataset.fi] = 1; });
+      var SP = shellPoly(LAYOUT); if (SP && !R.every(function (r) { return boxIn(r, SP); })) SP = null;
+      return { B: standing(skip).concat(doorBoxes()).filter(function (b) { return !R.some(function (r) { return crossing(r, b); }); }), SP: SP };
+    }
+    function shift(gs, x, y) { gs.forEach(function (g) { g.dataset.dx = f1((+g.dataset.dx || 0) + x); g.dataset.dy = f1((+g.dataset.dy || 0) + y); mvSet(g); }); furnSave(gs); }
+    function rectsOf(gs) { return gs.reduce(function (a, g) { return a.concat(pieceRects(g)); }, []); }
+    function round0(R) { var h = hull(R), x = (h[0] + h[2]) / 2, y = (h[1] + h[3]) / 2; return { x: x, y: y, R: R.map(function (r) { return [r[0] - x, r[1] - y, r[2] - x, r[3] - y]; }) }; }
+    function blocked(why, what) { return new Error('No room for ' + what + ' there: ' + (why === 'outside the building' ? why : why + ' is in the way') + '. Nothing was changed.'); }
     var eden = {
       help: function () {
         return {
@@ -77,6 +171,12 @@
             'eden.moveTeamTo(team, x, y)': 'move a team to a point of the plan (plan units, as the desks)',
             'eden.swapTeams(a, b)': 'swap the places of two teams; Generate runs by itself when it overlaps',
             'eden.setTeamSize(team, n)': 'seats a team needs; Generate runs by itself when seats are short or overlap',
+            'eden.rooms()': 'every room (R1…): type, size, its desks and furniture with ids; eden.rooms("R1") for one',
+            'eden.clearRoom(room)': 'delete all furniture and desks in a room',
+            'eden.addBench(seats, where, { size, turn, turnedDesk })': 'a new desk or bench (1, 2, 3, 4, 5, 6 or 8 seats) in a room "R1", near "desk 45" or at { x, y }; desk size as the plan unless size: "160x70"; finds the roomiest place',
+            'eden.moveFurniture(what, to)': 'what: "R1", "tables in R1", "desk 121", "bench 121", "f12" or a list; to: "R2", { x, y } or cm { right: 50 }',
+            'eden.turnFurniture(what)': 'turn by 90°',
+            'eden.deleteFurniture(what)': 'delete those pieces or desks',
             'eden.generate()': 'press Generate (a new seating of every team)',
             'eden.undo()': 'undo the last change'
           },
@@ -119,6 +219,66 @@
             });
           });
         } catch (e) { return Promise.reject(e); }
+      },
+      rooms: function (room) { return command(function () { return Promise.resolve(room == null ? roomList().map(roomInfo) : roomInfo(findRoom(room))); }); },
+      clearRoom: function (room) { return command(function () { var o = findRoom(room); return removePieces(findPieces(o.n), 'Cleared ' + o.n + ': '); }); },
+      deleteFurniture: function (what) { return command(function () { return removePieces(findPieces(what), 'Deleted '); }); },
+      // where: a room ("R1"), a desk to stand near ("desk 45") or a point { x, y }; opt: { size: '160x70', turn: 0 or 90, turnedDesk: true }
+      addBench: function (seats, where, opt) {
+        return command(function () {
+          opt = opt || {};
+          var n = +seats, kind = n === 3 && opt.turnedDesk ? '2t' : String(n), KS = BENCHES.map(function (b) { return b[0]; });
+          if (KS.indexOf(kind) < 0) throw new Error('Benches have 1, 2, 3, 4, 5, 6 or 8 seats. For ' + seats + ', add two benches.');
+          var m = String(opt.size || planDeskSize()).match(/^\s*(\d{2,3})\D+(\d{2,3})/); if (!m) throw new Error('Desk size as "160x70" (cm).');
+          var len = Math.max(m[1], m[2]) * CM, dep = Math.min(m[1], m[2]) * CM, B = standing().concat(doorBoxes()), SP = shellPoly(LAYOUT), b = before(), D, at, o = null;
+          var turns = opt.turn == null ? [0, 1, 2, 3] : [Math.round(+opt.turn / 90) & 3];
+          if (where && typeof where === 'object' && isFinite(where.x) && isFinite(where.y)) {
+            D = benchDesks(kind, len, dep, opt.turn == null ? 0 : turns[0]); at = freeSpot(deskRects(D), +where.x, +where.y, B, SP, 34);
+            if (at.why) throw blocked(at.why, 'a bench for ' + n);
+          } else if (/^\s*(room\s*)?r\s*\d+\s*$/i.test(where)) {
+            o = findRoom(where);
+            var fit = function (k) { var bst = null; turns.forEach(function (t) { var q = benchDesks(k, len, dep, t), s = roomSpot(o, deskRects(q), B); if (s && (!bst || s.gap > bst.gap + 1)) { bst = s; bst.D = q; } }); return bst; };
+            at = fit(kind);
+            if (!at) { var less = KS.filter(function (k) { return k !== '2t' && +k < n; }).reverse().filter(fit)[0]; throw new Error('A bench for ' + n + ' does not fit in ' + o.n + ' (' + sizeOf(o.poly) + ', desks ' + m[1] + '×' + m[2] + ')' + (inRoom(o).length ? ' with what stands there now; eden.clearRoom("' + o.n + '") empties it' : '') + '. ' + (less ? 'What fits: ' + (less === '1' ? 'a single desk' : 'a bench for ' + less) : 'No desk fits') + '. Nothing was changed.'); }
+            D = at.D;
+          } else {
+            var near = findPieces(where), c = round0(rectsOf(near));
+            turns.forEach(function (t) { var q = benchDesks(kind, len, dep, t), s = freeSpot(deskRects(q), c.x, c.y, B, SP, 500 * CM); if (!s.why && (!at || Math.hypot(s.x - c.x, s.y - c.y) < Math.hypot(at.x - c.x, at.y - c.y) - 1)) { at = s; D = q; } });
+            if (!at) throw new Error('No free place for a bench for ' + n + ' within 5 m of ' + where + '. Nothing was changed.');
+          }
+          var out = addDesks(D, at.x, at.y, true);
+          return settleFurn({ did: 'Added ' + (n === 1 ? 'a desk' : 'a bench for ' + n) + (o ? ' in ' + o.n : '') + ': desks ' + out.join(', '), before: b, more: function (r) { r.desks = out; r.at = { x: Math.round(at.x), y: Math.round(at.y) }; if (at.gap != null) r.freeRoundIt = Math.round(at.gap / CM) + ' cm at the narrowest'; if (o) r.room = roomInfo(o); } }, true);
+        });
+      },
+      // to: a room ("R2"), a point { x, y } for the middle, or a step in cm { right: 50 }, { left }, { up }, { down }
+      moveFurniture: function (what, to) {
+        return command(function () {
+          var gs = findPieces(what), R = rectsOf(gs), W = wayOf(gs, R), z = round0(R), b = before(), x, y, s, say;
+          if (/^\s*(room\s*)?r\s*\d+\s*$/i.test(typeof to === 'string' ? to : '')) {
+            var o = findRoom(to), sk = {}; gs.forEach(function (g) { sk[g.dataset.fi] = 1; }); s = roomSpot(o, z.R, standing(sk).concat(doorBoxes())); if (!s) throw new Error('It does not fit in ' + o.n + ' (' + sizeOf(o.poly) + '). Nothing was changed.');
+            x = s.x - z.x; y = s.y - z.y; say = ' to ' + o.n;
+          } else if (to && isFinite(to.x) && isFinite(to.y)) {
+            s = freeSpot(z.R, +to.x, +to.y, W.B, W.SP, 34); if (s.why) throw blocked(s.why, names(gs)); x = s.x - z.x; y = s.y - z.y; say = ' to ' + Math.round(s.x) + ', ' + Math.round(s.y);
+          } else {
+            var v = function (k) { return to && isFinite(to[k]) ? +to[k] : 0; }; x = (v('right') - v('left')) * CM; y = (v('down') - v('up')) * CM;
+            if (!x && !y) throw new Error('Say where: "R2", { x, y } or { right: 50 } in cm.');
+            var why = hitBy(R, x, y, W.B, W.SP); if (why) throw blocked(why, names(gs)); say = ' by ' + Math.round(Math.hypot(x, y) / CM) + ' cm';
+          }
+          shift(gs, x, y);
+          return settleFurn({ did: 'Moved ' + names(gs) + say, before: b }, hasDesk(gs));
+        });
+      },
+      turnFurniture: function (what) {
+        return command(function () {
+          var gs = findPieces(what), W = wayOf(gs, rectsOf(gs)), b = before(), was = gs.map(function (g) { return [g.dataset.dx, g.dataset.dy, g.dataset.ro]; }), R, why, s;
+          // turned on trial (as furnTurn does, round the middle of the pieces), then checked
+          var P = gs.map(midOf), mx = P.reduce(function (a, p) { return a + p[0]; }, 0) / P.length, my = P.reduce(function (a, p) { return a + p[1]; }, 0) / P.length;
+          gs.forEach(function (g, i) { g.dataset.dx = f1(mx - (P[i][1] - my) - g.dataset.cx); g.dataset.dy = f1(my + (P[i][0] - mx) - g.dataset.cy); g.dataset.ro = ((+g.dataset.ro || 0) + 90) % 360; });
+          R = rectsOf(gs); s = freeSpot(R, 0, 0, W.B, W.SP, 57); why = s.why;
+          if (why) { gs.forEach(function (g, i) { g.dataset.dx = was[i][0]; g.dataset.dy = was[i][1]; g.dataset.ro = was[i][2]; }); throw blocked(why, 'turning ' + names(gs)); }
+          shift(gs, s.x, s.y);
+          return settleFurn({ did: 'Turned ' + names(gs) + ' by 90°', before: b }, hasDesk(gs));
+        });
       },
       generate: generate,
       undo: function () {

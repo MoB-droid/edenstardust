@@ -138,8 +138,8 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 27 | Editor | team row ▸ · SEAT number | PROGRAM rows | open the team · double-click to change its size | `eden.setTeamSize(team, n)` |
 | 28 | Editor | delete (team / person row) | end of a row | delete that team or person | – |
 | 29 | Editor | team marker (name tag) | around the plan | drag to move the team | `eden.moveTeam(team, nextTo)`, `eden.moveTeamTo(team, x, y)`, `eden.swapTeams(a, b)` |
-| 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture and desks | – |
-| 30a | Editor | + Add desks | LAY OUT box, left of Edit furniture | pick a desk size and a bench type (1, 2, 3, 2 + turned, 4, 5, 6, 8 seats), then click on the plan; R turns it, Esc cancels | – |
+| 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture and desks | `eden.rooms()`, `eden.clearRoom(room)`, `eden.moveFurniture(what, to)`, `eden.turnFurniture(what)`, `eden.deleteFurniture(what)` |
+| 30a | Editor | + Add desks | LAY OUT box, left of Edit furniture | pick a desk size and a bench type (1, 2, 3, 2 + turned, 4, 5, 6, 8 seats), then click on the plan; R turns it, Esc cancels | `eden.addBench(seats, where)` |
 | 31 | Editor | Used · Available | LAY OUT box | show those seats on the plan | `eden.report()` |
 
 ## 12. Commands for AI (test accounts only for now)
@@ -148,9 +148,10 @@ On the plan page of a test account, the page has `eden`: exact commands, so you 
 1. `await eden.help()`: the list of commands.
 2. `await eden.report()`: seats (total, used, available), every team (need, seated, note), problems.
 3. `await eden.moveTeam('People', 'Onboarding')`, `eden.swapTeams('Engineering', 'Product')`, `eden.setTeamSize('AI', 10)`, `eden.generate()`, `eden.undo()`.
-4. Each command waits until the change is saved, presses Generate by itself when the change left an overlap, and answers with the report plus `did` and `before`. Tell the user what was done and the seats before and after.
-5. Pages showing the same plan update at once: never reload, never ask the user to.
-6. Team names: as the user says them; a part of the name is enough when only one team matches.
+4. Rooms and furniture, for example "change R1 from a meeting room to a bench for 6": `await eden.rooms('R1')` (what stands there), `await eden.clearRoom('R1')`, `await eden.addBench(6, 'R1')`. Also `eden.moveFurniture('bench 121', { right: 50 })` (cm), `eden.moveFurniture('tables in R2', 'R3')`, `eden.turnFurniture('bench 121')`, `eden.deleteFurniture('desk 126')`. Rooms are named as on the plan (R1, R2 …), desks by seat number, furniture by the id `eden.rooms()` gives (f12). A command that finds no room changes nothing and says why and what does fit. A `note` on a room means its drawn furniture is only part of the picture: look before adding a desk there. Read `freeRoundIt` to the user when it is small.
+5. Each command waits until the change is saved, presses Generate by itself when the change left an overlap or people without seats while seats are free, and answers with the report plus `did` and `before`. Tell the user what was done and the seats before and after.
+6. Pages showing the same plan update at once: never reload, never ask the user to.
+7. Team names: as the user says them; a part of the name is enough when only one team matches.
 
 ## 13. Help
 

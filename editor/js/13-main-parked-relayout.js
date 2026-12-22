@@ -354,6 +354,7 @@
     alignProgram();
     var used = Object.keys(claim).length;
     document.getElementById('totused').textContent = used;
+    document.getElementById('tottot').textContent = allDesks.length;   // desks added or deleted count at once
     document.getElementById('totfree').textContent = allDesks.length - used;
     // seats by type: a desk's type is the program type of the person sitting there, else its own (OSH, S or OS)
     var byTy = {}, sets = { all: { total: [], used: [], free: [] } };
