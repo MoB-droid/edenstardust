@@ -18,6 +18,19 @@
   window.__edenPlanId = planId;
   window.__edenLS = 'edits:' + planId;
 
+  // Test field (update 61, 22 Dec 2026): new upgrades switch on only for the 3 test accounts. The page holds only
+  // salted fingerprints of their emails (never the emails). Everyone else keeps the site as it is.
+  var TEST_FIELD = ['b332f33096d76ce8300c1677b55b3c6eaca86eed5cb127c30b7798440f6e82a2', '31d9bc5297dea48ef6d80594839a133e37586f7e45cd14f24757c11e33db3b04', 'ecb2a4de96c568d8e0eb740a5afad6429d675ab351b431d9b71d8cffcd47c22d'];
+  window.__edenTester = sb.auth.getSession().then(function (r) {
+    var e = r && r.data && r.data.session && r.data.session.user && r.data.session.user.email;
+    if (!e || !window.crypto || !crypto.subtle) return false;
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('eden-test-field:' + String(e).trim().toLowerCase())).then(function (h) {
+      var x = Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      return TEST_FIELD.indexOf(x) >= 0;
+    });
+  }).catch(function () { return false; });
+  var announce = function () {};   // set by the instant refresh below (test field only)
+
   function home() { location.replace('/'); }
   if (!/^[0-9a-f-]{36}$/i.test(planId)) { home(); return; }
 
@@ -110,6 +123,7 @@
     flushing = jobs.reduce(function (p, j) {
       return p.then(function () {
         return send(j.fn, 4).then(function () {
+          announce(j.ws.map(function (w) { return [w.c, w.id]; }));
           j.ws.forEach(function (w) { w.waiters.forEach(function (f) { f[0](); }); });
         }, function (e) {
           console.error('EdenStardust: save failed', e);
@@ -423,4 +437,35 @@
       });
     });
   });
+
+  // Instant refresh (update 59, 22 Dec 2026; test field only): a trigger, not a timer. Each action, once saved, tells
+  // the EdenStardust pages showing this same plan which documents changed (a Supabase Realtime broadcast on channel
+  // "plan:<plan id>", names only, never the data). Each such page reads those documents again from the database (its
+  // own access rules apply) and the plan redraws in place: no page reload. Nothing else is refreshed.
+  Promise.all([ready, window.__edenTester]).then(function (v) {
+    if (!v[1] || !planId || !sb.channel) return;
+    var me = Math.random().toString(36).slice(2), ch = sb.channel('plan:' + planId, { config: { broadcast: { self: false } } });
+    announce = function (keys) { if (keys.length) ch.send({ type: 'broadcast', event: 'changed', payload: { from: me, keys: keys } }); };
+    ch.on('broadcast', { event: 'changed' }, function (msg) {
+      var p = msg && msg.payload; if (!p || p.from === me || !Array.isArray(p.keys)) return;
+      var byCol = {};
+      p.keys.forEach(function (k) {
+        if (!Array.isArray(k) || pend.has(k[0] + '\u0000' + k[1])) return;   // our own newer change of it is on its way
+        (byCol[k[0]] = byCol[k[0]] || []).push(String(k[1]));
+      });
+      Object.keys(byCol).forEach(function (c) {
+        var ids = byCol[c];
+        sb.from('plan_docs').select('doc_id, data').eq('plan_id', planId).eq('col', c).in('doc_id', ids).then(function (r) {
+          if (r.error) return;
+          var got = {}; (r.data || []).forEach(function (row) { got[row.doc_id] = row.data; });
+          ids.forEach(function (id) {
+            if (pend.has(c + '\u0000' + id)) return;
+            var col = colOf(c), was = JSON.stringify(col[id]);
+            if (id in got) col[id] = got[id]; else delete col[id];
+            if (JSON.stringify(col[id]) !== was) notify(c, id);
+          });
+        });
+      });
+    }).subscribe();
+  }, function () {});
 })();
