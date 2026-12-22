@@ -101,7 +101,16 @@
       d.dataset.x = f1(cx - w / 2); d.dataset.y = f1(cy - h / 2); d.dataset.w = f1(w); d.dataset.h = f1(h);
     });
   }
-  function liveDesks() { deskGeom(); return Array.prototype.slice.call(document.querySelectorAll('#desks .dk:not(.ddel)')); }
+  // an added desk still outside the floor plan (class dout) is no seat yet: not counted, not used, until it is moved in
+  function liveDesks() {
+    deskGeom();
+    document.querySelectorAll('#desks .dk.nd').forEach(function (d) {
+      var off = offPlan(+d.dataset.x + d.dataset.w / 2, +d.dataset.y + d.dataset.h / 2);
+      d.classList.toggle('dout', off);
+      if (off) { d.classList.remove('ov', 'empty', 'mv', 'free', 'hi', 'ts', 'hasp', 'tyhi'); paintColor(d, null); d.querySelector('.pn').textContent = ''; }
+    });
+    return Array.prototype.slice.call(document.querySelectorAll('#desks .dk:not(.ddel):not(.dout)'));
+  }
   function refreshDesks() {
     allDesks = liveDesks();
     deskBy = {}; allDesks.forEach(function (d) { deskBy[d.dataset.s] = d; });
@@ -326,6 +335,10 @@
       if (FIX && (x0 < FIX[0] || y0 < FIX[1] || x1 > FIX[2] || y1 > FIX[3])) FIX = [x0, y0, x1, y1];   // a marker beyond the ring: the canvas grows once and stays
       v = [x0, y0, x1 - x0, y1 - y0];
     }
+    // added furniture waiting outside the plan stays in view
+    document.querySelectorAll('#desks .dk.dout:not(.ddel), #bgwrap .fm[data-fi^="e"]').forEach(function (g) {
+      pieceRects(g).forEach(function (r) { var x1 = Math.max(v[0] + v[2], r[2] + 8), y1 = Math.max(v[1] + v[3], r[3] + 8); v[0] = Math.min(v[0], r[0] - 8); v[1] = Math.min(v[1], r[1] - 8); v[2] = x1 - v[0]; v[3] = y1 - v[1]; });
+    });
     var s = v.map(function (n) { return Math.round(n); }).join(' ');
     if (plan.getAttribute('viewBox') !== s) { plan.setAttribute('viewBox', s); if (window.__applyZoom) window.__applyZoom(); }
   }

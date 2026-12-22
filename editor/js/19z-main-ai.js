@@ -73,7 +73,7 @@
     function canEdit() { if (window.__edenRole === 'viewer') throw new Error('This account can only view the plan.'); if (!LAYOUT || !LAYOUT.img) throw new Error('No layout on this page.'); }
     function allPieces() { return [].slice.call(document.querySelectorAll('#bgwrap .fm, #desks .fm:not(.ddel)')); }
     function kindOfPiece(g) { return g.closest('#desks') ? 'desk' : ['table', 'chair', 'sofa', 'arm', 'bench'].filter(function (k) { return g.classList.contains(k); })[0] || 'table'; }
-    function idOf(g) { return g.closest('#desks') ? 'desk ' + g.dataset.s : 'f' + g.dataset.fi; }
+    function idOf(g) { return g.closest('#desks') ? 'desk ' + g.dataset.s : /^e/.test(g.dataset.fi) ? g.dataset.fi : 'f' + g.dataset.fi; }
     function midOf(g) { return [+g.dataset.cx + (+g.dataset.dx || 0), +g.dataset.cy + (+g.dataset.dy || 0)]; }
     function hull(R) { return R.reduce(function (h, r) { return [Math.min(h[0], r[0]), Math.min(h[1], r[1]), Math.max(h[2], r[2]), Math.max(h[3], r[3])]; }, [Infinity, Infinity, -Infinity, -Infinity]); }
     function roomList() { return roomNumbers(LAYOUT).slice().sort(function (a, b) { return a.n.slice(1) - b.n.slice(1); }); }
@@ -93,13 +93,14 @@
       if (!read) info.note = 'No furniture was read in this room: anything drawn there (sofas, armchairs) is part of the picture, cannot be cleared, and a new desk may land on it. Look at the plan first.';
       return info;
     }
+    function deskEl(n) { var d = deskBy[n] || document.querySelector('#desks .dk.dout:not(.ddel)[data-s="' + n + '"]'); if (!d) throw new Error('No desk ' + n + ' on the plan.'); return d; }
     // "R1" (all in it) · "tables in R1" · 121 / "desk 121" · "bench 121" (the whole bench of that desk) · "f12" · a list of these
     function findPieces(q) {
       if (Array.isArray(q)) { var seen = {}, out = []; q.forEach(function (x) { findPieces(x).forEach(function (g) { if (!seen[g.dataset.fi]) { seen[g.dataset.fi] = 1; out.push(g); } }); }); if (!out.length) throw new Error('Nothing named.'); return out; }
       var w = String(q == null ? '' : q).trim(), m;
-      if ((m = w.match(/^(?:desk|seat)?\s*#?(\d+)$/i))) { if (!deskBy[m[1]]) throw new Error('No desk ' + m[1] + ' on the plan.'); return [deskBy[m[1]]]; }
-      if ((m = w.match(/^bench\s*(?:of\s*)?(?:desk\s*)?#?(\d+)$/i))) { if (!deskBy[m[1]]) throw new Error('No desk ' + m[1] + ' on the plan.'); return BENCH[+deskBy[m[1]].dataset.bench].desks.slice(); }
-      if ((m = w.match(/^f(\d+)$/i))) { var one = document.querySelector('#bgwrap .fm[data-fi="' + m[1] + '"]'); if (!one) throw new Error('No piece ' + w + '. eden.rooms() lists them.'); return [one]; }
+      if ((m = w.match(/^(?:desk|seat)?\s*#?(\d+)$/i))) return [deskEl(m[1])];
+      if ((m = w.match(/^bench\s*(?:of\s*)?(?:desk\s*)?#?(\d+)$/i))) { var de = deskEl(m[1]); return deskBy[m[1]] ? BENCH[+de.dataset.bench].desks.slice() : mates(de); }
+      if ((m = w.match(/^(f|e)(\d+)$/i))) { var one = document.querySelector('#bgwrap .fm[data-fi="' + (m[1].toLowerCase() === 'e' ? 'e' : '') + m[2] + '"]'); if (!one) throw new Error('No piece ' + w + '. eden.rooms() lists them.'); return [one]; }
       if ((m = w.match(/^(table|chair|sofa|armchair|desk)s?\s+in\s+(.+)$/i))) {
         var k = m[1].toLowerCase() === 'armchair' ? 'arm' : m[1].toLowerCase(), o = findRoom(m[2]), L = inRoom(o).filter(function (g) { return kindOfPiece(g) === k; });
         if (!L.length) throw new Error('No ' + m[1] + ' in ' + o.n + '.'); return L;
@@ -174,7 +175,9 @@
             'eden.rooms()': 'every room (R1…): type, size, its desks and furniture with ids; eden.rooms("R1") for one',
             'eden.clearRoom(room)': 'delete all furniture and desks in a room',
             'eden.addBench(seats, where, { size, turn, turnedDesk })': 'a new desk or bench (1, 2, 3, 4, 5, 6 or 8 seats) in a room "R1", near "desk 45" or at { x, y }; desk size as the plan unless size: "160x70"; finds the roomiest place',
-            'eden.moveFurniture(what, to)': 'what: "R1", "tables in R1", "desk 121", "bench 121", "f12" or a list; to: "R2", { x, y } or cm { right: 50 }',
+            'eden.library()': 'the furniture that can be added',
+            'eden.addFurniture(type, where)': 'a piece of the library in a room "R2" or at { x, y }; without where it waits outside the plan, top left',
+            'eden.moveFurniture(what, to)': 'what: "R1", "tables in R1", "desk 121", "bench 121", "f12", "e3" or a list; to: "R2", { x, y } or cm { right: 50 }',
             'eden.turnFurniture(what)': 'turn by 90°',
             'eden.deleteFurniture(what)': 'delete those pieces or desks',
             'eden.generate()': 'press Generate (a new seating of every team)',
@@ -246,8 +249,20 @@
             turns.forEach(function (t) { var q = benchDesks(kind, len, dep, t), s = freeSpot(deskRects(q), c.x, c.y, B, SP, 500 * CM); if (!s.why && (!at || Math.hypot(s.x - c.x, s.y - c.y) < Math.hypot(at.x - c.x, at.y - c.y) - 1)) { at = s; D = q; } });
             if (!at) throw new Error('No free place for a bench for ' + n + ' within 5 m of ' + where + '. Nothing was changed.');
           }
-          var out = addDesks(D, at.x, at.y, true);
+          var out = addDesks(D, at.x, at.y);
           return settleFurn({ did: 'Added ' + (n === 1 ? 'a desk' : 'a bench for ' + n) + (o ? ' in ' + o.n : '') + ': desks ' + out.join(', '), before: b, more: function (r) { r.desks = out; r.at = { x: Math.round(at.x), y: Math.round(at.y) }; if (at.gap != null) r.freeRoundIt = Math.round(at.gap / CM) + ' cm at the narrowest'; if (o) r.room = roomInfo(o); } }, true);
+        });
+      },
+      library: function () { var o = {}; LIBRARY.forEach(function (s) { o[s[0]] = s[1].map(function (x) { return x.id; }); }); return Promise.resolve(o); },
+      // a piece of the library in a room ("R2"), at { x, y }, or (no where) waiting outside the plan, top left
+      addFurniture: function (type, where) {
+        return command(function () {
+          var it = libItem(type), at = null, o = null, b = before(); if (!it) throw new Error('No "' + type + '" in the library. It has: ' + LIBRARY.map(function (s) { return s[1].map(function (x) { return x.id; }).join(', '); }).join(', '));
+          if (it.desk && where != null) return eden.addBench(it.desk === '2t' ? 3 : +it.desk, where, { turnedDesk: it.desk === '2t' });
+          if (where && isFinite(where.x) && isFinite(where.y)) { at = freeSpot(objRects(it.o), +where.x, +where.y, standing().concat(doorBoxes()), shellPoly(LAYOUT), 34); if (at.why) throw blocked(at.why, it.id); }
+          else if (where != null) { o = findRoom(where); at = roomSpot(o, objRects(it.o), standing().concat(doorBoxes())); if (!at) throw new Error('A ' + it.id + ' does not fit in ' + o.n + ' (' + sizeOf(o.poly) + '). Nothing was changed.'); }
+          var keys = libAdd(it, null, at);
+          return settleFurn({ did: 'Added ' + it.id + (o ? ' in ' + o.n : at ? '' : ' outside the plan, top left; move it to its place'), before: b, more: function (r) { r.pieces = keys.map(function (k) { return k.charAt(0) === 'd' ? 'desk ' + k.slice(1) : k; }); if (o) r.room = roomInfo(o); } }, !!it.desk);
         });
       },
       // to: a room ("R2"), a point { x, y } for the middle, or a step in cm { right: 50 }, { left }, { up }, { down }

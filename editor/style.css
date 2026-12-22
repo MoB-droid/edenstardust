@@ -179,6 +179,7 @@ tbody.grp.gone { display: none; }
 main > section.stack:last-child { grid-auto-rows: max-content; }
 .msgbar:has(.messy:not([hidden])) { min-height: max-content; flex-shrink: 0; }
 .msgbar .messy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.msgbar .messy[hidden] { display: none; }   /* only for a table that is messy, not whenever another message shows */
 .msgbar .messy .dlfmt { font: 600 14px var(--mono); height: 34px; padding: 0 14px; border-radius: 8px; margin: 0; }
 .msgbar:has(.saveerr:not([hidden]):not(.ok)) { border-color: color-mix(in srgb, var(--clash) 45%, var(--line)); border-left-color: var(--clash); background: color-mix(in srgb, var(--clash) 6%, var(--paper)); }
 .msgbar:has(#laymsg.ok:not([hidden])) { border-left-color: var(--accent); }
@@ -609,20 +610,26 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 .furnbtn { font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; white-space: nowrap; }
 .furnbtn[aria-pressed="true"] { background: #000; color: #fff; }
 .furnbtns { display: flex; gap: 6px; }
-/* Add desks (update 64): the menu of bench types, the bench on the pointer, the hint bar over the plan */
-#addmenu { position: fixed; z-index: 60; width: 344px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 12px; background: #fff; border: 1px solid var(--accent, #E6C489); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); font-size: 13px; }
-#addmenu select { font: inherit; height: 30px; margin-left: 6px; }
-#addmenu .addgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-#addmenu .addgrid button { font: inherit; font-size: 11px; font-weight: 600; padding: 4px 2px 6px; border: 1px solid #E5E5E5; border-radius: 7px; background: #fff; color: #000; cursor: pointer; }
-#addmenu .addgrid button:hover, #addmenu .addgrid button:focus-visible { border-color: #000; }
-#addmenu svg { display: block; width: 100%; height: 40px; }
-#addmenu svg rect, #addmenu svg circle { fill: #fff; stroke: #000; stroke-width: 1.4; }
-#plan.adding, #plan.adding * { cursor: copy !important; }
-#addghost { pointer-events: none; }
-#addghost rect, #addghost circle { fill: #F3EEDC; fill-opacity: .9; stroke: #8C7A3E; stroke-width: 4; }
-#addghost.no rect, #addghost.no circle { fill: #F6D5D2; stroke: #d92d20; }
-#addbar { position: fixed; z-index: 55; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; background: #000; color: #fff; border-radius: 9px; font-size: 13px; white-space: nowrap; }
-#addbar button { font: inherit; font-weight: 600; height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #fff; color: #000; cursor: pointer; }
+/* Add furniture (update 66): the library window */
+.furnbtn[hidden] { display: none; }
+#library { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .35); }
+#library .libwin { width: min(720px, 100%); max-height: min(86vh, 760px); display: flex; flex-direction: column; box-sizing: border-box; background: #fff; color: #000; border: 1px solid #E6C489; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
+#library .libhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0; }
+#library h2 { margin: 0; font-size: 20px; text-transform: uppercase; }
+#library .libx { font: 400 24px/1 var(--display); width: 36px; height: 36px; border: 0; background: none; color: #000; cursor: pointer; }
+#library .libnote { margin: 2px 18px 10px; font-size: 13px; color: var(--muted); }
+#library .libbody { overflow: auto; padding: 0 18px 18px; border-top: 1px solid #E5E5E5; }
+#library h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin: 14px 0 8px; font-size: 14px; }
+#library h3 label { font-weight: 400; font-size: 13px; }
+#library select { font: inherit; height: 30px; margin-left: 6px; }
+#library .libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+#library .libgrid button { display: grid; justify-items: center; gap: 2px; font: inherit; font-size: 13px; padding: 8px 6px; border: 1px solid #E5E5E5; border-radius: 8px; background: #fff; color: #000; cursor: pointer; }
+#library .libgrid button:hover, #library .libgrid button:focus-visible { border-color: #000; }
+#library .libgrid small { color: var(--muted); font-size: 12px; }
+#library svg { display: block; width: 100%; height: 56px; }
+#library svg rect, #library svg circle { fill: #fff; stroke: #000; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+#desks .dk.dout rect { fill: #fff; }
+#desks .dk.dout text { fill: var(--muted); }
 #furnrot { cursor: pointer; }
 #furnrot circle { fill: #fff; stroke: #E6C489; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 #furnrot path { fill: none; stroke: #000; stroke-linecap: round; }

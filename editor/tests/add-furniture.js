@@ -1,9 +1,9 @@
-// Check (update 64, 22 Dec 2026): Add desks. The bench sizes are the ones of the user's list, turning keeps the bench whole,
+// Check (updates 64 and 66, 22 Dec 2026): Add furniture. The bench sizes are the ones of the user's list, turning keeps the bench whole,
 // an added desk belongs to the layout it was added to, and it never takes a number the plan already has. Run by build.sh.
 'use strict';
 var fs = require('fs'), path = require('path'), vm = require('vm');
 var J = function (f) { return fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'); };
-var a = J('01-layout-data.js'), b = J('14z-main-add-desks.js'), bad = 0;
+var a = J('01-layout-data.js'), b = J('14z-main-add-furniture.js'), bad = 0;
 var pick = function (src, name, ind) { var m = src.match(new RegExp('^' + ind + 'function ' + name + '\\([^\\n]*?(?:\\}$|\\n[\\s\\S]*?\\n' + ind + '\\}$)', 'm')); if (!m) throw new Error('missing ' + name); return m[0]; };
 var box = { LAYOUT: { v: 7, desks: [[0, 0, 1, 1, 0], [0, 0, 1, 1, 0]] }, FMOVE: {} }; vm.createContext(box);
 vm.runInContext([pick(a, 'newDesk', ''), pick(a, 'newDeskNos', ''), pick(a, 'chairAt', ''), pick(b, 'benchDesks', '  ')].join('\n'), box);
@@ -18,4 +18,4 @@ Object.keys(LIST).forEach(function (len) { Object.keys(LIST[len]).forEach(functi
 }); });
 box.FMOVE = { n2: [5, 5, 9, 4, 0, 7], n3: [5, 5, 9, 4, 0, 7], n4: [5, 5, 9, 4, 0, 6], n12: [5, 5, 9, 4, 0, 7], d3: [1, 1, 5, 5, 0] };
 eq(box.newDeskNos(), [3, 12], 'only this layout\'s added desks, never a number of the plan');
-if (bad) process.exit(1); console.log('add desks check: ok');
+if (bad) process.exit(1); console.log('add furniture check: ok');

@@ -245,6 +245,17 @@ function newDesk(s) {
   return Array.isArray(r) && LAYOUT && r[5] === (LAYOUT.v || 0) && r.slice(0, 5).every(isFinite) && r[2] > 0 && r[3] > 0 && +s > (LAYOUT.desks || []).length ? r : null;
 }
 function newDeskNos() { return Object.keys(FMOVE).filter(function (k) { return k.charAt(0) === 'n' && newDesk(k.slice(1)); }).map(function (k) { return +k.slice(1); }).sort(function (a, b) { return a - b; }); }
+// ---- Added furniture (update 66, 22 Dec 2026): pieces from the library, kept the same way: key "a" + number =
+// { o: the piece, as the reading writes one (L.elements.furn), v: the layout it was added to }. On the plan its key is
+// "e" + number, and its moves are kept under that key like any piece's.
+function furnOf(fi) {
+  fi = String(fi);
+  if (fi.charAt(0) !== 'e') { var F = LAYOUT && LAYOUT.elements && LAYOUT.elements.furn; return (Array.isArray(F) && F[+fi]) || null; }
+  var r = FMOVE['a' + fi.slice(1)]; return r && r.o && LAYOUT && r.v === (LAYOUT.v || 0) ? r.o : null;
+}
+function addedFurn() { return Object.keys(FMOVE).filter(function (k) { return k.charAt(0) === 'a' && furnOf('e' + k.slice(1)); }).map(function (k) { return +k.slice(1); }).sort(function (a, b) { return a - b; }); }
+// outside the floor plan: where an added piece waits until it is moved in (an added desk there is no seat yet)
+function offPlan(x, y) { var P = shellPoly(LAYOUT), E = LAYOUT && LAYOUT.extent; return P ? !inPolyXY(x, y, P) : !!E && (x < E[0] || x > E[2] || y < E[1] || y > E[3]); }
 function chairAt(cx, cy, w, h, side) { var o = 15; return side === 0 ? [cx, cy - h / 2 - o] : side === 1 ? [cx + w / 2 + o, cy] : side === 2 ? [cx, cy + h / 2 + o] : [cx - w / 2 - o, cy]; }
 // brings the added desks on the plan in line with FMOVE; true when something changed
 function syncNewDesks() {
@@ -277,7 +288,7 @@ function paintPatches() {
   Object.keys(FMOVE).forEach(function (k) {
     var m = FMOVE[k]; if (!Array.isArray(m) || !(+m[0] || +m[1] || +m[4] || m[5])) return;
     var src = null;
-    if (k.charAt(0) === 'n' || (k.charAt(0) === 'd' && newDesk(k.slice(1)))) return;   // a new desk is not in the plan picture: nothing to cover
+    if (k.charAt(0) === 'n' || k.charAt(0) === 'e' || (k.charAt(0) === 'd' && newDesk(k.slice(1)))) return;   // a new desk is not in the plan picture: nothing to cover
     if (k.charAt(0) === 'd') {
       var dg = document.querySelector('#desks .dk[data-fi="' + k + '"]');
       if (dg && Math.abs(+dg.dataset.cx - m[2]) < 5 && Math.abs(+dg.dataset.cy - m[3]) < 5) src = [].slice.call(dg.querySelectorAll(':scope > rect, :scope > circle.ch')).map(function (e) { return e.outerHTML; }).join('');
@@ -353,7 +364,8 @@ function paintPatches() {
   P.innerHTML = (defs ? '<defs>' + defs + '</defs>' : '') + html;
 }
 function furnSvg(L, FMo) {
-  var F = L.elements && L.elements.furn; if (!Array.isArray(F) || !F.length) return '';
+  var F = L.elements && Array.isArray(L.elements.furn) ? L.elements.furn : [], X = L === LAYOUT ? addedFurn() : [];
+  if (!F.length && !X.length) return '';
   // all furniture white with a black outline, like the tables (the user 10 Dec 2026): colours from --furn-* in style.css
   var top = ' class="ft"', lo = [], hi = [];
   function rect(b, extra) { return '<rect x="' + f1(b[0]) + '" y="' + f1(b[1]) + '" width="' + f1(b[2] - b[0]) + '" height="' + f1(b[3] - b[1]) + '"' + extra + '/>'; }
@@ -366,8 +378,8 @@ function furnSvg(L, FMo) {
     var a = fmAttrs(FM, fi, cx, cy); if (a === null) return '';
     return '<g class="fm ' + kind + '"' + a + '>' + inner + '</g>';
   }
-  F.forEach(function (o, fi) {
-    if (!o) return;
+  F.map(function (o, i) { return [o, i]; }).concat(X.map(function (n) { return [furnOf('e' + n), 'e' + n]; })).forEach(function (q0) {
+    var o = q0[0], fi = q0[1]; if (!o) return;
     if (o.k === 'c' && o.c) {
       if (o.d) return;   // a desk's own chair is drawn with the desk
       lo.push(movable('chair', fi, o.c[0], o.c[1], '<circle cx="' + f1(o.c[0]) + '" cy="' + f1(o.c[1]) + '" r="13" ' + top + '/>'));

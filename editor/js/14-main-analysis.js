@@ -111,7 +111,7 @@
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');
-    var ab = e.target.closest('.addbtn-desk'); if (ab) { addDeskMenu(ab); return; }
+    var ab = e.target.closest('.addbtn-furn'); if (ab) { libOpen(); return; }
     var fb = e.target.closest('.furnbtn');
     if (fb) { furnEdit(!FURN_EDIT); return; }
     var lt = e.target.closest('.laydet-tog');
@@ -180,6 +180,7 @@
     if (!LAYOUT) return;
     var FM = FMOVE;
     items.forEach(function (it) { if (it[2]) FM[it[1]] = it[2]; else delete FM[it[1]]; });
+    if (items.some(function (it) { return String(it[1]).charAt(0) === 'a'; })) furnRedrawAll();   // Undo of Add furniture
     // redraw only the pieces of this step, in place (the rest of the layer is untouched)
     var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
     var deskMoved = syncNewDesks();   // Undo of Add desks takes the new desks away again
@@ -239,11 +240,11 @@
     return Math.hypot(Math.max(0, Math.abs(u) - (o.b[2] - o.b[0]) / 2), Math.max(0, Math.abs(v) - (o.b[3] - o.b[1]) / 2));
   }
   function withChairs(gs) {
-    var F = (LAYOUT && LAYOUT.elements && LAYOUT.elements.furn) || [], has = {}, out = gs.slice(), T = [];
+    var has = {}, out = gs.slice(), T = [];
     gs.forEach(function (g) { has[g.dataset.fi] = 1; });
     function mv(g) { return { dx: +g.dataset.dx || 0, dy: +g.dataset.dy || 0, ro: +g.dataset.ro || 0, cx: +g.dataset.cx, cy: +g.dataset.cy }; }
     if (!gs.some(function (g) { return g.classList.contains('table') || g.classList.contains('dk'); })) return out;
-    document.querySelectorAll('#bgwrap .fm.table').forEach(function (g) { var o = F[+g.dataset.fi]; if (o) T.push({ fi: g.dataset.fi, o: o, m: mv(g) }); });
+    document.querySelectorAll('#bgwrap .fm.table').forEach(function (g) { var o = furnOf(g.dataset.fi); if (o) T.push({ fi: g.dataset.fi, o: o, m: mv(g) }); });
     allDesks.forEach(function (d) {
       var w = +(d.dataset.ow || d.dataset.w) / 2, h = +(d.dataset.oh || d.dataset.h) / 2, m = mv(d);
       T.push({ fi: d.dataset.fi, o: { k: 't', b: [m.cx - w, m.cy - h, m.cx + w, m.cy + h], a: Array.isArray(LAYOUT.ang) ? +LAYOUT.ang[d.dataset.s - 1] || 0 : 0 }, m: m });
@@ -256,7 +257,13 @@
     });
     return out;
   }
-  function pickMore(g) { withChairs([g]).forEach(function (x) { FSEL[x.dataset.fi] = 1; }); }
+  // an added bench still outside the plan is carried in as one piece (all the desks it came with)
+  function mates(g) {
+    if (!g.classList.contains('dout')) return [g];
+    var r = newDesk(g.dataset.s);
+    return [].slice.call(document.querySelectorAll('#desks .dk.dout:not(.ddel)')).filter(function (d) { var q = newDesk(d.dataset.s); return d === g || (r && q && r[6] && q[6] === r[6]); });
+  }
+  function pickMore(g) { withChairs(mates(g)).forEach(function (x) { FSEL[x.dataset.fi] = 1; }); }
   function furnDelete() {
     if (!FURN_EDIT) return;
     // furniture and work desks (the user 10 Dec 2026: desks can be deleted). A deleted desk is no seat: it is hidden and
@@ -280,7 +287,8 @@
     if (!FURN_EDIT) FSEL = {};
     plan.classList.toggle('furnedit', FURN_EDIT);
     furnPaintSel();
-    document.querySelectorAll('#summ .furnbtn:not(.addbtn-desk)').forEach(function (b) {
+    document.querySelectorAll('#summ .addbtn-furn').forEach(function (b) { b.hidden = !FURN_EDIT; });
+    document.querySelectorAll('#summ .furnbtn:not(.addbtn-furn)').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
       b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the furniture on the plan (fixed furniture stays) (drag a box round several to move them together)';
