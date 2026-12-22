@@ -111,6 +111,7 @@
   // tapping a team in the team list shades that team on the layout (tap again to clear)
   document.getElementById('summ').addEventListener('click', function (e) {
     var tb = e.target.closest('[data-ty]');
+    var ab = e.target.closest('.addbtn-desk'); if (ab) { addDeskMenu(ab); return; }
     var fb = e.target.closest('.furnbtn');
     if (fb) { furnEdit(!FURN_EDIT); return; }
     var lt = e.target.closest('.laydet-tog');
@@ -181,7 +182,7 @@
     items.forEach(function (it) { if (it[2]) FM[it[1]] = it[2]; else delete FM[it[1]]; });
     // redraw only the pieces of this step, in place (the rest of the layer is untouched)
     var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = furnSvg(LAYOUT);
-    var deskMoved = false;
+    var deskMoved = syncNewDesks();   // Undo of Add desks takes the new desks away again
     items.forEach(function (it) {
       if (String(it[1]).charAt(0) === 'd') {   // a desk: put its move back in place
         var dg = document.querySelector('#desks .fm[data-fi="' + it[1] + '"]'); if (!dg) return;
@@ -215,6 +216,7 @@
   }
   function furnRedrawAll() {
     if (!LAYOUT) return;
+    syncNewDesks();
     var old = document.querySelector('#bgwrap g.furn'), tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     tmp.innerHTML = furnSvg(LAYOUT);
     var fresh = tmp.firstChild;
@@ -249,7 +251,7 @@
     if (!FURN_EDIT) FSEL = {};
     plan.classList.toggle('furnedit', FURN_EDIT);
     furnPaintSel();
-    document.querySelectorAll('#summ .furnbtn').forEach(function (b) {
+    document.querySelectorAll('#summ .furnbtn:not(.addbtn-desk)').forEach(function (b) {
       b.textContent = FURN_EDIT ? 'Lock furniture' : 'Edit furniture';
       b.setAttribute('aria-pressed', FURN_EDIT ? 'true' : 'false');
       b.title = FURN_EDIT ? 'Lock the furniture: it can no longer be moved' : 'Move the furniture on the plan (fixed furniture stays) (drag a box round several to move them together)';

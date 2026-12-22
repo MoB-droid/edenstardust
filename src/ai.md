@@ -138,7 +138,8 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 27 | Editor | team row ▸ · SEAT number | PROGRAM rows | open the team · double-click to change its size | `eden.setTeamSize(team, n)` |
 | 28 | Editor | delete (team / person row) | end of a row | delete that team or person | – |
 | 29 | Editor | team marker (name tag) | around the plan | drag to move the team | `eden.moveTeam(team, nextTo)`, `eden.moveTeamTo(team, x, y)`, `eden.swapTeams(a, b)` |
-| 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture | – |
+| 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture and desks | – |
+| 30a | Editor | + Add desks | LAY OUT box, left of Edit furniture | pick a desk size and a bench type (1, 2, 3, 2 + turned, 4, 5, 6, 8 seats), then click on the plan; R turns it, Esc cancels | – |
 | 31 | Editor | Used · Available | LAY OUT box | show those seats on the plan | `eden.report()` |
 
 ## 12. Commands for AI (test accounts only for now)

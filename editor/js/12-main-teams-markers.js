@@ -172,6 +172,7 @@
   // a desk's own type: the room it stands in as the layout reading found it (M, S, C, R2–R10), else OSH / S / OS
   function roomType(d) {
     var E = LAYOUT && LAYOUT.elements, s0 = +d.dataset.s, D0 = LAYOUT && LAYOUT.desks && LAYOUT.desks[s0 - 1];
+    if (!D0 && newDesk(s0)) D0 = [+d.dataset.x, +d.dataset.y, +d.dataset.x + +d.dataset.w, +d.dataset.y + +d.dataset.h];   // an added desk: where it stands
     if (!E || !Array.isArray(E.rows) || !D0) return null;
     var c = [(D0[0] + D0[2]) / 2, (D0[1] + D0[3]) / 2], hit = null;
     E.rows.forEach(function (r) {

@@ -231,7 +231,7 @@
       : e.error === 'nosheet' ? 'No linked program for this layout yet.' : e.error === 'nosite' ? 'The linked program works on edenstardust.com.'
       : 'Could not reach the linked program. Try again.';
   }
-  function seatList() { return ((LAYOUT && LAYOUT.desks) || []).map(function (_, i) { var d = deskBy[String(i + 1)]; return [i + 1, d ? autoType(d) : 'OS']; }); }
+  function seatList() { return ((LAYOUT && LAYOUT.desks) || []).map(function (_, i) { return i + 1; }).concat(newDeskNos().filter(function (s) { return deskBy[String(s)]; })).map(function (s) { var d = deskBy[String(s)]; return [s, d ? autoType(d) : 'OS']; }); }
   function saveProg() { if (db && progSheet) db.collection('meta').doc('progsheet').set(progSheet).then(function () {}, function () {}); }
   function makeProg() {
     if (progBusy) return progBusy;

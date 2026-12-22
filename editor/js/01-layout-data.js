@@ -237,6 +237,37 @@ function fmAttrs(FM, key, cx, cy) {
   if (Array.isArray(mv) && Math.abs(mv[2] - cx) < 5 && Math.abs(mv[3] - cy) < 5) { if (mv[5]) return null; dx = +mv[0] || 0; dy = +mv[1] || 0; ro = +mv[4] || 0; }   // mv[5] = 1: deleted by the user
   return ' data-fi="' + key + '" data-cx="' + f1(cx) + '" data-cy="' + f1(cy) + '" data-dx="' + f1(dx) + '" data-dy="' + f1(dy) + '" data-ro="' + ro + '" transform="' + mvTransform(dx, dy, ro, cx, cy) + '"';
 }
+// ---- New desks (update 64, 22 Dec 2026): desks the user added to the scenario shown. Kept beside the furniture moves
+// (FMOVE): key "n" + seat number = [cx, cy, w, h, side of its chair (0 up, 1 right, 2 down, 3 left), the layout it was
+// added to (LAYOUT.v)]. On the plan it is a desk like any other, so everything that reads the desks works with it.
+function newDesk(s) {
+  var r = FMOVE['n' + s];
+  return Array.isArray(r) && LAYOUT && r[5] === (LAYOUT.v || 0) && r.slice(0, 5).every(isFinite) && r[2] > 0 && r[3] > 0 && +s > (LAYOUT.desks || []).length ? r : null;
+}
+function newDeskNos() { return Object.keys(FMOVE).filter(function (k) { return k.charAt(0) === 'n' && newDesk(k.slice(1)); }).map(function (k) { return +k.slice(1); }).sort(function (a, b) { return a - b; }); }
+function chairAt(cx, cy, w, h, side) { var o = 15; return side === 0 ? [cx, cy - h / 2 - o] : side === 1 ? [cx + w / 2 + o, cy] : side === 2 ? [cx, cy + h / 2 + o] : [cx - w / 2 - o, cy]; }
+// brings the added desks on the plan in line with FMOVE; true when something changed
+function syncNewDesks() {
+  var G = document.getElementById('desks'); if (!G || !LAYOUT) return false;
+  var want = {}, changed = false;
+  newDeskNos().forEach(function (s) { want[s] = JSON.stringify(FMOVE['n' + s]); });
+  G.querySelectorAll('.dk.nd').forEach(function (g) { if (want[g.dataset.s] === g.dataset.rec) delete want[g.dataset.s]; else { g.remove(); changed = true; } });
+  Object.keys(want).forEach(function (s) {
+    var r = newDesk(s), tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tmp.innerHTML = deskSvg(+s, '0', r[0] - r[2] / 2, r[1] - r[3] / 2, r[0] + r[2] / 2, r[1] + r[3] / 2, chairAt(r[0], r[1], r[2], r[3], r[4]), '', ' nd');
+    var g = tmp.firstChild; g.setAttribute('data-rec', want[s]); G.appendChild(g); changed = true;
+  });
+  return changed;
+}
+// one desk of the plan: its chair, top, seat number and name
+function deskSvg(s, t, x0, y0, x1, y1, chr, rot, cls) {
+  var w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  var chs = chr && isFinite(chr[0]) && isFinite(chr[1]) ? '<circle class="ch" cx="' + f1(chr[0]) + '" cy="' + f1(chr[1]) + '" r="13"/>' : '';
+  // work desks move in Edit furniture too (the user 10 Dec 2026), with their chair and numbers: key "d" + seat number
+  var fa = fmAttrs(FMOVE, 'd' + s, cx, cy), gone = fa === null;   // null: deleted in Edit furniture
+  if (gone) fa = fmAttrs({}, 'd' + s, cx, cy);
+  return '<g class="dk fm desk' + cls + (gone ? ' ddel' : '') + '" data-s="' + s + '" data-t="' + t + '" data-x="' + x0 + '" data-y="' + y0 + '" data-w="' + f1(w) + '" data-h="' + f1(h) + '"' + fa + '>' + chs + '<rect x="' + x0 + '" y="' + y0 + '" width="' + f1(w) + '" height="' + f1(h) + '"' + rot + '/><text class="dn" x="' + f1(cx) + '" y="' + f1(cy) + '">' + s + '</text><text class="pn" x="' + f1(cx) + '" y="' + f1(cy) + '"></text></g>';
+}
 // Floor patches (item 15, the user 10 Dec 2026): the plan picture still shows a piece's drawing where it stood. Every
 // piece (furniture or desk) moved, turned or deleted gets its own outline, a little bigger, painted in the floor colour on
 // that first place. The patches lie under the interior and cement walls, which are painted again over them.
@@ -246,6 +277,7 @@ function paintPatches() {
   Object.keys(FMOVE).forEach(function (k) {
     var m = FMOVE[k]; if (!Array.isArray(m) || !(+m[0] || +m[1] || +m[4] || m[5])) return;
     var src = null;
+    if (k.charAt(0) === 'n' || (k.charAt(0) === 'd' && newDesk(k.slice(1)))) return;   // a new desk is not in the plan picture: nothing to cover
     if (k.charAt(0) === 'd') {
       var dg = document.querySelector('#desks .dk[data-fi="' + k + '"]');
       if (dg && Math.abs(+dg.dataset.cx - m[2]) < 5 && Math.abs(+dg.dataset.cy - m[3]) < 5) src = [].slice.call(dg.querySelectorAll(':scope > rect, :scope > circle.ch')).map(function (e) { return e.outerHTML; }).join('');
@@ -431,15 +463,12 @@ function renderLayout(L) {
     var t = String(d[4]), s = i + 1, x0 = d[0], y0 = d[1], x1 = d[2], y1 = d[3], w = x1 - x0, h = y1 - y0;
     if (!teams[t]) { teams[t] = []; order.push(t); }
     teams[t].push({ s: s, r: d });
-    var chr = CH[i], chs = chr && isFinite(chr[0]) && isFinite(chr[1]) ? '<circle class="ch" cx="' + f1(chr[0]) + '" cy="' + f1(chr[1]) + '" r="13"/>' : '';
     // a desk at an angle (L.ang) is drawn turned around its centre
     var an = Array.isArray(L.ang) ? +L.ang[i] || 0 : 0, rot = Math.abs(an) >= 0.5 ? ' transform="rotate(' + an + ' ' + f1((x0 + x1) / 2) + ' ' + f1((y0 + y1) / 2) + ')"' : '';
-    // work desks move in Edit furniture too (the user 10 Dec 2026), with their chair and numbers: key "d" + seat number
-    var fa = fmAttrs(FMOVE, 'd' + s, (x0 + x1) / 2, (y0 + y1) / 2), gone = fa === null;   // null: deleted in Edit furniture
-    if (gone) fa = fmAttrs({}, 'd' + s, (x0 + x1) / 2, (y0 + y1) / 2);
-    dk.push('<g class="dk fm desk' + (gone ? ' ddel' : '') + '" data-s="' + s + '" data-t="' + t + '" data-x="' + x0 + '" data-y="' + y0 + '" data-w="' + f1(w) + '" data-h="' + f1(h) + '"' + fa + '>' + chs + '<rect x="' + x0 + '" y="' + y0 + '" width="' + f1(w) + '" height="' + f1(h) + '"' + rot + '/><text class="dn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '">' + s + '</text><text class="pn" x="' + f1((x0 + x1) / 2) + '" y="' + f1((y0 + y1) / 2) + '"></text></g>');
+    dk.push(deskSvg(s, t, x0, y0, x1, y1, CH[i], rot, ''));
   });
   document.getElementById('desks').innerHTML = dk.join('');
+  syncNewDesks();
   drawRooms(L);
   paintPatches();
   // team markers: outside the building on the side given (or nearest), spread so markers on one side never overlap
