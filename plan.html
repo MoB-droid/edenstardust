@@ -376,9 +376,10 @@ main > section.stack { display: grid; gap: 10px; }
 }
 /* wide screens: layout on the left (stays in view while the program scrolls), totals and PROGRAM on the right */
 @media (min-width: 1200px) {
-  /* the right panel never gets narrower than what it holds (510 px); in a narrower window (browser zoom, a side panel
-     open) the plan gives up the space (the user 22 Dec 2026, update 62) */
-  main { max-width: none; grid-template-columns: minmax(0, 65vw) minmax(510px, 1fr); align-items: start; column-gap: 28px; }
+  /* the right side is as narrow as what it holds allows (400 px), the plan gets the rest (the user 22 Dec 2026, update 68:
+     22% narrower than the 510 px of update 62); "More" in PROGRAM (html.progwide) makes it wider while it is needed */
+  main { max-width: none; grid-template-columns: minmax(0, 1fr) max(400px, 25vw); align-items: start; column-gap: 20px; }
+  .progwide main { grid-template-columns: minmax(0, 1fr) max(570px, 36vw); }
   #sitbox { grid-template-columns: minmax(0, 1fr); }   /* a wide PROGRAM table scrolls in its own frame, it never widens the box */
   .planwrap { height: calc(100vh - 114px); max-height: none; }
   body { padding-bottom: 24px; }
@@ -776,6 +777,33 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .sum-types .rlist[hidden] { display: none; }
 .sum-types .rchip { font: 700 12px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--fg); cursor: pointer; }
 .sum-types .rchip[aria-pressed="true"] { border-color: var(--tyhi); box-shadow: inset 0 0 0 2px var(--tyhi); }
+/* update 68: the narrow right side */
+#morecols { display: none; }
+@media (min-width: 1200px) {
+  main > section.stack:last-child { padding-left: 10px; padding-right: 2px; scrollbar-width: thin; }
+  #sitbox { padding-left: 6px; padding-right: 6px; }
+  #sitbox > .laytitle { white-space: nowrap; }
+  .topbar.ontop { gap: 5px; }
+  .topbar.ontop .cgroup { padding: 4px; gap: 4px; }
+  .topbar.ontop .rgrp .btnrow, .topbar.ontop .rgrp .progbtns.linkprog { gap: 4px; }
+  .topbar.ontop #chg-program, .topbar.ontop .eden-share.inrow { width: 36px !important; }
+  .topbar.ontop .rgrp .progbtns.linkprog #progref { flex: 0 0 36px !important; width: 36px !important; }
+  .topbar.ontop .rgrp .undo { padding: 0 4px !important; }
+  #morecols { display: inline-block; height: 25px; padding: 0 4px !important; font: 600 12px var(--display) !important; white-space: nowrap; color: var(--fg) !important; background: var(--paper) !important; border: 1px solid var(--btn-soft) !important; border-radius: 6px; }
+  #srows.wide th:nth-child(4), #srows.wide td:nth-child(4) { padding-right: 6px !important; }
+  html:not(.progwide) #srows .lksel { width: 64px; max-width: 64px; }
+  #srows.wide thead th { letter-spacing: 0; }
+  #srows.wide thead th.num { font-size: 10px; }
+  .tline { scrollbar-width: thin; }
+  html:not(.progwide) #srows.wide td.tn, html:not(.progwide) #srows.wide th:nth-child(2) { width: 82px; max-width: 82px; }
+  #srows th.lk, #srows td.lk { max-width: none; }
+  html:not(.progwide) #srows .px { display: none; }
+  #srows.wide th.lk, #srows.wide td.lk { padding-left: 4px; padding-right: 2px; }
+  .progwide #srows.wide td.tn, .progwide #srows.wide th:nth-child(2) { width: 118px; max-width: 118px; }
+  .progwide #srows.wide td.tn * { max-width: 118px !important; }
+  .progwide #srows .px { max-width: 90px; }
+}
+@media (min-width: 1200px) and (max-width: 1999px) { .topbar.ontop .rgrp .laysplit .srcic { display: none; } }
 </style>
 <main>
   <section class="stack">
@@ -846,7 +874,7 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
       <div class="progbody" id="progbody">
       <p class="prognote" id="prognote" hidden></p>
       <div class="tablewrap"><table class="seats" id="srows">
-        <thead><tr><th class="num" aria-label="Open"></th><th>Name</th><th class="num">Seat</th><th class="num">Type</th><th class="del"><span class="acts"><button type="button" id="addteam" class="undo tip" data-tip="add team" aria-label="Add team">+</button><span class="delwrap"><button type="button" id="delprog" class="delbtn tip" data-tip="delete the whole program" aria-label="Delete all"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></span></th></tr></thead>
+        <thead><tr><th class="num" aria-label="Open"></th><th>Name</th><th class="num">Seat</th><th class="num">Type</th><th class="del"><span class="acts"><button type="button" id="morecols" class="undo" aria-expanded="false" aria-controls="srows" title="Wider PROGRAM, with all its columns">More ›</button><button type="button" id="addteam" class="undo tip" data-tip="add team" aria-label="Add team">+</button><span class="delwrap"><button type="button" id="delprog" class="delbtn tip" data-tip="delete the whole program" aria-label="Delete all"><svg class="trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></span></th></tr></thead>
       </table></div>
       </div>
     </div>
@@ -2485,12 +2513,14 @@ function MAIN() {
   placeTop(); window.addEventListener('resize', placeTop); setTimeout(placeTop, 300); setTimeout(placeTop, 2000);
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
+  if (window.ResizeObserver && tb) new ResizeObserver(placeTop).observe(document.querySelector('main > section.stack:last-child'));   // the bar follows the panel (More / Less)
   window.__applyZoom = applyZoom;
   // Wide screens: the PROGRAM title starts at 1/3 of the screen height + 2.3 cm (87 px) (totals and Suggest stay at the top).
   // totals line: font size chosen so the whole line spans the width above the PROGRAM table
   function fitTotals() {
     var t = document.querySelector('.tot'), sec = t && t.closest('section'); if (!t) return;
     var scs = getComputedStyle(sec), avail = sec.clientWidth - parseFloat(scs.paddingLeft) - parseFloat(scs.paddingRight); if (!avail) return;
+    if (window.innerWidth >= 1200 && document.documentElement.classList.contains('progwide')) avail -= sec.offsetWidth - Math.max(400, window.innerWidth / 4);   // More: a wider table, not bigger titles
     t.style.fontSize = '100px';
     var w = t.scrollWidth || 1; t.style.fontSize = '100px';
     var range = document.createRange(); range.selectNodeContents(t); w = range.getBoundingClientRect().width || w;
@@ -2499,7 +2529,23 @@ function MAIN() {
     var lt = document.getElementById('ltitle'); if (lt) lt.style.fontSize = t.style.fontSize;          // layout title = same size too
     var at = document.getElementById('antitle'); if (at) at.style.fontSize = t.style.fontSize;
     document.querySelectorAll('.laytitle').forEach(function (lo) { lo.style.fontSize = t.style.fontSize; });          // Lay Out title = PROGRAM title         // ANALYSIS title = PROGRAM title
+    fitSitTitle();
   }
+  // "Sitting arrangement scenarios" stays on one line: smaller than the other titles where the panel is narrow (update 68)
+  function fitSitTitle() {
+    var h = document.querySelector('#sitbox > .laytitle'); if (!h || !h.clientWidth) return;
+    var r = document.createRange(), s = parseFloat(h.style.fontSize) || 24; r.selectNodeContents(h);
+    var w = r.getBoundingClientRect().width; if (w > h.clientWidth) h.style.fontSize = Math.max(14, Math.floor(s * h.clientWidth / w * 10) / 10 - 0.2) + 'px';
+  }
+  // "More" in the PROGRAM header (update 68, the user 22 Dec 2026): a wider right side with the folded columns; "Less" goes back
+  (function () {
+    var b = document.getElementById('morecols'); if (!b) return;
+    b.addEventListener('click', function () {
+      var on = document.documentElement.classList.toggle('progwide');
+      b.textContent = on ? '\u2039 Less' : 'More \u203a'; b.setAttribute('aria-expanded', on ? 'true' : 'false');
+      window.dispatchEvent(new Event('resize'));
+    });
+  })();
   // wide screens: the right frame has the same top and height as the plan frame
   function alignTotalsTop() {
     var sec = document.querySelector('main > section.stack:last-child'), pw = document.getElementById('wrap');
@@ -3604,8 +3650,9 @@ function MAIN() {
     }
   }
   if (LAYOUT && LAYOUT.img && !SHELL) loadInk(0);
-  // PROGRAM mirrors the linked sheet (the user 29 Nov 2026): after Seat, the sheet's own columns (Sub Department, Team…)
-  // per person; after Type, "Link to other" on each team's row. No Level column (the plan's level is in its title).
+  // PROGRAM mirrors the linked sheet (the user 29 Nov 2026): after Type, "Link to other" on each team's row; then, last
+  // (the user 22 Dec 2026, update 68), the sheet's own columns (Sub Department, Team…) per person, which few use: folded
+  // until "More" is pressed. No Level column (the plan's level is in its title).
   function infoCols() {
     var cols = store.pcols || [], tbl = document.getElementById('srows'); if (!tbl) return;
     var live = teamIds.filter(function (t) { return !store.deleted[t] && store.added[t]; }), anyLink = live.length > 0;   // always shown: a link can be set here
@@ -3613,13 +3660,13 @@ function MAIN() {
     tbl.classList.toggle('wide', !!(cols.length || anyLink));
     function cell(tag, cls, txt) { var c = document.createElement(tag); c.className = cls; c.textContent = txt || ''; return c; }
     var hr = tbl.querySelector('thead tr');
-    if (hr) { var hty = hr.children[3]; cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hty); }); if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); }
+    if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
     tbl.querySelectorAll('tbody.grp').forEach(function (g) {
       var t = g.dataset.t;
       g.querySelectorAll('tr').forEach(function (r) {
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
-        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), ty); });
+        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), r.querySelector('td.del')); });
         if (!anyLink) return;
         var lc = cell('td', 'lk', '');
         if (r.classList.contains('gh') && store.added[t]) {
@@ -4575,7 +4622,7 @@ function MAIN() {
   // the free white place nearest the top left corner of the drawing, outside the floor plan; clear of markers, room
   // numbers, flags and pieces already waiting there. None free: above the drawing (the view grows, fitView).
   function parkSpot(R) {
-    var h = hullOf(R), w = h[2] - h[0], t = h[3] - h[1], V = plan.viewBox.baseVal, gap = 24, side = 95, top = 95, st = 14, P = shellPoly(LAYOUT), E = LAYOUT.extent, B = [], pts = [], best = null;
+    var h = hullOf(R), w = h[2] - h[0], t = h[3] - h[1], V = plan.viewBox.baseVal, gap = 24, px = V.width / (plan.clientWidth || 900), side = Math.max(95, 30 * px), top = Math.max(95, 42 * px), st = 14, P = shellPoly(LAYOUT), E = LAYOUT.extent, B = [], pts = [], best = null;
     document.querySelectorAll('#teams .team, #flags .flag, #rooms .rnum').forEach(function (g) { var b = g.getBBox(); if (b.width) B.push([b.x, b.y, b.x + b.width, b.y + b.height]); });
     document.querySelectorAll('#desks .dk.dout:not(.ddel), #bgwrap .fm').forEach(function (g) { pieceRects(g).forEach(function (r) { B.push(r); }); });
     if (P) for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { var L = Math.hypot(P[i] - P[j], P[i + 1] - P[j + 1]), n = Math.max(1, Math.ceil(L / 10)); for (var k = 0; k < n; k++) pts.push([P[j] + (P[i] - P[j]) * k / n, P[j + 1] + (P[i + 1] - P[j + 1]) * k / n]); }
@@ -5929,7 +5976,7 @@ function MAIN() {
     var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
     free.forEach(function (d) {
       var n = d.dataset.s, o = '';
-      for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
+      for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : ths[i].classList.contains('px') ? ' class="px"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
       h += '<tr class="fs" data-seat="' + n + '">' + o.replace('<td>', '<td><span class="grip" draggable="true" title="Drag to a team" aria-hidden="true">\u283f</span>') + '</tr>';
     });
     tb.innerHTML = h; tb.dataset.key = key; fillFree();

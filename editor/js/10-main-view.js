@@ -50,12 +50,14 @@ function MAIN() {
   placeTop(); window.addEventListener('resize', placeTop); setTimeout(placeTop, 300); setTimeout(placeTop, 2000);
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
+  if (window.ResizeObserver && tb) new ResizeObserver(placeTop).observe(document.querySelector('main > section.stack:last-child'));   // the bar follows the panel (More / Less)
   window.__applyZoom = applyZoom;
   // Wide screens: the PROGRAM title starts at 1/3 of the screen height + 2.3 cm (87 px) (totals and Suggest stay at the top).
   // totals line: font size chosen so the whole line spans the width above the PROGRAM table
   function fitTotals() {
     var t = document.querySelector('.tot'), sec = t && t.closest('section'); if (!t) return;
     var scs = getComputedStyle(sec), avail = sec.clientWidth - parseFloat(scs.paddingLeft) - parseFloat(scs.paddingRight); if (!avail) return;
+    if (window.innerWidth >= 1200 && document.documentElement.classList.contains('progwide')) avail -= sec.offsetWidth - Math.max(400, window.innerWidth / 4);   // More: a wider table, not bigger titles
     t.style.fontSize = '100px';
     var w = t.scrollWidth || 1; t.style.fontSize = '100px';
     var range = document.createRange(); range.selectNodeContents(t); w = range.getBoundingClientRect().width || w;
@@ -64,7 +66,23 @@ function MAIN() {
     var lt = document.getElementById('ltitle'); if (lt) lt.style.fontSize = t.style.fontSize;          // layout title = same size too
     var at = document.getElementById('antitle'); if (at) at.style.fontSize = t.style.fontSize;
     document.querySelectorAll('.laytitle').forEach(function (lo) { lo.style.fontSize = t.style.fontSize; });          // Lay Out title = PROGRAM title         // ANALYSIS title = PROGRAM title
+    fitSitTitle();
   }
+  // "Sitting arrangement scenarios" stays on one line: smaller than the other titles where the panel is narrow (update 68)
+  function fitSitTitle() {
+    var h = document.querySelector('#sitbox > .laytitle'); if (!h || !h.clientWidth) return;
+    var r = document.createRange(), s = parseFloat(h.style.fontSize) || 24; r.selectNodeContents(h);
+    var w = r.getBoundingClientRect().width; if (w > h.clientWidth) h.style.fontSize = Math.max(14, Math.floor(s * h.clientWidth / w * 10) / 10 - 0.2) + 'px';
+  }
+  // "More" in the PROGRAM header (update 68, the user 22 Dec 2026): a wider right side with the folded columns; "Less" goes back
+  (function () {
+    var b = document.getElementById('morecols'); if (!b) return;
+    b.addEventListener('click', function () {
+      var on = document.documentElement.classList.toggle('progwide');
+      b.textContent = on ? '\u2039 Less' : 'More \u203a'; b.setAttribute('aria-expanded', on ? 'true' : 'false');
+      window.dispatchEvent(new Event('resize'));
+    });
+  })();
   // wide screens: the right frame has the same top and height as the plan frame
   function alignTotalsTop() {
     var sec = document.querySelector('main > section.stack:last-child'), pw = document.getElementById('wrap');

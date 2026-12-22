@@ -133,6 +133,7 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 22 | Editor | scenario dots | scenario line | show that scenario | – |
 | 23 | Editor | PROGRAM ▸ | scenarios box | open / close the teams table | – |
 | 24 | Editor | Update linked program | right of PROGRAM | write the table to the sheet | – |
+| 24a | Editor | More › / ‹ Less | PROGRAM, header (wide windows) | a wider right side, with the columns Sub department and Team · back to narrow | – |
 | 25 | Editor | + (in the PROGRAM header) | PROGRAM, header | add a team | – |
 | 26 | Editor | delete (PROGRAM header) | PROGRAM, header | delete the whole program | – |
 | 27 | Editor | team row ▸ · SEAT number | PROGRAM rows | open the team · double-click to change its size | `eden.setTeamSize(team, n)` |

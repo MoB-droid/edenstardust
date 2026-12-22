@@ -508,7 +508,7 @@
     var h = '<tr class="fshead"><td></td><td colspan="' + (nC - 1) + '"><b>Free seats</b> \u00b7 ' + free.length + '</td></tr>';
     free.forEach(function (d) {
       var n = d.dataset.s, o = '';
-      for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
+      for (var i = 0; i < nC; i++) o += '<td' + (i === iSeat || i === iTy ? ' class="num"' : ths[i].classList.contains('px') ? ' class="px"' : '') + '>' + (i === iSeat ? n : i === iTy ? autoType(d) : kOf[i] ? '<input class="fsin" data-seat="' + n + '" data-k="' + kOf[i] + '" aria-label="' + kOf[i] + ' of seat ' + n + '">' : '') + '</td>';
       h += '<tr class="fs" data-seat="' + n + '">' + o.replace('<td>', '<td><span class="grip" draggable="true" title="Drag to a team" aria-hidden="true">\u283f</span>') + '</tr>';
     });
     tb.innerHTML = h; tb.dataset.key = key; fillFree();

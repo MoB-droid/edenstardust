@@ -121,7 +121,7 @@
   // the free white place nearest the top left corner of the drawing, outside the floor plan; clear of markers, room
   // numbers, flags and pieces already waiting there. None free: above the drawing (the view grows, fitView).
   function parkSpot(R) {
-    var h = hullOf(R), w = h[2] - h[0], t = h[3] - h[1], V = plan.viewBox.baseVal, gap = 24, side = 95, top = 95, st = 14, P = shellPoly(LAYOUT), E = LAYOUT.extent, B = [], pts = [], best = null;
+    var h = hullOf(R), w = h[2] - h[0], t = h[3] - h[1], V = plan.viewBox.baseVal, gap = 24, px = V.width / (plan.clientWidth || 900), side = Math.max(95, 30 * px), top = Math.max(95, 42 * px), st = 14, P = shellPoly(LAYOUT), E = LAYOUT.extent, B = [], pts = [], best = null;
     document.querySelectorAll('#teams .team, #flags .flag, #rooms .rnum').forEach(function (g) { var b = g.getBBox(); if (b.width) B.push([b.x, b.y, b.x + b.width, b.y + b.height]); });
     document.querySelectorAll('#desks .dk.dout:not(.ddel), #bgwrap .fm').forEach(function (g) { pieceRects(g).forEach(function (r) { B.push(r); }); });
     if (P) for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { var L = Math.hypot(P[i] - P[j], P[i + 1] - P[j + 1]), n = Math.max(1, Math.ceil(L / 10)); for (var k = 0; k < n; k++) pts.push([P[j] + (P[i] - P[j]) * k / n, P[j + 1] + (P[i + 1] - P[j + 1]) * k / n]); }

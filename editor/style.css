@@ -358,9 +358,10 @@ main > section.stack { display: grid; gap: 10px; }
 }
 /* wide screens: layout on the left (stays in view while the program scrolls), totals and PROGRAM on the right */
 @media (min-width: 1200px) {
-  /* the right panel never gets narrower than what it holds (510 px); in a narrower window (browser zoom, a side panel
-     open) the plan gives up the space (the user 22 Dec 2026, update 62) */
-  main { max-width: none; grid-template-columns: minmax(0, 65vw) minmax(510px, 1fr); align-items: start; column-gap: 28px; }
+  /* the right side is as narrow as what it holds allows (400 px), the plan gets the rest (the user 22 Dec 2026, update 68:
+     22% narrower than the 510 px of update 62); "More" in PROGRAM (html.progwide) makes it wider while it is needed */
+  main { max-width: none; grid-template-columns: minmax(0, 1fr) max(400px, 25vw); align-items: start; column-gap: 20px; }
+  .progwide main { grid-template-columns: minmax(0, 1fr) max(570px, 36vw); }
   #sitbox { grid-template-columns: minmax(0, 1fr); }   /* a wide PROGRAM table scrolls in its own frame, it never widens the box */
   .planwrap { height: calc(100vh - 114px); max-height: none; }
   body { padding-bottom: 24px; }
@@ -758,3 +759,30 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .sum-types .rlist[hidden] { display: none; }
 .sum-types .rchip { font: 700 12px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--fg); cursor: pointer; }
 .sum-types .rchip[aria-pressed="true"] { border-color: var(--tyhi); box-shadow: inset 0 0 0 2px var(--tyhi); }
+/* update 68: the narrow right side */
+#morecols { display: none; }
+@media (min-width: 1200px) {
+  main > section.stack:last-child { padding-left: 10px; padding-right: 2px; scrollbar-width: thin; }
+  #sitbox { padding-left: 6px; padding-right: 6px; }
+  #sitbox > .laytitle { white-space: nowrap; }
+  .topbar.ontop { gap: 5px; }
+  .topbar.ontop .cgroup { padding: 4px; gap: 4px; }
+  .topbar.ontop .rgrp .btnrow, .topbar.ontop .rgrp .progbtns.linkprog { gap: 4px; }
+  .topbar.ontop #chg-program, .topbar.ontop .eden-share.inrow { width: 36px !important; }
+  .topbar.ontop .rgrp .progbtns.linkprog #progref { flex: 0 0 36px !important; width: 36px !important; }
+  .topbar.ontop .rgrp .undo { padding: 0 4px !important; }
+  #morecols { display: inline-block; height: 25px; padding: 0 4px !important; font: 600 12px var(--display) !important; white-space: nowrap; color: var(--fg) !important; background: var(--paper) !important; border: 1px solid var(--btn-soft) !important; border-radius: 6px; }
+  #srows.wide th:nth-child(4), #srows.wide td:nth-child(4) { padding-right: 6px !important; }
+  html:not(.progwide) #srows .lksel { width: 64px; max-width: 64px; }
+  #srows.wide thead th { letter-spacing: 0; }
+  #srows.wide thead th.num { font-size: 10px; }
+  .tline { scrollbar-width: thin; }
+  html:not(.progwide) #srows.wide td.tn, html:not(.progwide) #srows.wide th:nth-child(2) { width: 82px; max-width: 82px; }
+  #srows th.lk, #srows td.lk { max-width: none; }
+  html:not(.progwide) #srows .px { display: none; }
+  #srows.wide th.lk, #srows.wide td.lk { padding-left: 4px; padding-right: 2px; }
+  .progwide #srows.wide td.tn, .progwide #srows.wide th:nth-child(2) { width: 118px; max-width: 118px; }
+  .progwide #srows.wide td.tn * { max-width: 118px !important; }
+  .progwide #srows .px { max-width: 90px; }
+}
+@media (min-width: 1200px) and (max-width: 1999px) { .topbar.ontop .rgrp .laysplit .srcic { display: none; } }

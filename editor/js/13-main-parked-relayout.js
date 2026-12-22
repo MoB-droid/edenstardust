@@ -113,8 +113,9 @@
     }
   }
   if (LAYOUT && LAYOUT.img && !SHELL) loadInk(0);
-  // PROGRAM mirrors the linked sheet (the user 29 Nov 2026): after Seat, the sheet's own columns (Sub Department, Team…)
-  // per person; after Type, "Link to other" on each team's row. No Level column (the plan's level is in its title).
+  // PROGRAM mirrors the linked sheet (the user 29 Nov 2026): after Type, "Link to other" on each team's row; then, last
+  // (the user 22 Dec 2026, update 68), the sheet's own columns (Sub Department, Team…) per person, which few use: folded
+  // until "More" is pressed. No Level column (the plan's level is in its title).
   function infoCols() {
     var cols = store.pcols || [], tbl = document.getElementById('srows'); if (!tbl) return;
     var live = teamIds.filter(function (t) { return !store.deleted[t] && store.added[t]; }), anyLink = live.length > 0;   // always shown: a link can be set here
@@ -122,13 +123,13 @@
     tbl.classList.toggle('wide', !!(cols.length || anyLink));
     function cell(tag, cls, txt) { var c = document.createElement(tag); c.className = cls; c.textContent = txt || ''; return c; }
     var hr = tbl.querySelector('thead tr');
-    if (hr) { var hty = hr.children[3]; cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hty); }); if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); }
+    if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
     tbl.querySelectorAll('tbody.grp').forEach(function (g) {
       var t = g.dataset.t;
       g.querySelectorAll('tr').forEach(function (r) {
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
-        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), ty); });
+        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), r.querySelector('td.del')); });
         if (!anyLink) return;
         var lc = cell('td', 'lk', '');
         if (r.classList.contains('gh') && store.added[t]) {
