@@ -375,7 +375,10 @@ main > section.stack { display: grid; gap: 10px; }
 }
 /* wide screens: layout on the left (stays in view while the program scrolls), totals and PROGRAM on the right */
 @media (min-width: 1200px) {
-  main { max-width: none; grid-template-columns: 65vw minmax(0, 1fr); align-items: start; column-gap: 28px; }
+  /* the right panel never gets narrower than what it holds (510 px); in a narrower window (browser zoom, a side panel
+     open) the plan gives up the space (the user 22 Dec 2026, update 62) */
+  main { max-width: none; grid-template-columns: minmax(0, 65vw) minmax(510px, 1fr); align-items: start; column-gap: 28px; }
+  #sitbox { grid-template-columns: minmax(0, 1fr); }   /* a wide PROGRAM table scrolls in its own frame, it never widens the box */
   .planwrap { height: calc(100vh - 114px); max-height: none; }
   body { padding-bottom: 24px; }
   main > section.stack:last-child .tn, main > section.stack:last-child .nm { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
@@ -611,7 +614,7 @@ main > section.stack:first-child { position: relative; z-index: 5; }
 .seats.wide th.px, .seats.wide th.lk { white-space: normal; overflow-wrap: normal; word-break: normal; min-width: 0; max-width: 66px; font-size: 9px; line-height: 1.15; }
 .seats.wide td.px { max-width: 66px; }
 .seats .lksel { width: 76px; max-width: 76px; text-overflow: ellipsis; }
-.seats.wide td.lk { max-width: 80px; overflow: hidden; }
+.seats.wide td.lk { max-width: 80px; overflow: hidden; text-overflow: clip; }
 .seats.wide th:nth-child(3), .seats.wide td:nth-child(3) { padding-right: 6px !important; }
 .seats.wide td.tn, .seats.wide th:nth-child(2) { width: 84px; max-width: 84px; }
 .seats.wide td.tn * { max-width: 84px !important; }
