@@ -229,8 +229,9 @@
     refreshDesks(); relayout(); paintPatches();
     furnPaintSel();
   }
-  // a table goes with its chairs (the user 22 Dec 2026, R8 of L19: "chairs of meeting room should be deleted with the
-  // table"): the chairs whose nearest table or desk, where everything stands now, is a table that goes
+  // A table or a desk and the chairs at it are one piece (the user 22 Dec 2026): picking it picks its chairs, so they move,
+  // turn and are deleted together. A chair belongs to the table or desk nearest to it, where both stand now, within 60 cm.
+  // A chair picked by itself stays by itself (one chair can still be moved or deleted).
   function tableGap(o, m, x, y) {   // distance from (x, y) to the edge of table o; m = its move { dx, dy, ro, cx, cy }
     if (o.k === 'o') return Math.max(0, Math.hypot(x - m.cx - m.dx, y - m.cy - m.dy) - o.r);
     var t = -((+m.ro || 0) + (+o.a || 0)) * Math.PI / 180, dx = x - m.cx - m.dx, dy = y - m.cy - m.dy;
@@ -238,21 +239,24 @@
     return Math.hypot(Math.max(0, Math.abs(u) - (o.b[2] - o.b[0]) / 2), Math.max(0, Math.abs(v) - (o.b[3] - o.b[1]) / 2));
   }
   function withChairs(gs) {
-    var F = (LAYOUT && LAYOUT.elements && LAYOUT.elements.furn) || [], has = {}, out = gs.slice();
+    var F = (LAYOUT && LAYOUT.elements && LAYOUT.elements.furn) || [], has = {}, out = gs.slice(), T = [];
     gs.forEach(function (g) { has[g.dataset.fi] = 1; });
     function mv(g) { return { dx: +g.dataset.dx || 0, dy: +g.dataset.dy || 0, ro: +g.dataset.ro || 0, cx: +g.dataset.cx, cy: +g.dataset.cy }; }
-    if (!gs.some(function (g) { return g.classList.contains('table'); })) return out;
-    var T = [].slice.call(document.querySelectorAll('#bgwrap .fm.table')).filter(function (g) { return F[+g.dataset.fi]; });
+    if (!gs.some(function (g) { return g.classList.contains('table') || g.classList.contains('dk'); })) return out;
+    document.querySelectorAll('#bgwrap .fm.table').forEach(function (g) { var o = F[+g.dataset.fi]; if (o) T.push({ fi: g.dataset.fi, o: o, m: mv(g) }); });
+    allDesks.forEach(function (d) {
+      var w = +(d.dataset.ow || d.dataset.w) / 2, h = +(d.dataset.oh || d.dataset.h) / 2, m = mv(d);
+      T.push({ fi: d.dataset.fi, o: { k: 't', b: [m.cx - w, m.cy - h, m.cx + w, m.cy + h], a: Array.isArray(LAYOUT.ang) ? +LAYOUT.ang[d.dataset.s - 1] || 0 : 0 }, m: m });
+    });
     document.querySelectorAll('#bgwrap .fm.chair').forEach(function (c) {
       if (has[c.dataset.fi]) return;
-      var m = mv(c), x = m.cx + m.dx, y = m.cy + m.dy, best = 60 * CM, own = null;
-      T.forEach(function (g) { var d = tableGap(F[+g.dataset.fi], mv(g), x, y); if (d < best) { best = d; own = g; } });
-      if (!own || !has[own.dataset.fi]) return;
-      if (allDesks.some(function (d) { var a = +d.dataset.x, b = +d.dataset.y; return Math.hypot(Math.max(0, a - x, x - a - d.dataset.w), Math.max(0, b - y, y - b - d.dataset.h)) < best; })) return;   // a guest chair of a desk
-      out.push(c);
+      var m = mv(c), best = 60 * CM, own = null;
+      T.forEach(function (t) { var d = tableGap(t.o, t.m, m.cx + m.dx, m.cy + m.dy); if (d < best) { best = d; own = t.fi; } });
+      if (own !== null && has[own]) out.push(c);
     });
     return out;
   }
+  function pickMore(g) { withChairs([g]).forEach(function (x) { FSEL[x.dataset.fi] = 1; }); }
   function furnDelete() {
     if (!FURN_EDIT) return;
     // furniture and work desks (the user 10 Dec 2026: desks can be deleted). A deleted desk is no seat: it is hidden and
@@ -291,8 +295,8 @@
     if (g) {
       e.stopPropagation(); e.preventDefault();
       var fi = g.dataset.fi;
-      if (add) { if (FSEL[fi]) delete FSEL[fi]; else FSEL[fi] = 1; furnPaintSel(); return; }
-      if (!FSEL[fi]) { FSEL = {}; FSEL[fi] = 1; }
+      if (add) { if (FSEL[fi]) withChairs([g]).forEach(function (x) { delete FSEL[x.dataset.fi]; }); else pickMore(g); furnPaintSel(); return; }
+      if (!FSEL[fi]) { FSEL = {}; pickMore(g); }
       furnPaintSel();
       var gs = [].slice.call(document.querySelectorAll(FMQ)).filter(function (x) { return FSEL[x.dataset.fi]; });
       fd = { gs: gs, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY, d0: gs.map(function (x) { return [+x.dataset.dx || 0, +x.dataset.dy || 0]; }), moved: false };
@@ -331,6 +335,7 @@
         var cx = +g.dataset.cx + (+g.dataset.dx || 0), cy = +g.dataset.cy + (+g.dataset.dy || 0);
         if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) FSEL[g.dataset.fi] = 1;
       });
+      withChairs([].slice.call(document.querySelectorAll(FMQ)).filter(function (g) { return FSEL[g.dataset.fi]; })).forEach(function (g) { FSEL[g.dataset.fi] = 1; });
       furnPaintSel();
     }
   });

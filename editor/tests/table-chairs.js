@@ -1,4 +1,4 @@
-// Check (update 67, 22 Dec 2026): deleting a table takes its chairs; the distance follows the table where it stands now
+// Check (update 67, 22 Dec 2026): a table or desk and its chairs are one piece (picked, moved, turned, deleted together); the distance follows the table where it stands now
 // (moved, turned, slanted, round). Run by build.sh.
 'use strict';
 var fs = require('fs'), path = require('path'), vm = require('vm');
@@ -12,4 +12,7 @@ near(box.tableGap(T, at({ ro: 90 }), 100, -75), 15, 'turned table: its short end
 near(box.tableGap({ k: 't', b: [0, 0, 200, 80], a: 45 }, at({}), 100 + 115 * Math.SQRT1_2, 40 + 115 * Math.SQRT1_2), 15, 'slanted table');
 near(box.tableGap({ k: 'o', c: [100, 40], r: 50 }, at({}), 165, 40), 15, 'round table');
 if (!/gs = withChairs\(gs\);\n    var FM = FMOVE, desks/.test(src)) { bad++; console.log('FAIL delete does not take the chairs'); }
+if (!/FSEL = \{\}; pickMore\(g\);/.test(src)) { bad++; console.log('FAIL picking a table does not pick its chairs'); }
+var ai = fs.readFileSync(path.join(__dirname, '..', 'js', '19z-main-ai.js'), 'utf8');
+if ((ai.match(/withChairs\(/g) || []).length !== 3) { bad++; console.log('FAIL an AI command forgets the chairs'); }
 if (bad) process.exit(1); console.log('table chairs check: ok');

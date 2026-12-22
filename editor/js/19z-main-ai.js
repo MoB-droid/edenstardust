@@ -253,7 +253,7 @@
       // to: a room ("R2"), a point { x, y } for the middle, or a step in cm { right: 50 }, { left }, { up }, { down }
       moveFurniture: function (what, to) {
         return command(function () {
-          var gs = findPieces(what), R = rectsOf(gs), W = wayOf(gs, R), z = round0(R), b = before(), x, y, s, say;
+          var gs = withChairs(findPieces(what)), R = rectsOf(gs), W = wayOf(gs, R), z = round0(R), b = before(), x, y, s, say;
           if (/^\s*(room\s*)?r\s*\d+\s*$/i.test(typeof to === 'string' ? to : '')) {
             var o = findRoom(to), sk = {}; gs.forEach(function (g) { sk[g.dataset.fi] = 1; }); s = roomSpot(o, z.R, standing(sk).concat(doorBoxes())); if (!s) throw new Error('It does not fit in ' + o.n + ' (' + sizeOf(o.poly) + '). Nothing was changed.');
             x = s.x - z.x; y = s.y - z.y; say = ' to ' + o.n;
@@ -270,7 +270,7 @@
       },
       turnFurniture: function (what) {
         return command(function () {
-          var gs = findPieces(what), W = wayOf(gs, rectsOf(gs)), b = before(), was = gs.map(function (g) { return [g.dataset.dx, g.dataset.dy, g.dataset.ro]; }), R, why, s;
+          var gs = withChairs(findPieces(what)), W = wayOf(gs, rectsOf(gs)), b = before(), was = gs.map(function (g) { return [g.dataset.dx, g.dataset.dy, g.dataset.ro]; }), R, why, s;
           // turned on trial (as furnTurn does, round the middle of the pieces), then checked
           var P = gs.map(midOf), mx = P.reduce(function (a, p) { return a + p[0]; }, 0) / P.length, my = P.reduce(function (a, p) { return a + p[1]; }, 0) / P.length;
           gs.forEach(function (g, i) { g.dataset.dx = f1(mx - (P[i][1] - my) - g.dataset.cx); g.dataset.dy = f1(my + (P[i][0] - mx) - g.dataset.cy); g.dataset.ro = ((+g.dataset.ro || 0) + 90) % 360; });
