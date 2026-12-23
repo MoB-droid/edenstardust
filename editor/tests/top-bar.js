@@ -6,8 +6,8 @@ function ok(c, what) { if (!c) { bad++; console.log('FAIL ' + what); } }
 var s = fs.readFileSync(path.join(R, 'js/eden-shim.js'), 'utf8'), i = s.indexOf('var MENU = ['), m = s.slice(i, s.indexOf('];', i));
 ok(['My account', 'Plan and billing', 'Help', 'What’s new', 'Invite a colleague', 'Send feedback', 'Contact', 'About', 'Privacy Policy', 'Terms of Service', 'For AI assistants', 'Sign out'].every(function (t) { return m.indexOf("['" + t + "'") > 0; }), 'the menu lines');
 (m.match(/'\/[^']+'/g) || []).forEach(function (h) { h = h.slice(2, -1); ok(fs.existsSync(path.join(R, h === 'ai' ? 'ai/index.html' : h)), 'page ' + h); });
-['about', 'account', 'billing', 'help', 'news'].forEach(function (f) {
-  var h = fs.readFileSync(path.join(R, f + '.html'), 'utf8'); ok(h.indexOf('href="/page.css"') > 0, f + ' has the site look');
+['about', 'account', 'billing', 'help', 'news', 'privacy', 'terms'].forEach(function (f) {
+  var h = fs.readFileSync(path.join(R, f + '.html'), 'utf8'); ok(h.indexOf('href="/page.css"') > 0, f + ' has the site look'); ok(/IBM\+Plex\+Sans\+Condensed/.test(h), f + ' loads the site font'); ok(!/@gmail/.test(h), f + ' names no Gmail address');
   (h.match(/src="\/[^"]+/g) || []).forEach(function (x) { ok(fs.existsSync(path.join(R, x.slice(6))), f + ': ' + x); });
 });
 ['still', 'wing-l', 'wing-r'].forEach(function (k) { ok(fs.existsSync(path.join(R, 'loader/logo-' + k + '.png')), 'loader/logo-' + k); });

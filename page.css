@@ -11,6 +11,7 @@ h2 { font-size: 1em; font-weight: 600; margin: 24px 0 6px; padding-top: 18px; bo
 p { margin: 0 0 12px; }
 .card > :last-child { margin-bottom: 0; }
 ul { margin: 0; padding-left: 1.2em; }
+ul + p { margin-top: 12px; }
 footer { margin-top: 20px; color: #6E6E6E; }
 h1 + p:last-child { margin-bottom: 0; }
 img.shot { display: block; max-width: 100%; height: auto; margin: 10px 0 4px; border: 1px solid #E5E5E5; border-radius: 8px; }
