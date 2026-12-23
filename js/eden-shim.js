@@ -299,22 +299,73 @@
     }
   };
 
-  // a way back to the dashboard: logo first on the left, then My layouts (black, as tall as the logo)
+  // The top bar (update 70, the user 23 Dec 2026). Left: the logo (press = menu, mouse on it = its wings beat as while
+  // Generate runs), the signed-in person's name, the plan's title. Right: AI (white, thin border), then My layouts.
+  // A new line in the menu = one more entry in MENU: [text, address] or [text, null, what to do].
   document.addEventListener('DOMContentLoaded', function () {
     var bar = document.querySelector('.bar.brand');
     if (!bar) return;
-    var a = document.createElement('a');
-    a.href = '/'; a.className = 'eden-back'; a.textContent = 'My layouts';
-    a.setAttribute('aria-label', 'Back to my layouts');
+    var MENU = [
+      ['About', '/about.html'],
+      ['Privacy Policy', '/privacy.html'],
+      ['Terms of Service', '/terms.html'],
+      ['For AI assistants', '/ai'],
+      ['Sign out', null, signOut]
+    ];
+    function signOut() {
+      // what was just changed is saved first
+      Promise.resolve(window.__edenFlush ? window.__edenFlush() : null).catch(function () {})
+        .then(function () { return sb.auth.signOut(); }).catch(function () {}).then(function () { location.href = '/'; });
+    }
+    var wrap = document.createElement('div'), btn = document.createElement('button'), menu = document.createElement('div');
+    wrap.className = 'eden-home'; menu.className = 'eden-menu'; menu.id = 'eden-menu'; menu.hidden = true;
+    btn.type = 'button'; btn.className = 'eden-logo'; btn.setAttribute('aria-label', 'EdenStardust menu');
+    btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'eden-menu');
+    btn.innerHTML = ['still', 'wing-l', 'wing-r'].map(function (k) { return '<img class="' + k + '" src="loader/logo-' + k + '.png" alt="">'; }).join('');
+    function open(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+    MENU.forEach(function (m) {
+      var x = document.createElement(m[1] ? 'a' : 'button');
+      x.textContent = m[0];
+      if (m[1]) { x.href = m[1]; x.target = '_blank'; x.rel = 'noopener'; } else x.type = 'button';
+      x.addEventListener('click', function () { open(false); if (m[2]) m[2](); });
+      menu.appendChild(x);
+    });
+    btn.addEventListener('click', function () { open(menu.hidden); });
+    document.addEventListener('pointerdown', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); }, true);
+    wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); open(false); btn.focus(); } });
+    wrap.appendChild(btn); wrap.appendChild(menu);
     var logo = bar.querySelector('.logo');
-    if (logo) logo.insertAdjacentElement('afterend', a); else bar.insertBefore(a, bar.firstChild);
-    // For AI assistants (the user 21 Dec 2026, update 53): far right of the top bar, opens edenstardust.com/ai in a new tab
+    if (logo) bar.replaceChild(wrap, logo); else bar.insertBefore(wrap, bar.firstChild);
+    // the name of the Google account; an account made with an email has none: the part before the @
+    sb.auth.getSession().then(function (r) {
+      var u = r && r.data && r.data.session && r.data.session.user, m = (u && u.user_metadata) || {};
+      var nm = String(m.full_name || m.name || (u && u.email ? u.email.split('@')[0] : '')).trim();
+      if (!nm) return;
+      var n = document.createElement('span'); n.className = 'eden-user'; n.textContent = nm; n.title = nm;
+      wrap.insertAdjacentElement('afterend', n);
+    }).catch(function () {});
     var ai = document.createElement('a');
-    ai.href = '/ai'; ai.target = '_blank'; ai.rel = 'noopener'; ai.className = 'eden-back eden-ai'; ai.textContent = 'For AI assistants';
+    ai.href = '/ai'; ai.target = '_blank'; ai.rel = 'noopener'; ai.className = 'eden-back eden-ai'; ai.textContent = 'AI';
+    ai.setAttribute('aria-label', 'AI: for AI assistants'); ai.title = 'For AI assistants';
     bar.appendChild(ai);
+    var a = document.createElement('a');
+    a.href = '/'; a.className = 'eden-back eden-mine'; a.textContent = 'My layouts';
+    a.setAttribute('aria-label', 'Back to my layouts');
+    bar.appendChild(a);
     var st = document.createElement('style');
-    st.textContent = '.eden-back{display:inline-flex;align-items:center;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible{outline:2px solid #E6C489;outline-offset:2px}';
-    st.textContent += '.eden-ai{margin-left:auto}';
+    st.textContent = '.eden-back{display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible,.eden-logo:focus-visible,.eden-menu>*:focus-visible{outline:2px solid #E6C489;outline-offset:2px}'
+      + '.eden-ai{margin-left:auto;order:8;color:#000000;background:#ffffff;border:1px solid #E6C489}.eden-ai:hover{background:#FBF5EA}.eden-mine{order:9}'
+      + '.eden-home{position:relative;flex:none;height:44px}'
+      + '.eden-logo{position:relative;display:block;width:44px;height:44px;padding:0;border:0;background:#fff;border-radius:12px;cursor:pointer}'
+      + '.eden-logo img{position:absolute;left:3px;top:3px;width:38px;height:38px}'
+      + '.eden-logo .wing-l{transform-origin:31% 31%}.eden-logo .wing-r{transform-origin:69% 31%}'
+      + '.eden-logo:hover .wing-l{animation:busy-wl .7s ease-in-out infinite}.eden-logo:hover .wing-r{animation:busy-wr .7s ease-in-out infinite}'
+      + '@media (prefers-reduced-motion: reduce){.eden-logo:hover img{animation:none!important}}'
+      + '.eden-user{font-weight:600;font-size:16px;line-height:1.2;max-width:180px;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '@media (max-width:560px){.eden-user{max-width:90px}}'
+      + '.eden-menu{position:absolute;left:0;top:52px;z-index:70;min-width:200px;padding:6px;background:#ffffff;border:1px solid #E6C489;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.16)}.eden-menu[hidden]{display:none}'
+      + '.eden-menu>*{display:block;box-sizing:border-box;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:#000000;font:600 15px "IBM Plex Mono",ui-monospace,monospace;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer}.eden-menu>*:hover{background:#F6EAD3}'
+      + '.eden-menu>button:last-child{border-top:1px solid #EFE3CB;border-radius:0 0 8px 8px;margin-top:4px}';
     document.head.appendChild(st);
   });
 

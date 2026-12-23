@@ -1,0 +1,11 @@
+// Check (update 70, 23 Dec 2026): the editor's top bar: the logo's menu, every page it opens exists, the parts of the
+// moving logo exist, My layouts at the right end after AI.
+'use strict';
+var fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), bad = 0;
+function ok(c, what) { if (!c) { bad++; console.log('FAIL ' + what); } }
+var s = fs.readFileSync(path.join(R, 'js/eden-shim.js'), 'utf8'), i = s.indexOf('var MENU = ['), m = s.slice(i, s.indexOf('];', i));
+ok(['About', 'Privacy Policy', 'Terms of Service', 'For AI assistants', 'Sign out'].every(function (t) { return m.indexOf("['" + t + "'") > 0; }), 'the menu lines');
+(m.match(/'\/[^']+'/g) || []).forEach(function (h) { h = h.slice(2, -1); ok(fs.existsSync(path.join(R, h === 'ai' ? 'ai/index.html' : h)), 'page ' + h); });
+['still', 'wing-l', 'wing-r'].forEach(function (k) { ok(fs.existsSync(path.join(R, 'loader/logo-' + k + '.png')), 'loader/logo-' + k); });
+ok(/\.eden-ai\{[^}]*order:8/.test(s) && /\.eden-mine\{order:9/.test(s), 'AI, then My layouts');
+if (bad) process.exit(1); console.log('top bar check: ok');
