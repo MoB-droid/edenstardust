@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">
+<link rel="stylesheet" href="/page.css">
+<title>My account · EdenStardust</title>
+</head>
+<body>
+<main>
+  <a class="home" href="/"><img src="logo.png" alt="">EdenStardust</a>
+  <div class="card">
+  <h1>My account</h1>
+  <div id="acc" hidden>
+    <div class="me"><span class="face" id="face" aria-hidden="true"></span><div><p id="nm"></p><p id="em" class="muted"></p></div></div>
+    <h2>Password</h2>
+    <p id="google" hidden>You sign in with Google, so there is no EdenStardust password.</p>
+    <form id="pw" hidden>
+      <label for="np">New password (at least 6 characters)</label>
+      <div class="row"><input id="np" type="password" autocomplete="new-password" minlength="6" required><button id="pb">Change password</button></div>
+      <p class="say" id="say" role="status" hidden></p>
+    </form>
+    <h2>Delete account</h2>
+    <p>Write to <a id="del" href="mailto:eden@edenstardust.com">eden@edenstardust.com</a> from the email of this account, and we will delete it.</p>
+  </div>
+  <p id="wait">Loading…</p>
+  </div>
+  <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script src="/js/account.js"></script>
+</body>
+</html>

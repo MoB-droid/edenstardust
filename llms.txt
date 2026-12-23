@@ -37,7 +37,7 @@ EdenStardust (edenstardust.com) is a seating planner for offices. A company uplo
 
 On a wide screen the floor plan fills the left side; everything else is on the right. On a narrow screen the plan is on top and the rest below it.
 
-1. Top bar, left: the logo (press it for the menu: About, Privacy Policy, Terms of Service, For AI assistants, Sign out), the signed-in person's name, the plan's title (click it to rename). Right: AI (this page), My layouts (back to the list).
+1. Top bar, left: the logo (press it for the menu: My account, Plan and billing, Help, What’s new, Invite a colleague, Send feedback, Contact, About, Privacy Policy, Terms of Service, For AI assistants, Sign out), the signed-in person's name, the plan's title (click it to rename). Right: AI (this page), My layouts (back to the list).
 2. On the plan, top right: Fit, 2×, 3× (zoom) and the flag button.
 3. Right side, top: Total seats · Used · Available.
 4. Right side, top button row: Upload layout, Upload program (each with a small ▾), Linked program and its refresh arrow (only for a linked Google Sheet), then two icons at the end: Share (three linked dots: give people access, as on the plan tile) and Send (box with an arrow: choose where, then send files). After the first send, Resend appears (send again to the same place).
@@ -120,7 +120,7 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 9 | Editor | My layouts | top bar, right end | back to My seat plans | – |
 | 10 | Editor | plan title | top left | click to rename | – |
 | 11 | Editor | AI | top bar, right | this page | – |
-| 11a | Editor | logo | top left | menu: About, Privacy Policy, Terms of Service, For AI assistants, Sign out | – |
+| 11a | Editor | logo | top left | menu: My account, Plan and billing, Help, What’s new, Invite a colleague, Send feedback, Contact, About, Privacy Policy, Terms of Service, For AI assistants, Sign out | – |
 | 12 | Editor | Fit · 2× · 3× | plan, top right | zoom | – |
 | 13 | Editor | flag | plan, under the zoom | show / hide red flags | – |
 | 14 | Editor | Upload layout (+ ▾) | right, top row | upload the floor plan; ▾ = from where | – |
