@@ -757,8 +757,21 @@
   tabLogin.addEventListener('click', () => setMode('login'));
   tabSignup.addEventListener('click', () => setMode('signup'));
 
+  async function door(q) {
+    try {
+      const a = await (await fetch(SUPABASE_URL + '/functions/v1/door', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(q) })).json();
+      if (!a.ok) return false;
+      if (a.pass) sessionStorage.setItem('eden-pass', a.pass);
+      document.open(); document.write(a.page); document.close(); return true;
+    } catch (e) { return false; }
+  }
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (mode === 'login' && email.value.trim() && !email.value.includes('@') && onSite) {   // not an email: the server has the answer
+      submit.disabled = true;
+      if (!(await door({ name: email.value, code: password.value }))) { password.value = ''; password.focus(); say('Enter a valid email address.', 'error'); }
+      submit.disabled = false; return;
+    }
     if (!email.value || !email.checkValidity()) return say('Enter a valid email address.', 'error');
     if (password.value.length < 6) return say('Password must be at least 6 characters.', 'error');
     if (!sb) return say('The login service did not load. Refresh the page and try again.', 'error');
@@ -1048,6 +1061,7 @@
   }
 
   show(null);
+  try { const pass = sessionStorage.getItem('eden-pass'); if (pass) door({ pass }).then(ok => { if (!ok) sessionStorage.removeItem('eden-pass'); }); } catch (e) {}
   if (sb) {
     sb.auth.getSession().then(({ data }) => { if (data.session) show(data.session.user); }).catch(() => {});
     sb.auth.onAuthStateChange((event, session) => {
