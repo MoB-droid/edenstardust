@@ -27,6 +27,13 @@ button { height: 44px; padding: 0 16px; font: inherit; font-weight: 600; color: 
 button:hover { background: #333333; }
 button:disabled { background: #6E6E6E; cursor: default; }
 input:focus-visible, button:focus-visible { outline: 2px solid #E6C489; outline-offset: 2px; }
+button.bad { background: #B3261E; }
+button.bad:hover { background: #8C1D18; }
+button.bad:disabled { background: #6E6E6E; }
+button.plain { color: #000000; background: #FFFFFF; border: 1px solid #E6C489; }
+button.plain:hover { background: #F6EAD3; }
+#delbox input { width: 100%; }
+.acts { margin-top: 12px; }
 .say { margin: 10px 0 0; }
 .say.bad { color: #B3261E; }
 [hidden] { display: none !important; }

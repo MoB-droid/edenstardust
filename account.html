@@ -23,7 +23,15 @@
       <p class="say" id="say" role="status" hidden></p>
     </form>
     <h2>Delete account</h2>
-    <p>Write to eden@edenstardust.com from the email of this account, and we will delete it.</p>
+    <button type="button" id="del">Delete account</button>
+    <form id="delbox" hidden>
+      <p id="dw"></p>
+      <p id="ds" hidden></p>
+      <label for="de">Type your email to confirm</label>
+      <input id="de" type="text" inputmode="email" autocomplete="off" spellcheck="false">
+      <div class="row acts"><button id="dy" class="bad" disabled>Delete account</button><button type="button" id="dn" class="plain">Cancel</button></div>
+    </form>
+    <p class="say" id="dsay" role="status" hidden></p>
   </div>
   <p id="wait">Loading…</p>
   </div>

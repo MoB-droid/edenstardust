@@ -1,4 +1,5 @@
-// My account (update 72, the user 23 Dec 2026): who is signed in, a new password (accounts made with an email only).
+// My account (update 72, the user 23 Dec 2026): who is signed in, a new password (accounts made with an email only),
+// delete the account (update 80, the user 24 Dec 2026).
 (function () {
   function $(id) { return document.getElementById(id); }
   if (!window.supabase) { $('wait').textContent = 'Could not load your account. Refresh the page.'; return; }
@@ -29,5 +30,29 @@
     }).catch(function (x) {
       say(/reauth|recent/i.test(x && x.message) ? 'Sign out, sign in again, then change the password.' : 'Not changed: ' + ((x && x.message) || 'no connection') + '.', true);
     }).then(function () { $('pb').disabled = false; });
+  });
+
+  // The words come from the server: what is kept as the approval is what was read here.
+  function dsay(t) { $('dsay').textContent = t; $('dsay').className = 'say bad'; $('dsay').hidden = !t; }
+  $('del').addEventListener('click', function () {
+    dsay(''); $('del').disabled = true;
+    sb.rpc('account_state').then(function (r) {
+      if (r.error) throw r.error;
+      var s = r.data[0], n = s.shared;
+      if (s.closed_at) { location.replace('/'); return; }
+      $('dw').textContent = s.words;
+      $('ds').textContent = n === 1 ? '1 plan you shared closes for the others too.' : n + ' plans you shared close for the others too.'; $('ds').hidden = !n;
+      $('del').hidden = true; $('delbox').hidden = false; $('de').value = ''; $('dy').disabled = true; $('de').focus();
+    }).catch(function () { dsay('Could not open this. Check your connection and try again.'); }).then(function () { $('del').disabled = false; });
+  });
+  $('de').addEventListener('input', function () { $('dy').disabled = this.value.trim().toLowerCase() !== $('em').textContent.toLowerCase(); });
+  $('dn').addEventListener('click', function () { $('delbox').hidden = true; $('del').hidden = false; dsay(''); $('del').focus(); });
+  $('delbox').addEventListener('submit', function (e) {
+    e.preventDefault(); if ($('dy').disabled) return;
+    $('dy').disabled = true; dsay('');
+    sb.rpc('account_close', { p_email: $('de').value }).then(function (r) {
+      if (r.error) throw r.error;
+      return sb.auth.signOut({ scope: 'global' }).catch(function () {}).then(function () { location.replace('/?closed=1'); });   // signed out on every device
+    }).catch(function (x) { dsay(/master/.test(x && x.message) ? 'This account runs the site, so it cannot be deleted here.' : 'Not deleted. Check your connection and try again.'); $('dy').disabled = false; });
   });
 })();

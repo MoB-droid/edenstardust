@@ -177,6 +177,16 @@
   .dash .bar .aibtn { font: 600 0.85rem var(--d-mono); color: #000000; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 8px; padding: 7px 14px; text-decoration: none; }
   .dash .bar .aibtn:hover { background: #FBF5EA; }
   .dash .bar .aibtn:focus-visible { outline: 2px solid var(--d-btn); outline-offset: 2px; }
+  .closed-card { box-sizing: border-box; width: min(520px, 100%); margin: 8vh auto 0; padding: 28px; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 12px; font: 400 1.1rem/1.5 var(--d-display); }
+  .closed-card img { width: 52px; height: 52px; }
+  .closed-card h1 { margin: 12px 0 8px; font: 600 1.6rem/1.2 var(--d-display); }
+  .closed-card p { margin: 0 0 18px; font-size: 1.1rem; color: var(--d-fg); text-transform: none; letter-spacing: 0; }
+  .closed-card .closed-msg { margin: 12px 0 0; color: var(--d-red); }
+  .closed-card .closed-msg:empty { display: none; }
+  .closed-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .closed-row button { height: 44px; padding: 0 16px; font: 600 1rem var(--d-display); color: #FFFFFF; background: #000000; border: 1px solid #000000; border-radius: 8px; cursor: pointer; }
+  .closed-row .plain { color: #000000; background: #FFFFFF; border-color: #E6C489; }
+  .closed-row button:focus-visible { outline: 2px solid #E6C489; outline-offset: 2px; }
   .dash-note { margin: 0; color: var(--d-muted); font-size: 0.95rem; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
   .tile { position: relative; display: grid; grid-template-rows: auto 1fr; background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 8px; overflow: hidden; min-width: 0; }
@@ -340,6 +350,16 @@
     <div class="tiles" id="tiles">
       <button type="button" class="newtile" id="newplan"><span class="plus" aria-hidden="true">+</span>New plan</button>
     </div>
+  </div>
+</div>
+
+<div class="dash" id="closed-box" hidden>
+  <div class="closed-card">
+    <img src="logo.png" alt="">
+    <h1>Your account is deleted</h1>
+    <p>We keep your data until <b id="closed-until"></b>. You can get your account back until it is erased.</p>
+    <div class="closed-row"><button type="button" id="closed-back">Get my account back</button><button type="button" class="plain" id="closed-out">Sign out</button></div>
+    <p class="closed-msg" id="closed-msg" role="alert"></p>
   </div>
 </div>
 
@@ -571,15 +591,34 @@
     const inside = !!user;
     form.classList.remove('signed-in'); if (user) lastUser = user;
     gate.hidden = inside; bar.hidden = !inside; caption.hidden = true;
-    dash.hidden = !inside; document.body.classList.toggle('inside', inside);
+    dash.hidden = !inside || !closedBox.hidden; document.body.classList.toggle('inside', inside);
     who.textContent = user ? user.email : '';
     currentUserId = user && user.id ? user.id : null;
-    if (!inside) { password.value = ''; plansLoadedFor = null; return setRole(null); }
-    if (plansLoadedFor !== user.email) { plansLoadedFor = user.email; loadPlans(); }
+    if (!inside) { closedBox.hidden = true; password.value = ''; plansLoadedFor = null; return setRole(null); }
+    if (plansLoadedFor !== user.email) { plansLoadedFor = user.email; checkClosed(user).then(no => { if (!no) loadPlans(); }); }
     const email = (user.email || '').toLowerCase();
     if (previewing) return grant('master', email);
     checkRole(email);
   }
+
+  // A deleted account (update 80): the plans stay hidden; signing in offers it back until it is erased.
+  const closedBox = $('closed-box');
+  async function checkClosed(user) {
+    if (previewing || !sb || !user.id) return false;
+    const { data } = await sb.rpc('account_state').then(r => r, () => ({}));
+    if (currentUserId !== user.id) return true;   // signed out meanwhile
+    const s = data && data[0]; if (!s || !s.closed_at) return false;
+    $('closed-until').textContent = new Date(s.erase_after).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('closed-msg').textContent = ''; dash.hidden = true; closedBox.hidden = false; return true;
+  }
+  $('closed-back').addEventListener('click', async () => {
+    $('closed-back').disabled = true;
+    const { data, error } = await sb.rpc('account_restore').then(r => r, e => ({ error: e }));
+    $('closed-back').disabled = false;
+    if (error || data !== true) { $('closed-msg').textContent = error ? 'Could not do it. Check your connection and try again.' : 'This account is being erased and cannot come back.'; return; }
+    closedBox.hidden = true; dash.hidden = false; loadPlans();
+  });
+  $('closed-out').addEventListener('click', () => $('signout').click());
 
   function setRole(r) {
     role = r; roleCheckFor = null; entriesLoadedFor = null;
@@ -1061,6 +1100,7 @@
   }
 
   show(null);
+  if (/[?&]closed=1/.test(location.search)) { history.replaceState(null, '', '/'); say('Your account is deleted. Sign in within 2 years to get it back.', 'ok'); }
   try { const pass = sessionStorage.getItem('eden-pass'); if (pass) door({ pass }).then(ok => { if (!ok) sessionStorage.removeItem('eden-pass'); }); } catch (e) {}
   if (sb) {
     sb.auth.getSession().then(({ data }) => { if (data.session) show(data.session.user); }).catch(() => {});
