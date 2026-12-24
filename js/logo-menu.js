@@ -38,30 +38,33 @@
     opt = opt || {};
     // these open a new email; on a computer with no mail program nothing opens, so the menu also says what to do instead
     function mail(to, subject, body) { location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + (body ? '&body=' + encodeURIComponent(body) : ''); }
-    function contact() { mail('eden@edenstardust.com', 'EdenStardust'); tell('No email window? Write to eden@edenstardust.com'); }
     function feedback() { mail('eden@edenstardust.com', 'EdenStardust feedback', opt.plan ? 'Plan: ' + opt.plan() + '\n\n' : ''); tell('No email window? Write to eden@edenstardust.com'); }
-    // Invite a colleague: the link with a small copy icon, right under the line; no email (update 77)
-    var LINK = 'https://edenstardust.com', COPY = '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', DONE = '<path d="M4 12.5l5 5L20 6.5"/>';
-    var share = document.createElement('div'), txt = document.createElement('span'), cp = document.createElement('button'), said = document.createElement('span'), back;
-    share.className = 'eden-share'; share.hidden = true; txt.textContent = 'edenstardust.com';
-    cp.type = 'button'; said.className = 'eden-said'; said.setAttribute('role', 'status');
-    function icon(done) {
-      cp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (done ? DONE : COPY) + '</svg>';
-      cp.title = done ? 'Copied' : 'Copy link'; cp.setAttribute('aria-label', 'Copy link'); said.textContent = done ? 'Copied' : '';
-    }
-    icon(false); share.appendChild(txt); share.appendChild(cp); share.appendChild(said);
-    function oldCopy() {   // browsers that refuse the clipboard
-      var t = document.createElement('textarea'), ok = false; t.value = LINK; t.style.cssText = 'position:fixed;opacity:0'; wrap.appendChild(t); t.select();
-      try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); cp.focus(); return ok;
-    }
-    cp.addEventListener('click', function () {
-      (navigator.clipboard ? navigator.clipboard.writeText(LINK).then(function () { return true; }, oldCopy) : Promise.resolve(oldCopy())).then(function (ok) {
-        clearTimeout(back);
-        if (!ok) { getSelection().selectAllChildren(txt); return; }   // the link is selected, ready for Ctrl+C
-        icon(true); back = setTimeout(function () { icon(false); }, 2000);
+    // Invite a colleague and Contact: the link or the address with a small copy icon, right under the line; no email (update 77)
+    var COPY = '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', DONE = '<path d="M4 12.5l5 5L20 6.5"/>', shares = [];
+    function copyRow(shown, value, label) {
+      var row = document.createElement('div'), txt = document.createElement('span'), cp = document.createElement('button'), said = document.createElement('span'), back;
+      row.className = 'eden-share'; row.hidden = true; txt.textContent = shown; cp.type = 'button'; said.className = 'eden-said'; said.setAttribute('role', 'status');
+      function icon(done) {
+        cp.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (done ? DONE : COPY) + '</svg>';
+        cp.title = done ? 'Copied' : label; cp.setAttribute('aria-label', label); said.textContent = done ? 'Copied' : '';
+      }
+      function oldCopy() {   // browsers that refuse the clipboard
+        var t = document.createElement('textarea'), ok = false; t.value = value; t.style.cssText = 'position:fixed;opacity:0'; wrap.appendChild(t); t.select();
+        try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); cp.focus(); return ok;
+      }
+      cp.addEventListener('click', function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(value).then(function () { return true; }, oldCopy) : Promise.resolve(oldCopy())).then(function (ok) {
+          clearTimeout(back);
+          if (!ok) { getSelection().selectAllChildren(txt); return; }   // the text is selected, ready for Ctrl+C
+          icon(true); back = setTimeout(function () { icon(false); }, 2000);
+        });
       });
-    });
-    function invite() { open(true); share.hidden = false; cp.focus(); }
+      icon(false); row.appendChild(txt); row.appendChild(cp); row.appendChild(said); shares.push(row);
+      function show() { open(true); row.hidden = false; cp.focus(); }
+      show.row = row; return show;
+    }
+    var invite = copyRow('edenstardust.com', 'https://edenstardust.com', 'Copy link');
+    var contact = copyRow('eden@edenstardust.com', 'eden@edenstardust.com', 'Copy email address');
     var MENU = [
       ['My account', '/account.html', null, true],
       ['Plan and billing', '/billing.html'],
@@ -87,7 +90,7 @@
     btn.innerHTML = ['still', 'wing-l', 'wing-r'].map(function (k) { return '<img class="' + k + '" src="/loader/logo-' + k + '.png" alt="">'; }).join('');
     function tell(t) { note.textContent = t; note.hidden = false; open(true); }
     function open(on) {
-      note.hidden = note.hidden || !on; share.hidden = true;
+      note.hidden = note.hidden || !on; shares.forEach(function (x) { x.hidden = true; });
       if (on) { var s = signedIn(); mine.forEach(function (x) { x.hidden = !s; x.style.display = s ? '' : 'none'; }); }
       menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
     }
@@ -99,7 +102,7 @@
       if (m[1]) { x.href = m[1]; if (opt.newTab) { x.target = '_blank'; x.rel = 'noopener'; } } else x.type = 'button';
       if (m[3]) mine.push(x);
       x.addEventListener('click', function () { open(false); if (m[2]) m[2](); });
-      menu.appendChild(x); if (m[2] === invite) menu.appendChild(share);
+      menu.appendChild(x); if (m[2] && m[2].row) menu.appendChild(m[2].row);
     });
     menu.appendChild(note);
     btn.addEventListener('click', function () { open(menu.hidden); });
