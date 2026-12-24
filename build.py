@@ -83,7 +83,8 @@ def build_ai():
     (ROOT / 'ai/index.html').write_text(
         HEAD + '<title>AI: Read This First · EdenStardust</title>\n'
         '<meta name="description" content="How to use EdenStardust, written for AI assistants: every page, button and step.">\n'
-        + AI_STYLE + '</head>\n<body>\n' + body + '\n</body>\n</html>\n', encoding='utf-8')
+        + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">\n'
+        + AI_STYLE + '</head>\n<body>\n' + body + '\n<script src="/js/logo-menu.js"></script>\n</body>\n</html>\n', encoding='utf-8')
 
 def build_index():
     src = (ROOT / 'src/index.html').read_text(encoding='utf-8')
@@ -109,7 +110,7 @@ def build_plan():
     # load Supabase and the shim before the app's own script
     s = swap(s, '<title>Seat Plan</title>',
              '<title>Seat Plan · EdenStardust</title>\n'
-             f'<script src="{SUPABASE_JS}"></script>\n<script src="/js/eden-shim.js"></script>')
+             f'<script src="{SUPABASE_JS}"></script>\n<script src="/js/logo-menu.js"></script>\n<script src="/js/eden-shim.js"></script>')
     # each plan keeps its own unsaved edits and undo history in the browser
     s = swap(s, 'LS = "edits:Seat Plan"', 'LS = (window.__edenLS || "edits:Seat Plan")')
     s = re.sub(r'(var EMBED = \{.*?\};\n)', r'\1if (window.__edenLS) EMBED.lskey = window.__edenLS;\n', s, count=1, flags=re.S)

@@ -37,7 +37,7 @@ EdenStardust (edenstardust.com) is a seating planner for offices. A company uplo
 
 On a wide screen the floor plan fills the left side; everything else is on the right. On a narrow screen the plan is on top and the rest below it.
 
-1. Top bar, left: the logo (press it for the menu: My account, Plan and billing, Help, What’s new, Invite a colleague, Send feedback, Contact, About, Privacy Policy, Terms of Service, For AI assistants, Sign out), the signed-in person's name, the plan's title (click it to rename). Right: AI (this page), My layouts (back to the list).
+1. Top bar, left: the logo (press it for the menu, the same on every page: My account, Plan and billing, Help, What’s new, Invite a colleague, Send feedback, Contact, About, Privacy Policy, Terms of Service, For AI assistants, Sign out), the signed-in person's name, the plan's title (click it to rename). Right: AI (this page), My layouts (back to the list).
 2. On the plan, top right: Fit, 2×, 3× (zoom) and the flag button.
 3. Right side, top: Total seats · Used · Available.
 4. Right side, top button row: Upload layout, Upload program (each with a small ▾), Linked program and its refresh arrow (only for a linked Google Sheet), then two icons at the end: Share (three linked dots: give people access, as on the plan tile) and Send (box with an arrow: choose where, then send files). After the first send, Resend appears (send again to the same place).

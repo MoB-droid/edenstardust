@@ -301,64 +301,18 @@
 
   // The top bar (update 70, the user 23 Dec 2026). Left: the logo (press = menu, mouse on it = its wings beat as while
   // Generate runs), the signed-in person's name, the plan's title. Right: AI (white, thin border), then My layouts.
-  // A new line in the menu = one more entry in MENU: [text, address] or [text, null, what to do]; null = a dividing line.
+  // The menu itself is js/logo-menu.js, the same on every page (update 76).
   document.addEventListener('DOMContentLoaded', function () {
     var bar = document.querySelector('.bar.brand');
     if (!bar) return;
-    var MENU = [
-      ['My account', '/account.html'],
-      ['Plan and billing', '/billing.html'],
-      null,
-      ['Help', '/help.html'],
-      ['What’s new', '/news.html'],
-      ['Invite a colleague', null, invite],
-      ['Send feedback', null, feedback],
-      ['Contact', null, contact],
-      null,
-      ['About', '/about.html'],
-      ['Privacy Policy', '/privacy.html'],
-      ['Terms of Service', '/terms.html'],
-      ['For AI assistants', '/ai'],
-      null,
-      ['Sign out', null, signOut]
-    ];
-    // these open a new email; on a computer with no mail program nothing opens, so the menu also says what to do instead
-    function mail(to, subject, body) { location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + (body ? '&body=' + encodeURIComponent(body) : ''); }
     function plan() { var t = document.getElementById('ltitle'); return t ? t.textContent.trim() : ''; }
-    function contact() { mail('eden@edenstardust.com', 'EdenStardust'); tell('No email window? Write to eden@edenstardust.com'); }
-    function feedback() { mail('eden@edenstardust.com', 'EdenStardust feedback', 'Plan: ' + plan() + '\n\n'); tell('No email window? Write to eden@edenstardust.com'); }
-    function invite() {
-      mail('', 'EdenStardust', 'I use EdenStardust for our seat plans. Take a look: https://edenstardust.com');
-      tell('No email window? Send this link: https://edenstardust.com');
-    }
     function signOut() {
       // what was just changed is saved first
       Promise.resolve(window.__edenFlush ? window.__edenFlush() : null).catch(function () {})
         .then(function () { return sb.auth.signOut(); }).catch(function () {}).then(function () { location.href = '/'; });
     }
-    var wrap = document.createElement('div'), btn = document.createElement('button'), menu = document.createElement('div');
-    wrap.className = 'eden-home'; menu.className = 'eden-menu'; menu.id = 'eden-menu'; menu.hidden = true;
-    btn.type = 'button'; btn.className = 'eden-logo'; btn.setAttribute('aria-label', 'EdenStardust menu');
-    btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'eden-menu');
-    btn.innerHTML = ['still', 'wing-l', 'wing-r'].map(function (k) { return '<img class="' + k + '" src="loader/logo-' + k + '.png" alt="">'; }).join('');
-    function tell(t) { note.textContent = t; note.hidden = false; open(true); }
-    function open(on) { if (!on) note.hidden = true; menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
-    var note = document.createElement('p'); note.className = 'eden-note'; note.setAttribute('role', 'status'); note.hidden = true;
-    MENU.forEach(function (m) {
-      if (!m) { menu.appendChild(document.createElement('hr')); return; }
-      var x = document.createElement(m[1] ? 'a' : 'button');
-      x.textContent = m[0];
-      if (m[1]) { x.href = m[1]; x.target = '_blank'; x.rel = 'noopener'; } else x.type = 'button';
-      x.addEventListener('click', function () { open(false); if (m[2]) m[2](); });
-      menu.appendChild(x);
-    });
-    menu.appendChild(note);
-    btn.addEventListener('click', function () { open(menu.hidden); });
-    document.addEventListener('pointerdown', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); }, true);
-    wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); open(false); btn.focus(); } });
-    wrap.appendChild(btn); wrap.appendChild(menu);
-    var logo = bar.querySelector('.logo');
-    if (logo) bar.replaceChild(wrap, logo); else bar.insertBefore(wrap, bar.firstChild);
+    var logo = bar.querySelector('.logo'), wrap = window.edenLogoMenu(logo, { plan: plan, signOut: signOut, newTab: true });
+    if (!logo) bar.insertBefore(wrap, bar.firstChild);
     // the name of the Google account; an account made with an email has none: the part before the @
     sb.auth.getSession().then(function (r) {
       var u = r && r.data && r.data.session && r.data.session.user, m = (u && u.user_metadata) || {};
@@ -376,19 +330,10 @@
     a.setAttribute('aria-label', 'Back to my layouts');
     bar.appendChild(a);
     var st = document.createElement('style');
-    st.textContent = '.eden-back{display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible,.eden-logo:focus-visible,.eden-menu>*:focus-visible{outline:2px solid #E6C489;outline-offset:2px}'
+    st.textContent = '.eden-back{display:inline-flex;align-items:center;flex:none;box-sizing:border-box;height:44px;font:600 15px "IBM Plex Mono",ui-monospace,monospace;color:#ffffff;background:#000000;border-radius:8px;padding:0 16px;text-decoration:none;white-space:nowrap}.eden-back:hover{background:#333333}.eden-back:focus-visible{outline:2px solid #E6C489;outline-offset:2px}'
       + '.eden-ai{margin-left:auto;order:8;color:#000000;background:#ffffff;border:1px solid #E6C489}.eden-ai:hover{background:#FBF5EA}.eden-mine{order:9}'
-      + '.eden-home{position:relative;flex:none;height:44px}'
-      + '.eden-logo{position:relative;display:block;width:44px;height:44px;padding:0;border:0;background:#fff;border-radius:12px;cursor:pointer}'
-      + '.eden-logo img{position:absolute;left:3px;top:3px;width:38px;height:38px}'
-      + '.eden-logo .wing-l{transform-origin:31% 31%}.eden-logo .wing-r{transform-origin:69% 31%}'
-      + '.eden-logo:hover .wing-l{animation:busy-wl .7s ease-in-out infinite}.eden-logo:hover .wing-r{animation:busy-wr .7s ease-in-out infinite}'
-      + '@media (prefers-reduced-motion: reduce){.eden-logo:hover img{animation:none!important}}'
       + '.eden-user{font-weight:600;font-size:16px;line-height:1.2;max-width:180px;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-      + '@media (max-width:560px){.eden-user{max-width:90px}}'
-      + '.eden-menu{position:absolute;left:0;top:52px;z-index:70;min-width:200px;max-height:calc(100vh - 96px);overflow-y:auto;padding:6px;background:#ffffff;border:1px solid #E6C489;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.16)}.eden-menu[hidden]{display:none}'
-      + '.eden-menu>a,.eden-menu>button{display:block;box-sizing:border-box;width:100%;padding:8px 12px;border:0;border-radius:8px;background:none;color:#000000;font:600 15px "IBM Plex Mono",ui-monospace,monospace;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer}.eden-menu>a:hover,.eden-menu>button:hover{background:#F6EAD3}'
-      + '.eden-menu hr{height:0;margin:4px 6px;border:0;border-top:1px solid #E6C489}.eden-note{margin:6px;padding:8px;max-width:215px;background:#F6EAD3;border-radius:8px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}';
+      + '@media (max-width:560px){.eden-user{max-width:90px}}';
     document.head.appendChild(st);
   });
 

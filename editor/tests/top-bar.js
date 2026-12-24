@@ -3,7 +3,10 @@
 'use strict';
 var fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), bad = 0;
 function ok(c, what) { if (!c) { bad++; console.log('FAIL ' + what); } }
-var s = fs.readFileSync(path.join(R, 'js/eden-shim.js'), 'utf8'), i = s.indexOf('var MENU = ['), m = s.slice(i, s.indexOf('];', i));
+var s = fs.readFileSync(path.join(R, 'js/eden-shim.js'), 'utf8'), g = fs.readFileSync(path.join(R, 'js/logo-menu.js'), 'utf8'), i = g.indexOf('var MENU = ['), m = g.slice(i, g.indexOf('];', i));
+// update 76: the same menu on every page, in the page's font
+['about', 'account', 'billing', 'help', 'news', 'privacy', 'terms', 'index', 'plan', 'ai/index'].forEach(function (f) { ok(fs.readFileSync(path.join(R, f + '.html'), 'utf8').indexOf('src="/js/logo-menu.js"') > 0, f + ' has the logo menu'); });
+ok(/edenLogoMenu\(logo/.test(s), 'the layout page uses the shared menu'); ok(g.indexOf('Mono') < 0, 'the menu is in the page\'s font');
 ok(['My account', 'Plan and billing', 'Help', 'What’s new', 'Invite a colleague', 'Send feedback', 'Contact', 'About', 'Privacy Policy', 'Terms of Service', 'For AI assistants', 'Sign out'].every(function (t) { return m.indexOf("['" + t + "'") > 0; }), 'the menu lines');
 (m.match(/'\/[^']+'/g) || []).forEach(function (h) { h = h.slice(2, -1); ok(fs.existsSync(path.join(R, h === 'ai' ? 'ai/index.html' : h)), 'page ' + h); });
 ['about', 'account', 'billing', 'help', 'news', 'privacy', 'terms'].forEach(function (f) {

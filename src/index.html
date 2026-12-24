@@ -323,7 +323,7 @@
   <div class="dash-in">
     <header class="dash-head" id="dash-head">
       <div class="dash-brand">
-        <img class="brandlogo" id="brandlogo" src="logo.png" alt="Entry page" title="Entry page" role="button" tabindex="0">
+        <img class="brandlogo" id="brandlogo" src="logo.png" alt="">
         <h1>My seat plans</h1>
       </div>
     </header>
@@ -373,6 +373,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script src="/js/logo-menu.js"></script>
 
 <script>
 (() => {
@@ -1016,14 +1017,14 @@
     } catch (err) { newPlanBtn.disabled = false; dashSay('Could not create a plan: ' + (err.message || 'unknown error')); }
   });
 
-  // The dashboard logo opens the entry page; signed in, it shows who you are, Back to my plans and Sign out.
+  // The dashboard logo opens the menu, as on every page (update 76). Without js/logo-menu.js (the preview): the entry page.
   function entry() {
     if (!lastUser) return;
     gate.hidden = false; bar.hidden = true; dash.hidden = true; document.body.classList.remove('inside');
     form.classList.add('signed-in'); $('signed-who').textContent = lastUser.email || '';
   }
-  $('brandlogo').addEventListener('click', entry);
-  $('brandlogo').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); entry(); } });
+  if (window.edenLogoMenu) window.edenLogoMenu($('brandlogo'), { signOut: () => $('signout').click() });
+  else $('brandlogo').addEventListener('click', entry);
   $('signed-back').addEventListener('click', () => show(lastUser));
   $('signed-out').addEventListener('click', () => { lastUser = null; $('signout').click(); });
 
