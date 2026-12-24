@@ -311,7 +311,7 @@
       Promise.resolve(window.__edenFlush ? window.__edenFlush() : null).catch(function () {})
         .then(function () { return sb.auth.signOut(); }).catch(function () {}).then(function () { location.href = '/'; });
     }
-    var logo = bar.querySelector('.logo'), wrap = window.edenLogoMenu(logo, { plan: plan, signOut: signOut, newTab: true });
+    var logo = bar.querySelector('.logo'), wrap = window.edenLogoMenu(logo, { plan: plan, signOut: signOut, newTab: true, client: function () { return sb; } });
     if (!logo) bar.insertBefore(wrap, bar.firstChild);
     // the name of the Google account; an account made with an email has none: the part before the @
     sb.auth.getSession().then(function (r) {

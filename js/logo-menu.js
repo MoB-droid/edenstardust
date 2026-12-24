@@ -8,14 +8,44 @@
   var KEY = 'sb-ldvzztgzamahlftnbawr-auth-token', LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js';
   function signedIn() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
   function home() { location.href = '/'; }
-  // the small pages have no Supabase of their own: it is loaded only when Sign out is pressed
-  function plainSignOut() {
-    new Promise(function (ok, no) {
+  // the small pages have no Supabase of their own: it is loaded only when Sign out or Send feedback needs it
+  var URL_ = 'https://ldvzztgzamahlftnbawr.supabase.co', PUB = 'sb_publishable_1BiE8kmut-C1AbXFck3QOA_11tONrHl', own;   // the public key, as in eden-shim.js
+  function client() {
+    return own || (own = new Promise(function (ok, no) {
       if (window.supabase) return ok();
-      var s = document.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = no; document.head.appendChild(s);
-    }).then(function () {
-      return window.supabase.createClient('https://ldvzztgzamahlftnbawr.supabase.co', 'sb_publishable_1BiE8kmut-C1AbXFck3QOA_11tONrHl').auth.signOut();   // the public key, as in eden-shim.js
-    }).catch(function () {}).then(home);
+      var s = document.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = function () { own = null; s.remove(); no(); }; document.head.appendChild(s);
+    }).then(function () { return window.supabase.createClient(URL_, PUB); }));
+  }
+  function plainSignOut() { client().then(function (sb) { return sb.auth.signOut(); }).catch(function () {}).then(home); }
+
+  // Send feedback (update 77): a box to type in; the server emails it to eden@ with who sent it (function feedback in the
+  // private repo). 3 a week free, 20 with Nova: counted on the server. What was typed stays until it is sent.
+  function feedbackBox(opt, back) {
+    var d = document.createElement('dialog'), f = document.createElement('form'), h = document.createElement('h2'), t = document.createElement('textarea'), say = document.createElement('p'), row = document.createElement('div'), no = document.createElement('button'), go = document.createElement('button'), busy = false, sent = false;
+    d.className = 'eden-fb'; h.textContent = 'Send feedback'; h.id = 'eden-fb-h'; d.setAttribute('aria-labelledby', h.id);
+    t.maxLength = 2000; t.rows = 4; t.dir = 'auto'; t.placeholder = 'Type here'; t.setAttribute('aria-label', 'Your feedback');
+    say.setAttribute('role', 'status'); no.type = 'button'; no.textContent = 'Close'; go.type = 'submit'; go.className = 'go'; go.textContent = 'Send';
+    row.appendChild(no); row.appendChild(go); [h, t, say, row].forEach(function (x) { f.appendChild(x); }); d.appendChild(f); document.body.appendChild(d);
+    function state() { go.disabled = busy || !t.value.trim(); }
+    t.addEventListener('input', function () { say.textContent = ''; state(); });
+    no.addEventListener('click', function () { d.close(); });
+    d.addEventListener('close', function () { back.focus(); });
+    ['keydown', 'keyup', 'keypress', 'paste'].forEach(function (k) { d.addEventListener(k, function (e) { e.stopPropagation(); }); });   // the layout page's own keys stay out
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); if (busy || !t.value.trim()) return;
+      busy = true; state(); t.readOnly = true; say.textContent = 'Sending…';
+      (opt.client ? Promise.resolve(opt.client()) : client()).then(function (sb) { return sb.auth.getSession(); }).then(function (r) {
+        var s = r && r.data && r.data.session; if (!s) throw { error: 'signin' };
+        return fetch(URL_ + '/functions/v1/feedback', { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token, apikey: PUB, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t.value, page: location.pathname, plan: opt.plan ? opt.plan() : '' }) });
+      }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw j; return j; }); }).then(function (j) {
+        sent = true; t.value = ''; t.hidden = true; go.hidden = true; say.textContent = 'Sent. Thank you.' + (j.left >= 0 ? ' You can send ' + (j.left || 'no') + ' more this week.' : '');
+      }).catch(function (j) {
+        var day = j && j.next && new Date(j.next);
+        say.textContent = j && j.error === 'limit' ? 'You sent ' + j.most + ' this week. You can send again on ' + day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.'
+          : j && j.error === 'signin' ? 'Sign in first, then send.' : 'Not sent. Please try again.';
+      }).then(function () { busy = false; t.readOnly = false; state(); if (sent) no.focus(); });
+    });
+    return function () { if (sent) { sent = false; t.hidden = go.hidden = false; } say.textContent = ''; state(); d.showModal(); t.focus(); };
   }
   var CSS = '.eden-home{position:relative;flex:none;width:44px;height:44px}'
     + '.eden-logo{position:relative;display:block;width:44px;height:44px;min-height:0;padding:0;border:0;background:#fff;border-radius:12px;cursor:pointer}.eden-logo:hover{background:#fff}'
@@ -28,17 +58,20 @@
     + '.eden-menu{position:absolute;left:0;top:52px;z-index:70;box-sizing:border-box;min-width:200px;max-height:calc(100vh - 96px);overflow-y:auto;padding:6px;background:#ffffff;border:1px solid #E6C489;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.16)}.eden-menu[hidden]{display:none}'
     + '.eden-menu>a,.eden-menu>button{display:block;box-sizing:border-box;width:100%;height:auto;min-height:0;margin:0;padding:7px 12px;border:0;border-radius:8px;background:none;color:#000000;font:400 18px/1.4 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:normal;text-transform:none;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer}.eden-menu>a:hover,.eden-menu>button:hover{background:#F6EAD3}'
     + '.eden-menu hr{height:0;margin:4px 6px;border:0;border-top:1px solid #E6C489}'
-    + '.eden-menu .eden-note{margin:6px;padding:8px;max-width:215px;background:#F6EAD3;border:0;border-radius:8px;color:#000000;font:400 15px/1.35 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere}'
     + '.eden-share{display:flex;align-items:center;gap:8px;margin:2px 6px 4px;padding:4px 4px 4px 8px;background:#F6EAD3;border-radius:8px;color:#000000;font:400 16px/1.35 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.eden-share[hidden]{display:none}'
     + '.eden-share button{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;min-height:0;margin:0 0 0 auto;padding:0;border:0;border-radius:6px;background:none;color:#000000;cursor:pointer}.eden-share button:hover{background:#ffffff}.eden-share button:focus-visible{outline:2px solid #000000;outline-offset:-2px}'
     + '.eden-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}'
+    + '.eden-fb{box-sizing:border-box;width:min(440px,calc(100vw - 32px));margin:auto;padding:20px;background:#ffffff;border:1px solid #E6C489;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.16);color:#000000;font:400 18px/1.4 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif}.eden-fb::backdrop{background:rgba(0,0,0,.35)}.eden-fb [hidden]{display:none}'
+    + '.eden-fb form{display:block;margin:0;padding:0}.eden-fb h2{margin:0 0 12px;padding:0;border:0;color:#000000;font:600 22px/1.3 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:normal;text-transform:none}'
+    + '.eden-fb textarea{display:block;box-sizing:border-box;width:100%;min-height:112px;margin:0;padding:10px 12px;border:1px solid #E6C489;border-radius:8px;background:#ffffff;color:#000000;font:inherit;resize:vertical}.eden-fb textarea::placeholder{color:#6E6E6E;opacity:1}'
+    + '.eden-fb p{min-height:25px;letter-spacing:normal;text-transform:none;margin:10px 0;padding:0;color:#000000;font:inherit;font-size:16px}.eden-fb form>div{display:flex;justify-content:flex-end;gap:8px}'
+    + '.eden-fb button{height:44px;min-height:0;margin:0;padding:0 18px;border:1px solid #E6C489;border-radius:8px;background:#ffffff;color:#000000;font:600 17px/1 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;cursor:pointer}.eden-fb button.go{border-color:#000000;background:#000000;color:#ffffff}.eden-fb button.go:disabled{border-color:#E5E5E5;background:#E5E5E5;color:#6E6E6E;cursor:default}'
+    + '.eden-fb textarea:focus-visible,.eden-fb button:focus-visible{outline:2px solid #000000;outline-offset:2px}'
     + '.eden-top{display:flex;align-items:center;gap:14px}.eden-top>a{display:inline-flex;align-items:center;margin:0}';
 
   window.edenLogoMenu = function (logo, opt) {
     opt = opt || {};
-    // these open a new email; on a computer with no mail program nothing opens, so the menu also says what to do instead
-    function mail(to, subject, body) { location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + (body ? '&body=' + encodeURIComponent(body) : ''); }
-    function feedback() { mail('eden@edenstardust.com', 'EdenStardust feedback', opt.plan ? 'Plan: ' + opt.plan() + '\n\n' : ''); tell('No email window? Write to eden@edenstardust.com'); }
+    var box; function feedback() { (box = box || feedbackBox(opt, btn))(); }
     // Invite a colleague and Contact: the link or the address with a small copy icon, right under the line; no email (update 77)
     var COPY = '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', DONE = '<path d="M4 12.5l5 5L20 6.5"/>', shares = [];
     function copyRow(shown, value, label) {
@@ -72,7 +105,7 @@
       ['Help', '/help.html'],
       ['What’s new', '/news.html'],
       ['Invite a colleague', null, invite],
-      ['Send feedback', null, feedback],
+      ['Send feedback', null, feedback, true],
       ['Contact', null, contact],
       null,
       ['About', '/about.html'],
@@ -88,15 +121,13 @@
     btn.type = 'button'; btn.className = 'eden-logo'; btn.setAttribute('aria-label', 'EdenStardust menu');
     btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'eden-menu');
     btn.innerHTML = ['still', 'wing-l', 'wing-r'].map(function (k) { return '<img class="' + k + '" src="/loader/logo-' + k + '.png" alt="">'; }).join('');
-    function tell(t) { note.textContent = t; note.hidden = false; open(true); }
     function open(on) {
-      note.hidden = note.hidden || !on; shares.forEach(function (x) { x.hidden = true; });
+      shares.forEach(function (x) { x.hidden = true; });
       if (on) { var s = signedIn(); mine.forEach(function (x) { x.hidden = !s; x.style.display = s ? '' : 'none'; }); }
       menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
     }
-    var note = document.createElement('p'); note.className = 'eden-note'; note.setAttribute('role', 'status'); note.hidden = true;
     MENU.forEach(function (m, i) {
-      if (!m) { var hr = document.createElement('hr'); menu.appendChild(hr); if (MENU[i + 1][3]) mine.push(hr); return; }
+      if (!m) { var hr = document.createElement('hr'); menu.appendChild(hr); if (i === MENU.length - 2) mine.push(hr); return; }
       var x = document.createElement(m[1] ? 'a' : 'button');
       x.textContent = m[0];
       if (m[1]) { x.href = m[1]; if (opt.newTab) { x.target = '_blank'; x.rel = 'noopener'; } } else x.type = 'button';
@@ -104,7 +135,6 @@
       x.addEventListener('click', function () { open(false); if (m[2]) m[2](); });
       menu.appendChild(x); if (m[2] && m[2].row) menu.appendChild(m[2].row);
     });
-    menu.appendChild(note);
     btn.addEventListener('click', function () { open(menu.hidden); });
     document.addEventListener('pointerdown', function (e) { if (!menu.hidden && !wrap.contains(e.target)) open(false); }, true);
     wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); open(false); btn.focus(); } });

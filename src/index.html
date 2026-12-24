@@ -1023,7 +1023,7 @@
     gate.hidden = false; bar.hidden = true; dash.hidden = true; document.body.classList.remove('inside');
     form.classList.add('signed-in'); $('signed-who').textContent = lastUser.email || '';
   }
-  if (window.edenLogoMenu) window.edenLogoMenu($('brandlogo'), { signOut: () => $('signout').click() });
+  if (window.edenLogoMenu) window.edenLogoMenu($('brandlogo'), { signOut: () => $('signout').click(), client: () => sb });
   else $('brandlogo').addEventListener('click', entry);
   $('signed-back').addEventListener('click', () => show(lastUser));
   $('signed-out').addEventListener('click', () => { lastUser = null; $('signout').click(); });

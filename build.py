@@ -41,7 +41,6 @@ def md_html(md):
         t = t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
         t = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
         t = re.sub(r'(?<![\w/@])(edenstardust\.com(?:/ai)?)', r'<a href="https://\1">\1</a>', t)
-        t = re.sub(r'([\w.]+@edenstardust\.com)', r'<a href="mailto:\1">\1</a>', t)
         return t
     out, stack, para = [], [], []
     def flush():

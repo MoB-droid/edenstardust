@@ -16,7 +16,6 @@
       i.src = pic;
     }
     $('pw').hidden = how.indexOf('email') < 0; $('google').hidden = !$('pw').hidden;
-    $('del').href = 'mailto:eden@edenstardust.com?subject=' + encodeURIComponent('Delete my account') + '&body=' + encodeURIComponent('Please delete my EdenStardust account: ' + email);
     $('wait').hidden = true; $('acc').hidden = false;
   }).catch(function () { $('wait').textContent = 'Could not load your account. Refresh the page.'; });
   function say(t, bad) { $('say').textContent = t; $('say').className = bad ? 'say bad' : 'say'; $('say').hidden = false; }
