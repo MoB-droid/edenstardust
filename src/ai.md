@@ -31,7 +31,7 @@ EdenStardust (edenstardust.com) is a seating planner for offices. A company uplo
 5. The ⋮ button on the tile (left of Delete):
    1. Share (access): a list of the people the plan is shared with and their rank. To add one: type their Email, pick the Rank (Editor = can change the plan, Viewer = can only look), press Add. They get an email with a link. Only the owner can delete the plan for everyone, change ranks, remove people or make someone else the owner.
    2. Make a copy.
-6. Top right: your email, Sign out, the sound button, For AI assistants (this page).
+6. Top right: your email, Sign out, the sound button, AI (this page).
 
 ## 3. The editor: where things are
 
@@ -116,7 +116,7 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 5 | My seat plans | plan tile | the tiles | opens that plan | – |
 | 6 | My seat plans | ⋮ | on a tile, left of Delete | Share, Make a copy | – |
 | 7 | My seat plans | Delete | on a tile | deletes the plan (owner) or removes it from your list | – |
-| 8 | My seat plans | Sign out · sound · For AI assistants | top right | sign out · sound on/off · this page | – |
+| 8 | My seat plans | Sign out · sound · AI | top right | sign out · sound on/off · this page | – |
 | 9 | Editor | My layouts | top bar, right end | back to My seat plans | – |
 | 10 | Editor | plan title | top left | click to rename | – |
 | 11 | Editor | AI | top bar, right | this page | – |

@@ -9,7 +9,7 @@ ok(md.indexOf('**' + first) >= 0, 'src/ai.md starts the page with the bold line 
 ok(rd('llms.txt') === md, 'llms.txt is src/ai.md (run build.py)');
 ok(rd('ai/index.html').indexOf('<strong>' + first) >= 0, 'ai/index.html is built from src/ai.md');
 ok(/Terms of Service<\/a> · <a href="https:\/\/edenstardust\.com\/ai">For AI assistants<\/a>/.test(rd('src/index.html')), 'welcome footer link');
-ok(/class="aibtn"[^>]*href="\/ai"[^>]*>For AI assistants</.test(rd('src/index.html')), 'My seat plans button');
+ok(/class="aibtn"[^>]*href="\/ai"[^>]*>AI</.test(rd('src/index.html')), 'My seat plans button');
 ok(/ai\.href = '\/ai'[\s\S]{0,160}textContent = 'AI'/.test(rd('js/eden-shim.js')), 'editor button');
 ['index.html', 'plan.html', 'ai/index.html'].forEach(function (f) { ok(rd(f).indexOf('href="/llms.txt"') >= 0, f + ' links llms.txt in <head>'); });
 if (bad) process.exit(1); console.log('AI page check: ok');

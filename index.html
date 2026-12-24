@@ -174,8 +174,8 @@
   .dash .bar { position: static; color: var(--d-muted); font-family: var(--d-mono); flex-wrap: wrap; }
   .dash .bar button { font: 600 0.85rem var(--d-mono); color: var(--d-btn-ink); background: var(--d-btn); border: 0; border-radius: 8px; padding: 8px 14px; }
   .dash .bar button:hover { background: var(--d-btn-hover); }
-  .dash .bar .aibtn { font: 600 0.85rem var(--d-mono); color: var(--d-btn-ink); background: var(--d-btn); border-radius: 8px; padding: 8px 14px; text-decoration: none; }
-  .dash .bar .aibtn:hover { background: var(--d-btn-hover); }
+  .dash .bar .aibtn { font: 600 0.85rem var(--d-mono); color: #000000; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 8px; padding: 7px 14px; text-decoration: none; }
+  .dash .bar .aibtn:hover { background: #FBF5EA; }
   .dash .bar .aibtn:focus-visible { outline: 2px solid var(--d-btn); outline-offset: 2px; }
   .dash-note { margin: 0; color: var(--d-muted); font-size: 0.95rem; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 16px; }
@@ -296,7 +296,7 @@
   <button type="button" class="snd2" id="snd2" aria-pressed="true" aria-label="Deep brown noise" title="Deep brown noise">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg>
   </button>
-  <a class="aibtn" id="ai-btn" href="/ai" target="_blank" rel="noopener">For AI assistants</a>
+  <a class="aibtn" id="ai-btn" href="/ai" target="_blank" rel="noopener" title="For AI assistants" aria-label="AI: for AI assistants">AI</a>
 </div>
 
 <section class="entries" id="entries" hidden aria-label="Login entries">
