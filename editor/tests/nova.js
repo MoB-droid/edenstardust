@@ -9,4 +9,5 @@ ok(/__edenBrain\('offer'/.test(n) && /offer: 1 \}/.test(s), 'the offer is made o
 ok(/filter\(function \(m\) \{ return !m\.offer; \}\); if \(!list\.length\)/.test(rd('editor/js/19-main-sheet.js')), 'the offer is never written to the sheet');
 ok(/choose_subscription/.test(b) && /id="s-nova" hidden/.test(rd('billing.html')), 'Nova is hidden until the server opens it');
 ['logo-nova.png', 'loader/logo-still-nova.png'].forEach(function (f) { ok(fs.existsSync(path.join(R, f)), f); });
+var g = rd('js/logo-menu.js'); ok(/\['Subscription and billing', null, plan, true\]/.test(g) && /Upgrade to Nova/.test(g) && /if \(!can\) return;/.test(g), 'the menu line opens the small pop-up; Upgrade only where Nova is open');
 if (bad) process.exit(1); console.log('Nova check: ok');

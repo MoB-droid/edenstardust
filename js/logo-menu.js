@@ -60,6 +60,9 @@
     + '.eden-menu hr{height:0;margin:4px 6px;border:0;border-top:1px solid #E6C489}'
     + '.eden-share{display:flex;align-items:center;gap:8px;margin:2px 6px 4px;padding:4px 4px 4px 8px;background:#F6EAD3;border-radius:8px;color:#000000;font:400 16px/1.35 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.eden-share[hidden]{display:none}'
     + '.eden-share button{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;min-height:0;margin:0 0 0 auto;padding:0;border:0;border-radius:6px;background:none;color:#000000;cursor:pointer}.eden-share button:hover{background:#ffffff}.eden-share button:focus-visible{outline:2px solid #000000;outline-offset:-2px}'
+    + '.eden-sub{position:absolute;z-index:71;box-sizing:border-box;width:224px;padding:14px;background:#ffffff;border:1px solid #E6C489;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.16);color:#000000;font:400 18px/1.4 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;text-align:left}.eden-sub[hidden]{display:none}'
+    + '.eden-sub b{display:block;font-weight:600}.eden-sub p{margin:2px 0 0;padding:0;color:#000000;font:inherit;letter-spacing:normal;text-transform:none}.eden-sub p.nova{color:#7A5700;font-weight:600}'
+    + '.eden-sub button{display:block;box-sizing:border-box;width:100%;height:42px;min-height:0;margin:12px 0 0;padding:0 12px;border:1px solid #E6C489;border-radius:8px;background:#ffffff;color:#000000;font:600 17px/1 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:normal;text-transform:none;cursor:pointer}.eden-sub button.up{background:#C9920A;border-color:#C9920A}.eden-sub button:disabled{opacity:.55;cursor:wait}.eden-sub button:focus-visible{outline:2px solid #000000;outline-offset:2px}'
     + '.eden-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}'
     + '.eden-fb{box-sizing:border-box;width:min(440px,calc(100vw - 32px));margin:auto;padding:20px;background:#ffffff;border:1px solid #E6C489;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.16);color:#000000;font:400 18px/1.4 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif}.eden-fb::backdrop{background:rgba(0,0,0,.35)}.eden-fb [hidden]{display:none}'
     + '.eden-fb form{display:block;margin:0;padding:0}.eden-fb h2{margin:0 0 12px;padding:0;border:0;color:#000000;font:600 22px/1.3 "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:normal;text-transform:none}'
@@ -96,11 +99,40 @@
       function show() { open(true); row.hidden = false; cp.focus(); }
       show.row = row; return show;
     }
+    // Subscription and billing (update 86, the user 27 Dec 2026): a small pop-up to the right of the menu, no new window:
+    // your plan, and under it Upgrade to Nova (only for an account the server opened Nova for)
+    var sub = document.createElement('div'); sub.className = 'eden-sub'; sub.hidden = true; sub.setAttribute('role', 'group'); sub.setAttribute('aria-label', 'Your plan');
+    function sb_() { return opt.client ? Promise.resolve(opt.client()) : client(); }
+    function plan(line) {
+      if (!sub.hidden) { sub.hidden = true; return; }
+      open(true); sub.hidden = false; sub.innerHTML = '<b>Your plan</b><p role="status">…</p>';
+      if (!sub.parentNode) wrap.appendChild(sub);
+      var L = line.getBoundingClientRect(), W = wrap.getBoundingClientRect(), M = menu.getBoundingClientRect(), right = M.right + 8;
+      var fits = right + 232 <= window.innerWidth;   // a phone: under the line instead
+      sub.style.left = (fits ? right - W.left : Math.max(8, L.left) - W.left) + 'px'; sub.style.top = ((fits ? L.top - 6 : L.bottom + 4) - W.top) + 'px';
+      sb_().then(function (sb) {
+        return sb.rpc('my_subscription').then(function (x) { if (x.error || !x.data || !x.data[0]) throw x.error; draw(sb, x.data[0].plan, x.data[0].can_nova); });
+      }).catch(function () { sub.querySelector('p').textContent = 'Could not load. Try again.'; });
+    }
+    function draw(sb, now, can) {
+      var nova = now === 'nova', p = sub.querySelector('p'); p.textContent = nova ? 'Nova' : 'Free'; p.className = nova ? 'nova' : '';
+      var old = sub.querySelector('button'); if (old) old.remove(); if (!can) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = nova ? '' : 'up'; b.textContent = nova ? 'Back to Free' : 'Upgrade to Nova'; sub.appendChild(b);
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        sb.rpc('choose_subscription', { p: nova ? 'free' : 'nova' }).then(function (x) {
+          if (x.error) throw x.error;
+          window.edenNovaLogo(!nova); draw(sb, nova ? 'free' : 'nova', can); sub.querySelector('button').focus();
+          // the open plan starts or stops its offers: loaded again once everything is saved
+          if (window.__edenPlanId) return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { setTimeout(function () { location.reload(); }, 1200); });
+        }).catch(function () { b.disabled = false; p.textContent = 'Not changed. Try again.'; });
+      });
+    }
     var invite = copyRow('edenstardust.com', 'https://edenstardust.com', 'Copy link');
     var contact = copyRow('eden@edenstardust.com', 'eden@edenstardust.com', 'Copy email address');
     var MENU = [
       ['My account', '/account.html', null, true],
-      ['Subscription and billing', '/billing.html'],
+      ['Subscription and billing', null, plan, true],
       null,
       ['Help', '/help.html'],
       ['What’s new', '/news.html'],
@@ -122,7 +154,7 @@
     btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'eden-menu');
     btn.innerHTML = ['still', 'wing-l', 'wing-r'].map(function (k) { return '<img class="' + k + '" src="/loader/logo-' + k + '.png" alt="">'; }).join('');
     function open(on) {
-      shares.forEach(function (x) { x.hidden = true; });
+      shares.forEach(function (x) { x.hidden = true; }); sub.hidden = true;
       if (on) { var s = signedIn(); mine.forEach(function (x) { x.hidden = !s; x.style.display = s ? '' : 'none'; }); }
       menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
     }
@@ -132,7 +164,7 @@
       x.textContent = m[0];
       if (m[1]) { x.href = m[1]; if (opt.newTab) { x.target = '_blank'; x.rel = 'noopener'; } } else x.type = 'button';
       if (m[3]) mine.push(x);
-      x.addEventListener('click', function () { open(false); if (m[2]) m[2](); });
+      x.addEventListener('click', function () { if (m[2] === plan) return plan(x); open(false); if (m[2]) m[2](); });
       menu.appendChild(x); if (m[2] && m[2].row) menu.appendChild(m[2].row);
     });
     btn.addEventListener('click', function () { open(menu.hidden); });
