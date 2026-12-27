@@ -6246,7 +6246,7 @@ function MAIN() {
   // ---- AI commands (update 57, 22 Dec 2026): exact commands for the user's own AI (with a browser tool), instead of
   // dragging by screenshots. In the browser console / a page script: `await eden.help()`. Every command does the step,
   // waits until it is saved, presses Generate when the step left an overlap ("seated with"), and answers with a report.
-  // Test field (update 61): switched on only for the test accounts (window.__edenTester, set by js/eden-shim.js).
+  // For every user since update 83 (was the test field only). A viewer can ask (report, teams, help), never change.
   (function () {
     function cleanName(s) { return String(s || '').replace(/\s+\d+\s*$/, '').trim(); }
     function nameOf(t) {
@@ -6319,7 +6319,8 @@ function MAIN() {
     // ---- rooms and furniture (update 65, 22 Dec 2026): the same steps as Edit furniture and Add desks by hand, one Undo each (with its Generate).
     // Rooms by their number on the plan (R1…), desks by seat number, furniture by the id rooms() gives (f12).
     var KIND = { table: 'table', chair: 'chair', sofa: 'sofa', arm: 'armchair', bench: 'bench seat', desk: 'desk' };
-    function canEdit() { if (window.__edenRole === 'viewer') throw new Error('This account can only view the plan.'); if (!LAYOUT || !LAYOUT.img) throw new Error('No layout on this page.'); }
+    var VIEW_ONLY = 'This account can only view the plan.';
+    function canEdit() { if (window.__edenRole === 'viewer') throw new Error(VIEW_ONLY); if (!LAYOUT || !LAYOUT.img) throw new Error('No layout on this page.'); }
     function allPieces() { return [].slice.call(document.querySelectorAll('#bgwrap .fm, #desks .fm:not(.ddel)')); }
     function kindOfPiece(g) { return g.closest('#desks') ? 'desk' : ['table', 'chair', 'sofa', 'arm', 'bench'].filter(function (k) { return g.classList.contains(k); })[0] || 'table'; }
     function idOf(g) { return g.closest('#desks') ? 'desk ' + g.dataset.s : /^e/.test(g.dataset.fi) ? g.dataset.fi : 'f' + g.dataset.fi; }
@@ -6566,7 +6567,11 @@ function MAIN() {
         return saved().then(function () { var r = report(); r.did = ['Undo']; r.before = b; return r; });
       }
     };
-    Promise.resolve(window.__edenTester).then(function (on) { if (on) window.eden = eden; }, function () {});
+    ['moveTeam', 'moveTeamTo', 'swapTeams', 'setTeamSize', 'generate', 'undo'].forEach(function (k) {   // the others go through command()
+      var run = eden[k];
+      eden[k] = function () { return window.__edenRole === 'viewer' ? Promise.reject(new Error(VIEW_ONLY)) : run.apply(eden, arguments); };
+    });
+    window.eden = eden;
   })();
   // ---- Where downloads go: each Download button (layout, program) has its own place, shown as one icon
   // (this computer or Google Drive) with a Change button that lists the places. Google Drive asks for a folder;
