@@ -9,7 +9,7 @@
     if (!u) { location.replace('/'); return; }
     var m = u.user_metadata || {}, a = u.app_metadata || {}, how = a.providers || [a.provider], email = u.email || '';
     var name = String(m.full_name || m.name || email.split('@')[0]);
-    $('nm').textContent = name; $('em').textContent = email; $('face').textContent = name.charAt(0).toUpperCase();
+    $('em').textContent = email; $('face').textContent = name.charAt(0).toUpperCase();
     var pic = String(m.avatar_url || m.picture || '');
     if (/^https:/.test(pic)) {
       var i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer';
@@ -18,6 +18,7 @@
     }
     $('pw').hidden = how.indexOf('email') < 0; $('google').hidden = !$('pw').hidden;
     $('wait').hidden = true; $('acc').hidden = false;
+    if (location.hash === '#delete') $('del').click();   // from the menu, My account → Delete account (the email is still asked for)
   }).catch(function () { $('wait').textContent = 'Could not load your account. Refresh the page.'; });
   function say(t, bad) { $('say').textContent = t; $('say').className = bad ? 'say bad' : 'say'; $('say').hidden = false; }
   $('pw').addEventListener('submit', function (e) {
