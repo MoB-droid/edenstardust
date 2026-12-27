@@ -16,6 +16,11 @@
     return sb.rpc('sees_analysis').then(function (m) { return !m.error && m.data === true; });
   }).catch(function () { return false; });
   window.__edenPlanId = planId;
+  // Nova (update 84): the server says whether this account has it; the editor's offers and the gold logo follow
+  window.__edenNova = sb.auth.getSession().then(function (r) {
+    if (!(r && r.data && r.data.session)) return false;
+    return sb.rpc('my_subscription').then(function (m) { return !m.error && !!(m.data && m.data[0]) && m.data[0].plan === 'nova'; });
+  }).catch(function () { return false; });
   window.__edenLS = 'edits:' + planId;
 
   // Test field (update 61, 22 Dec 2026): new upgrades switch on only for the 3 test accounts. The page holds only
@@ -261,7 +266,7 @@
   // tables. The page sends what it read and gets the answer; the rules never reach the browser. Signed-in users only.
   // The master can try the next rules first: localStorage 'eden:brain' = 'dev' asks the brain-dev copy.
   var CLOUD_RUN = { 'brain': 'https://brain-151556140307.europe-west3.run.app', 'brain-dev': 'https://brain-dev-151556140307.europe-west3.run.app' };
-  var PLAN_OPS = { layout: 1, desks: 1, osh: 1, elements: 1, pairs: 1 };   // pairs: people links (light, but deployed with these)
+  var PLAN_OPS = { layout: 1, desks: 1, osh: 1, elements: 1, pairs: 1, offer: 1 };   // pairs (people links) and offer (Nova): light, but deployed with these
   window.__edenBrain = function (op, body) {
     var slug = 'brain';
     try { if (localStorage.getItem('eden:brain') === 'dev') slug = 'brain-dev'; } catch (e) {}
@@ -314,6 +319,7 @@
     }
     var logo = bar.querySelector('.logo'), wrap = window.edenLogoMenu(logo, { plan: plan, signOut: signOut, newTab: true, client: function () { return sb; } });
     if (!logo) bar.insertBefore(wrap, bar.firstChild);
+    window.__edenNova.then(function (on) { if (on) window.edenNovaLogo(true); });
     // the name of the Google account; an account made with an email has none: the part before the @
     sb.auth.getSession().then(function (r) {
       var u = r && r.data && r.data.session && r.data.session.user, m = (u && u.user_metadata) || {};

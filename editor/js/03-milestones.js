@@ -50,7 +50,7 @@ function msDb(d) {
   MS.wrapped = w;
   return w;
 }
-function msLoaded() { if (window.__autoSuggest) window.__autoSuggest(); }
+function msLoaded() { if (window.__autoSuggest) window.__autoSuggest(); if (window.__novaPaint) window.__novaPaint(); }
 // open another milestone in place: undo history and listeners follow, the background plan is not redrawn
 // done (optional): called once the milestone's program and seating are loaded
 function msShow(id, done) {
@@ -98,25 +98,37 @@ function msGo(id) {
 }
 // + : copy every program and seating collection of the last milestone into a new one, then open it
 function msAdd(btn) {
-  var last = MS.list[MS.list.length - 1].id, id = 'm' + Date.now().toString(36), d = MS.db, jobs = [];
+  var last = MS.list.filter(function (m) { return !m.offer; }).pop().id, id = 'm' + Date.now().toString(36);
   btn.disabled = true; lnote('Making a new milestone…', true);
-  var p = Promise.resolve();
+  msCopy(last, id).then(function () {
+    MS.list.push({ id: id, label: msToday() });
+    msShow(id);
+    return msSave();
+  }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; lnote('Could not make the milestone. Try again.'); });
+}
+// every program and seating document of one milestone, copied into another
+function msCopy(last, id) {
+  var d = MS.db, jobs = [], p = Promise.resolve();
   Object.keys(MS_COLS).forEach(function (c) {
     p = p.then(function () { return d.collection(msCol(c, last)).get(); }).then(function (snap) {
       snap.docs.forEach(function (doc) { jobs.push([msCol(c, id), doc.id, doc.data()]); });
     });
   });
-  p.then(function () {
+  return p.then(function () {
     var q = Promise.resolve();
     for (var i = 0; i < jobs.length; i += 20) (function (part) {
       q = q.then(function () { return Promise.all(part.map(function (j) { return d.collection(j[0]).doc(j[1]).set(j[2]); })); });
     })(jobs.slice(i, i + 20));
     return q;
-  }).then(function () {
-    MS.list.push({ id: id, label: msToday() });
-    msShow(id);
-    return msSave();
-  }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; lnote('Could not make the milestone. Try again.'); });
+  });
+}
+// take a milestone off the line, with everything saved for it (never m0, never the one shown)
+function msDrop(id) {
+  if (id === 'm0' || id === MS.active) return Promise.resolve();
+  MS.list = MS.list.filter(function (m) { return m.id !== id; }); msRender(); msSave().catch(function () {});
+  return Promise.all(Object.keys(MS_COLS).map(function (c) {
+    return MS.db.collection(msCol(c, id)).get().then(function (snap) { return Promise.all(snap.docs.map(function (doc) { return MS.db.collection(msCol(c, id)).doc(doc.id).delete(); })); });
+  })).catch(function () {});
 }
 function msEdit(m, lab) {
   if (lab.querySelector('input')) return;
@@ -172,7 +184,7 @@ function msRender() {
   add.addEventListener('click', function () { msAdd(add); });
   var track = document.createElement('div'); track.className = 'tl-track';
   MS.list.forEach(function (m) {
-    var on = m.id === MS.active, w = document.createElement('div'); w.className = 'tl-ms' + (on ? ' on' : ''); w.dataset.id = m.id;
+    var on = m.id === MS.active, w = document.createElement('div'); w.className = 'tl-ms' + (on ? ' on' : '') + (m.offer ? ' offer' : ''); w.dataset.id = m.id;
     var dot = document.createElement('button'); dot.type = 'button'; dot.className = 'tl-dot'; dot.setAttribute('aria-pressed', on ? 'true' : 'false');
     var txt = m.label || (m.id === 'm0' ? 'Start' : msToday());
     dot.setAttribute('aria-label', (on ? 'Milestone shown: ' : 'Open milestone ') + txt); dot.title = (on ? 'Shown now · tap to write its text' : 'Open ' + txt) + ' · drag to move it';

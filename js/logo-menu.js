@@ -100,7 +100,7 @@
     var contact = copyRow('eden@edenstardust.com', 'eden@edenstardust.com', 'Copy email address');
     var MENU = [
       ['My account', '/account.html', null, true],
-      ['Plan and billing', '/billing.html'],
+      ['Subscription and billing', '/billing.html'],
       null,
       ['Help', '/help.html'],
       ['What’s new', '/news.html'],
@@ -141,6 +141,11 @@
     wrap.appendChild(btn); wrap.appendChild(menu);
     if (logo) logo.parentNode.replaceChild(wrap, logo);
     return wrap;
+  };
+
+  // Nova (update 84): the logo with the gold dress for an account that has it
+  window.edenNovaLogo = function (on) {
+    document.querySelectorAll('.eden-logo .still').forEach(function (i) { i.src = '/loader/logo-still' + (on ? '-nova' : '') + '.png'; });
   };
 
   // The small pages: the logo opens the menu; the name next to it still goes to the first page.

@@ -70,7 +70,7 @@
     var prev = opt ? opt.prev || [] : (sheetMeta && sheetMeta.teams) || [], seen = {}, nSeats = 0, nPeople = 0, nNew = 0, nGone = 0;
     // Refresh from Eden’s table (opt.seats, the user 6 Dec 2026): the sheet's seat numbers are the seating. Each team
     // gets the seats written next to its people, each person their own seat; Generate is not run (it would re-seat all)
-    var bySeats = !!(opt && opt.seats) && res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }); });
+    var bySeats = !!(opt && opt.seats) && (!!opt.keep || res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }); }));   // keep (Nova): the seating is known, also when a team has no desk
     batch(function () {
       res.teams.forEach(function (g, gi) {
         var n = Math.max(g.people.length, g.seats), t = null;
@@ -316,7 +316,7 @@
     return { rows: rows, people: Object.keys(bySeat).length + extra.length };
   }
   function edenTabs() {
-    var list = MS.list && MS.list.length ? MS.list : [{ id: 'm0', label: '' }];
+    var list = (MS.list || []).filter(function (m) { return !m.offer; }); if (!list.length) list = [{ id: 'm0', label: '' }];   // Eden's offer is never written to the sheet
     return Promise.all(list.map(function (m) { return msData(m.id); })).then(function (all) {
       return all.map(function (D, i) { var t = edenTab(D); t.name = String(list[i].label || '').trim() || (list[i].id === 'm0' ? 'Start' : 'Scenario ' + (i + 1)); return t; });
     });
@@ -333,7 +333,7 @@
       return sheetsCall('tabs', { id: progSheet.id, tabs: tabs, hash: progSheet.hash || '', force: !!f });
     }).then(function (r) {
       edenWriting = null;
-      if (r && r.hash && progSheet) { progSheet.hash = r.hash; progSheet.fmt = 4; progSheet.filled = new Date().toISOString(); saveProg(); }
+      if (r && r.hash && progSheet) { progSheet.hash = r.hash; progSheet.fmt = 4; progSheet.filled = new Date().toISOString(); saveProg(); if (window.__novaLook) window.__novaLook(); }
       if (edenAgain) { var a = edenAgain; edenAgain = false; return writeEden(a === 'force'); }
       return r;
     }, function (e) { edenWriting = null; edenAgain = false; throw e; });
@@ -401,7 +401,7 @@
     return sheetsCall('readtabs', { id: progSheet.id }).then(function (r) {
       var tabs = (r.sheets || []).map(function (sh) { return { name: sh.name, res: edenRead(sh) }; }).filter(function (t) { return t.res; });
       if (!tabs.length) { progNote('Linked program: no names or teams yet. Fill it in, then press Refresh.'); return; }
-      var keep = progSheet.tabs || (sheetMeta && sheetMeta.tabs) || {}, done = function (map) { progSheet.tabs = map; progSheet.hash = r.hash; if (tabs.every(function (t) { return t.res.item3; })) progSheet.fmt = 4; progSheet.read = new Date().toISOString(); saveProg(); };
+      var keep = progSheet.tabs || (sheetMeta && sheetMeta.tabs) || {}, done = function (map) { progSheet.tabs = map; progSheet.hash = r.hash; if (tabs.every(function (t) { return t.res.item3; })) progSheet.fmt = 4; progSheet.read = new Date().toISOString(); saveProg(); if (window.__novaLook) window.__novaLook(); };
       if (tabs.length === 1 && (MS.list || []).length <= 1) {
         var ids = syncProgram(tabs[0].res, 'Linked program', '', { prev: keep[MS.active] || [], seats: true }) || [], map = {}; map[MS.active] = ids; done(map);
         progNote('Linked program read: ' + tabs[0].res.teams.length + ' teams.');

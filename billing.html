@@ -6,18 +6,38 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">
 <link rel="stylesheet" href="/page.css">
-<title>Plan and billing · EdenStardust</title>
+<title>Subscription and billing · EdenStardust</title>
 </head>
 <body>
 <main>
   <a class="home" href="/"><img src="logo.png" alt="">EdenStardust</a>
   <div class="card">
-  <h1>Plan and billing</h1>
-  <p>EdenStardust is free for now.</p>
-  <p>Questions? Write to eden@edenstardust.com.</p>
+  <h1>Subscription and billing</h1>
+  <div class="subs" id="subs">
+    <section class="sub" id="s-free">
+      <img src="/logo.png" alt="">
+      <h2>Free subscription</h2>
+      <p>EdenStardust is free for now.</p>
+      <p class="mine" hidden>Your subscription</p>
+      <button type="button" class="plain" hidden>Choose Free</button>
+    </section>
+    <section class="sub nova" id="s-nova" hidden>
+      <img src="/logo-nova.png" alt="">
+      <h2>Nova subscription</h2>
+      <p>Eden takes care of the seating arrangements for you.</p>
+      <p><b>The self-updating seating arrangement.</b></p>
+      <p>Eden works on its own. Discovers changes in the organization and offers an updated plan for every new team formation.</p>
+      <p class="mine" hidden>Your subscription</p>
+      <button type="button" hidden>Choose Nova</button>
+    </section>
+  </div>
+  <p class="say" id="say" role="status" hidden></p>
+  <p class="ask">Questions? Write to eden@edenstardust.com.</p>
   </div>
   <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <script src="/js/logo-menu.js"></script>
+<script src="/js/billing.js"></script>
 </body>
 </html>

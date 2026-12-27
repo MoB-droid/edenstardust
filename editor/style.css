@@ -411,6 +411,24 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .tl-dot { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--accent); background: var(--paper); cursor: pointer; padding: 0; }
 .tl-dot[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--accent); }
 .tl-dot:focus-visible { outline: 2px solid var(--btn); outline-offset: 3px; }
+/* Nova (update 84): Eden's offer, and the offer as a gold scenario */
+.tl-ms.offer .tl-dot { border-color: #C9920A; background: #C9920A; }
+.tl-ms.offer .tl-lab { color: #7A5700; }
+.offer { padding: 16px 18px; background: #FFFFFF; border: 2px solid #C9920A; border-radius: 12px; color: #000000; font: 400 17px/1.4 var(--display); }
+.offer-top { display: flex; align-items: center; gap: 12px; }
+.offer-top img { width: 48px; height: 48px; }
+.offer h2 { margin: 0; font: 600 20px/1.25 var(--display); }
+.offer p { margin: 0; }
+.offer ol { margin: 12px 0; padding-left: 24px; }
+.offer li { margin: 3px 0; }
+.offer-more { padding-left: 24px; }
+.offer-sum { padding: 8px 12px; background: #F8F7F4; border-radius: 8px; }
+.offer-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.offer-acts button { height: 44px; padding: 0 18px; border: 1px solid #C9920A; border-radius: 8px; background: #FFFFFF; color: #000000; font: 600 17px/1 var(--display); cursor: pointer; }
+.offer-acts .go { background: #C9920A; }
+.offer-acts button:hover { background: #F6EAD3; }
+.offer-acts button:disabled { opacity: .55; cursor: wait; }
+.offer-acts button:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
 /* drag a milestone along the line to change its place */
 .tl-dot { touch-action: none; cursor: grab; }
 .tl-ms.drag { opacity: .65; }
