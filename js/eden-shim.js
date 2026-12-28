@@ -319,7 +319,7 @@
     }
     var logo = bar.querySelector('.logo'), wrap = window.edenLogoMenu(logo, { plan: plan, signOut: signOut, newTab: true, client: function () { return sb; } });
     if (!logo) bar.insertBefore(wrap, bar.firstChild);
-    window.__edenNova.then(function (on) { if (on) window.edenNovaLogo(true); });
+    window.__edenNova.then(function (on) { window.edenNovaLogo(on); });
     // the name of the Google account; an account made with an email has none: the part before the @
     sb.auth.getSession().then(function (r) {
       var u = r && r.data && r.data.session && r.data.session.user, m = (u && u.user_metadata) || {};

@@ -585,8 +585,8 @@
     dash.hidden = !inside || !closedBox.hidden; document.body.classList.toggle('inside', inside);
     who.textContent = user ? user.email : '';
     currentUserId = user && user.id ? user.id : null;
-    if (!inside) { closedBox.hidden = true; password.value = ''; plansLoadedFor = null; return setRole(null); }
-    if (plansLoadedFor !== user.email) { plansLoadedFor = user.email; checkClosed(user).then(no => { if (!no) loadPlans(); }); }
+    if (!inside) { if (plansLoadedFor && window.edenNovaLogo) window.edenNovaLogo(false); closedBox.hidden = true; password.value = ''; plansLoadedFor = null; return setRole(null); }
+    if (plansLoadedFor !== user.email) { plansLoadedFor = user.email; if (window.edenNovaCheck && !previewing) window.edenNovaCheck(() => sb); checkClosed(user).then(no => { if (!no) loadPlans(); }); }
     const email = (user.email || '').toLowerCase();
     if (previewing) return grant('master', email);
     checkRole(email);

@@ -16,7 +16,7 @@
       var s = document.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = function () { own = null; s.remove(); no(); }; document.head.appendChild(s);
     }).then(function () { return window.supabase.createClient(URL_, PUB); }));
   }
-  function plainSignOut() { client().then(function (sb) { return sb.auth.signOut(); }).catch(function () {}).then(home); }
+  function plainSignOut() { window.edenNovaLogo(false); client().then(function (sb) { return sb.auth.signOut(); }).catch(function () {}).then(home); }
 
   // Send feedback (update 77): a box to type in; the server emails it to eden@ with who sent it (function feedback in the
   // private repo). 3 a week free, 20 with Nova: counted on the server. What was typed stays until it is sent.
@@ -186,9 +186,24 @@
     return wrap;
   };
 
-  // Nova (update 84): the logo with the gold dress for an account that has it
+  // Nova (update 84): the logo with the gold dress for an account that has it. On every page since update 89: a signed-in
+  // person's subscription is asked from the server; the last answer is remembered, so the logo does not blink.
+  var NOVA = 'eden-nova', asked = 0;
   window.edenNovaLogo = function (on) {
+    asked++;   // an older question still on its way no longer counts
+    try { if (on) localStorage.setItem(NOVA, '1'); else localStorage.removeItem(NOVA); } catch (e) {}
+    paintLogo(on);
+  };
+  function paintLogo(on) {
     document.querySelectorAll('.eden-logo .still').forEach(function (i) { i.src = '/loader/logo-still' + (on ? '-nova' : '') + '.png'; });
+  }
+  window.edenNovaCheck = function (get) {
+    if (!signedIn()) return window.edenNovaLogo(false);
+    try { if (localStorage.getItem(NOVA)) paintLogo(true); } catch (e) {}
+    var n = ++asked;
+    (get ? Promise.resolve(get()) : client()).then(function (sb) { return sb.rpc('my_subscription'); }).then(function (x) {
+      if (n === asked && !x.error && x.data && x.data[0]) window.edenNovaLogo(x.data[0].plan === 'nova');
+    }).catch(function () {});
   };
 
   // The small pages: the logo opens the menu; the name next to it still goes to the first page.
@@ -198,6 +213,7 @@
     var row = document.createElement('div'); row.className = 'eden-top';
     a.parentNode.insertBefore(row, a); row.appendChild(img); row.appendChild(a);
     window.edenLogoMenu(img);
+    window.edenNovaCheck();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', small); else small();
 })();

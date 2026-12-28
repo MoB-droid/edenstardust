@@ -14,6 +14,8 @@ ok(['My account', 'Help', 'What’s new', 'Invite a colleague', 'Send feedback',
   var h = fs.readFileSync(path.join(R, f + '.html'), 'utf8'); ok(h.indexOf('href="/page.css"') > 0, f + ' has the site look'); ok(/IBM\+Plex\+Sans\+Condensed/.test(h), f + ' loads the site font'); ok(!/@gmail/.test(h), f + ' names no Gmail address');
   (h.match(/src="\/[^"]+/g) || []).forEach(function (x) { ok(fs.existsSync(path.join(R, x.slice(6))), f + ': ' + x); });
 });
-['still', 'wing-l', 'wing-r'].forEach(function (k) { ok(fs.existsSync(path.join(R, 'loader/logo-' + k + '.png')), 'loader/logo-' + k); });
+['still', 'still-nova', 'wing-l', 'wing-r'].forEach(function (k) { ok(fs.existsSync(path.join(R, 'loader/logo-' + k + '.png')), 'loader/logo-' + k); });
 ok(/\.eden-ai\{[^}]*order:8/.test(s) && /\.eden-mine\{order:9/.test(s), 'AI, then My layouts');
+// update 89: the Nova logo on every page of an account that has it: the small pages, My layouts, a layout
+ok(/edenLogoMenu\(img\);\s*window\.edenNovaCheck\(\)/.test(g), 'small pages ask for the Nova logo'); ok(/edenNovaCheck\(\(\) => sb\)/.test(fs.readFileSync(path.join(R, 'index.html'), 'utf8')), 'My layouts asks for the Nova logo'); ok(/edenNovaLogo\(on\)/.test(s), 'a layout shows the Nova logo');
 if (bad) process.exit(1); console.log('top bar check: ok');
