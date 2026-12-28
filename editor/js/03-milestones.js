@@ -86,8 +86,20 @@ function msLoad() {
         MS.list = v.list.filter(function (m) { return m && m.id; });
         MS.active = MS.list.some(function (m) { return m.id === v.active; }) ? v.active : MS.list[MS.list.length - 1].id;
       }
+      d.doc('meta/milestones').onSnapshot(msFromOutside, function () {});
     });
   }).catch(function () {});
+}
+// the scenario line changed on another page of this plan (or by Eden's email, update 90): its dots follow here; the
+// scenario shown stays. Without this, the next save of this page would drop a scenario made elsewhere.
+function msFromOutside(s) {
+  var v = s && s.exists ? s.data() : null, had = {}; if (!v || !Array.isArray(v.list) || !v.list.length) return;
+  var sig = function (L) { return JSON.stringify(L.map(function (m) { return [m.id, m.label || '', m.offer ? 1 : 0]; })); };
+  var inc = v.list.filter(function (m) { return m && m.id; }); if (sig(inc) === sig(MS.list)) return;
+  MS.list.forEach(function (m) { had[m.id] = m; });
+  inc = inc.map(function (m) { return had[m.id] ? Object.assign(had[m.id], m) : m; });
+  if (!inc.some(function (m) { return m.id === MS.active; }) && had[MS.active]) inc.push(had[MS.active]);
+  MS.list = inc; if (!document.querySelector('#tline input')) msRender();
 }
 function msToday() { try { return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return new Date().toISOString().slice(0, 10); } }
 function msSave() { return MS.db.doc('meta/milestones').set({ list: MS.list, active: MS.active }); }

@@ -186,6 +186,15 @@
             'eden.moveFurniture(what, to)': 'what: "R1", "tables in R1", "desk 121", "bench 121", "f12", "e3" or a list; to: "R2", { x, y } or cm { right: 50 }',
             'eden.turnFurniture(what)': 'turn by 90°',
             'eden.deleteFurniture(what)': 'delete those pieces or desks',
+            'eden.scenarios()': 'the scenarios, and which one is shown',
+            'eden.newScenario(name)': 'a copy of the scenario shown, opened under that name; the one before it stays as it was',
+            'eden.people(team)': 'everyone with team and seat; without team, the whole program',
+            'eden.movePerson(name, to)': 'to: "seat 14" (whoever sits there changes places with them) or a team name (the free seat nearest to it)',
+            'eden.addPerson(name, team, seat)': 'a new person in a team; without seat, the free seat nearest to the team',
+            'eden.removePerson(name)': 'take a person out; their seat becomes free',
+            'eden.addTeam(name, seats, nextTo)': 'a new team on free seats, next to another team if named',
+            'eden.renameTeam(team, name)': 'a new name for a team',
+            'eden.removeTeam(team)': 'take a team out; its seats become free',
             'eden.generate()': 'press Generate (a new seating of every team)',
             'eden.undo()': 'undo the last change'
           },
@@ -326,5 +335,129 @@
       var run = eden[k];
       eden[k] = function () { return window.__edenRole === 'viewer' ? Promise.reject(new Error(VIEW_ONLY)) : run.apply(eden, arguments); };
     });
+    // ---- scenarios, people and teams (update 90, 28 Dec 2026): the same steps as + on the scenario line and dragging people.
+    // Only the teams named in the request change; everybody else keeps their desk. One Undo step each.
+    function rowsOf(t) { return [].slice.call(document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m')).filter(function (r) { return !r.classList.contains('unused') && !r.classList.contains('pgone'); }); }
+    function squad(t) {
+      return { id: t, name: store.teams[t] || '', link: (store.added[t] || {}).link || '', flag: store.flags[t] || '',
+        people: rowsOf(t).map(function (r) { var id = r.dataset.s; return { id: id, name: personName(id), seat: String(deskOfRow(r) || ''), ty: store.ptype[id] || '', info: store.pinfo[id] || null }; }) };
+    }
+    function squads() { return liveTeams().filter(function (t) { return store.added[t]; }).map(squad); }
+    function findPerson(q, S) {
+      var w = String(q || '').trim().toLowerCase(); if (!w) throw new Error('Name a person.');
+      var all = []; S.forEach(function (t) { t.people.forEach(function (p, i) { if (p.name) all.push({ t: t, p: p, i: i, n: p.name.toLowerCase() }); }); });
+      var hit = all.filter(function (x) { return x.n === w; });
+      if (!hit.length) hit = all.filter(function (x) { return x.n.split(/\s+/).indexOf(w) >= 0 || x.n.indexOf(w) === 0; });
+      if (!hit.length) throw new Error('No person "' + q + '" in the program.');
+      if (hit.length > 1) throw new Error('More than one person matches "' + q + '": ' + hit.map(function (x) { return x.p.name + ' (' + (x.t.name || 'no team') + ')'; }).join(', '));
+      return hit[0];
+    }
+    function squadOf(q, S) { var t = findTeam(q), hit = S.filter(function (x) { return x.id === t; })[0]; if (!hit) throw new Error('The team "' + q + '" is not in the program.'); return hit; }
+    function seatNoOf(v) { var m = String(v == null ? '' : v).trim().match(/^(?:seat|desk)?\s*#?(\d+)$/i); return m ? m[1] : ''; }
+    function seatOk(n) { if (!deskBy[n] || store.gone[n]) throw new Error('No seat ' + n + ' on the plan.'); return n; }
+    function freeDesks(S) {
+      var held = {}; liveTeams().forEach(function (t) { (CUR[t] || []).forEach(function (s) { held[s] = 1; }); });
+      S.forEach(function (t) { t.people.forEach(function (p) { if (p.seat) held[p.seat] = 1; }); });
+      return allDesks.filter(function (d) { return !held[d.dataset.s] && !store.gone[d.dataset.s]; });
+    }
+    function kindOfDesk(d) { return isSingleDesk(d) ? 'S' : autoType(d); }
+    function farFrom(d, c) { var p = ctr(d); return Math.hypot(p.x - c.x, p.y - c.y); }
+    // the free desk nearest to the team, of the kind most of the team has
+    function seatFor(team, S) {
+      var ds = team.people.map(function (p) { return deskBy[p.seat]; }).filter(Boolean), free = freeDesks(S), c = centre(ds), n = {};
+      if (!free.length) throw new Error('No free seat on the plan. Nothing was changed.');
+      if (!c) return free[0].dataset.s;
+      ds.forEach(function (d) { var k = kindOfDesk(d); n[k] = (n[k] || 0) + 1; });
+      var k = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0], same = free.filter(function (d) { return kindOfDesk(d) === k; });
+      return (same.length ? same : free).slice().sort(function (a, b) { return farFrom(a, c) - farFrom(b, c); })[0].dataset.s;
+    }
+    // n free desks close together: next to a team, else the tightest group on the plan
+    function seatsFor(n, by, S) {
+      var free = freeDesks(S); if (free.length < n) throw new Error('Only ' + free.length + ' free seats on the plan. Nothing was changed.');
+      var near = function (c) { return free.slice().sort(function (a, b) { return farFrom(a, c) - farFrom(b, c); }).slice(0, n); };
+      var c = by && centre(by.people.map(function (p) { return deskBy[p.seat]; }).filter(Boolean)), best = null;
+      if (c) return near(c).map(function (d) { return d.dataset.s; });
+      free.forEach(function (d) { var g = near(ctr(d)), w = farFrom(g[g.length - 1], ctr(d)); if (!best || w < best.w) best = { w: w, g: g }; });
+      return best.g.map(function (d) { return d.dataset.s; });
+    }
+    function writeSquads(list) {
+      syncProgram({ teams: list.map(function (t) { var k = function (f) { return t.people.map(function (p) { return p[f]; }); };
+        return { name: t.name, seats: t.people.length, people: k('name'), seatNo: k('seat'), types: k('ty'), info: k('info'), link: t.link, flag: t.flag }; }) },
+        'AI', '', { prev: list.map(function (t) { return t.id; }).filter(Boolean), seats: true, keep: true });
+    }
+    // fn changes the copy of the teams and returns { did, teams: the ones it touched }
+    function withSquads(fn) {
+      return command(function () {
+        var b = before(), S = squads(), o = fn(S); writeSquads(o.teams);
+        return settle({ did: o.did, before: b }, false).then(function (r) { if (o.seat) r.seat = +o.seat; return r; });
+      });
+    }
+    var MORE = {
+      scenarios: function () { return Promise.resolve(MS.list.map(function (m) { return { name: m.label || (m.id === 'm0' ? 'Start' : ''), shown: m.id === MS.active }; })); },
+      // a copy of the scenario shown, opened; the one before it stays as it was
+      newScenario: function (name) {
+        return command(function () {
+          if (!MS.db) throw new Error('No scenarios on this page.');
+          var from = MS.active, id = 'm' + Date.now().toString(36), label = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60) || msToday();
+          return saved().then(function () { return msCopy(from, id); }).then(function () {
+            MS.list.push({ id: id, label: label });
+            return new Promise(function (ok) { msShow(id, ok); });
+          }).then(function () { return msSave(); }).then(saved).then(function () { var r = report(); r.did = ['New scenario: ' + label]; r.before = r.seats; return r; });
+        });
+      },
+      people: function (team) {
+        return Promise.resolve().then(function () { var S = squads(); if (team) S = [squadOf(team, S)];
+          return S.reduce(function (a, t) { return a.concat(t.people.filter(function (p) { return p.name; }).map(function (p) { return { name: p.name, team: t.name, seat: p.seat ? +p.seat : null }; })); }, []); });
+      },
+      // to: "seat 14" (whoever sits there changes places with them) or a team (they get the free seat nearest to it)
+      movePerson: function (who, to) {
+        return withSquads(function (S) {
+          var x = findPerson(who, S), n = seatNoOf(to), out = [x.t], old = x.p.seat;
+          if (n) {
+            seatOk(n); if (n === old) throw new Error(x.p.name + ' already sits at seat ' + n + '.');
+            var y = null; S.forEach(function (t) { t.people.forEach(function (p) { if (p.seat === n) y = { t: t, p: p }; }); });
+            if (y) { y.p.seat = old; if (y.t !== x.t) out.push(y.t); }
+            x.p.seat = n; return { did: 'Moved ' + x.p.name + ' to seat ' + n + (y && y.p.name ? '; ' + y.p.name + ' moved to seat ' + (old || '(none)') : ''), teams: out, seat: n };
+          }
+          var T = squadOf(to, S); if (T === x.t) throw new Error(x.p.name + ' is already in ' + T.name + '.');
+          x.t.people.splice(x.i, 1); x.p.seat = seatFor(T, S); T.people.push(x.p);
+          return { did: 'Moved ' + x.p.name + ' from ' + x.t.name + ' to ' + T.name + ', seat ' + x.p.seat, teams: [x.t, T], seat: x.p.seat };
+        });
+      },
+      addPerson: function (name, team, seat) {
+        return withSquads(function (S) {
+          var nm = String(name || '').trim(), T = squadOf(team, S), n = seat == null || seat === '' ? '' : seatNoOf(seat); if (!nm) throw new Error('Name the person.');
+          if (seat != null && seat !== '' && !n) throw new Error('Seat as a number, for example 14.');
+          if (T.people.some(function (p) { return p.name.toLowerCase() === nm.toLowerCase(); })) throw new Error(nm + ' is already in ' + T.name + '.');
+          if (n && !freeDesks(S).some(function (d) { return d.dataset.s === seatOk(n); })) throw new Error('Seat ' + n + ' is taken. Nothing was changed.');
+          var open = !n && T.people.filter(function (p) { return !p.name && p.seat; })[0];   // a seat the team already holds with no name on it
+          if (open) { open.name = nm; n = open.seat; } else { n = n || seatFor(T, S); T.people.push({ name: nm, seat: n, ty: '', info: null }); }
+          return { did: 'Added ' + nm + ' to ' + T.name + ', seat ' + n, teams: [T], seat: n };
+        });
+      },
+      removePerson: function (who) {
+        return withSquads(function (S) { var x = findPerson(who, S); x.t.people.splice(x.i, 1); return { did: 'Removed ' + x.p.name + ' from ' + x.t.name + (x.p.seat ? '; seat ' + x.p.seat + ' is free' : ''), teams: [x.t] }; });
+      },
+      addTeam: function (name, n, nextTo) {
+        return withSquads(function (S) {
+          var nm = String(name || '').trim(), k = Math.round(+n); if (!nm) throw new Error('Name the team.'); if (!(k >= 1 && k <= 500)) throw new Error('The size must be a whole number.');
+          if (S.some(function (t) { return t.name.toLowerCase() === nm.toLowerCase(); })) throw new Error('There is already a team "' + nm + '".');
+          var seats = seatsFor(k, nextTo ? squadOf(nextTo, S) : null, S);
+          return { did: 'Added the team ' + nm + ' with ' + k + ' seats: ' + seats.join(', '), teams: [{ name: nm, link: '', flag: '', people: seats.map(function (s) { return { name: '', seat: s, ty: '', info: null }; }) }] };
+        });
+      },
+      renameTeam: function (team, name) {
+        return command(function () {
+          var t = findTeam(team), old = store.teams[t] || '', nm = String(name || '').trim(), b = before(); if (!nm) throw new Error('Give the new name.');
+          if (liveTeams().some(function (x) { return x !== t && nameOf(x).toLowerCase() === nm.toLowerCase(); })) throw new Error('There is already a team "' + nm + '".');
+          batch(function () { save('teams', t, nm); liveTeams().forEach(function (x) { if (old && (store.added[x] || {}).link === old && window.__setLink) window.__setLink(x, cap(nm)); }); });
+          return settle({ did: 'Renamed ' + (old || 'the team') + ' to ' + cap(nm), before: b }, false);
+        });
+      },
+      removeTeam: function (team) {
+        return command(function () { var t = findTeam(team), n = nameOf(t), b = before(); shade(t, false); saveDeleted(t, true); syncAdded(); paint(); relayout(); return settle({ did: 'Removed the team ' + n, before: b }, false); });
+      }
+    };
+    Object.keys(MORE).forEach(function (k) { eden[k] = MORE[k]; });
     window.eden = eden;
   })();

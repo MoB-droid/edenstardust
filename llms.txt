@@ -130,16 +130,16 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 18 | Editor | Send (box + arrow) | right, top row, last | send the layout picture and the program | – |
 | 19 | Editor | Generate | right, under the top row | seat every team | `eden.generate()` |
 | 20 | Editor | Undo (curved arrow) | right of Generate | undo the last change | `eden.undo()` |
-| 21 | Editor | + (scenarios) | left end of the scenario line | add a scenario | – |
-| 22 | Editor | scenario dots | scenario line | show that scenario | – |
+| 21 | Editor | + (scenarios) | left end of the scenario line | add a scenario | `eden.newScenario(name)` |
+| 22 | Editor | scenario dots | scenario line | show that scenario | `eden.scenarios()` (the list) |
 | 23 | Editor | PROGRAM ▸ | scenarios box | open / close the teams table | – |
 | 24 | Editor | Update linked program | right of PROGRAM | write the table to the sheet | – |
 | 24a | Editor | More › / ‹ Less | PROGRAM, header (wide windows) | a wider right side, with the columns Sub department and Team · back to narrow | – |
-| 25 | Editor | + (in the PROGRAM header) | PROGRAM, header | add a team | – |
+| 25 | Editor | + (in the PROGRAM header) | PROGRAM, header | add a team | `eden.addTeam(name, seats, nextTo)` |
 | 26 | Editor | delete (PROGRAM header) | PROGRAM, header | delete the whole program | – |
 | 27 | Editor | team row ▸ · SEAT number | PROGRAM rows | open the team · double-click to change its size | `eden.setTeamSize(team, n)` |
 | 27a | Editor | Link to other (person row) | PROGRAM, an open team | who this person sits next to, only from their own team | `eden.linkPeople(a, b)` |
-| 28 | Editor | delete (team / person row) | end of a row | delete that team or person | – |
+| 28 | Editor | delete (team / person row) | end of a row | delete that team or person | `eden.removeTeam(team)`, `eden.removePerson(name)` |
 | 29 | Editor | team marker (name tag) | around the plan | drag to move the team | `eden.moveTeam(team, nextTo)`, `eden.moveTeamTo(team, x, y)`, `eden.swapTeams(a, b)` |
 | 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture and desks | `eden.rooms()`, `eden.clearRoom(room)`, `eden.moveFurniture(what, to)`, `eden.turnFurniture(what)`, `eden.deleteFurniture(what)` |
 | 30a | Editor | Add furniture | LAY OUT box, beside Lock furniture (only while Edit furniture is on) | a window with the library: desks and benches, meeting and dining tables with chairs, chair, armchair, sofas, side tables; the chosen piece lands outside the plan, top left, picked: drag it to its place, R turns it | `eden.library()`, `eden.addFurniture(type, where)`, `eden.addBench(seats, where)` |
@@ -151,10 +151,11 @@ Every plan page has `eden`: exact commands, so you never drag by screenshots. A 
 1. `await eden.help()`: the list of commands.
 2. `await eden.report()`: seats (total, used, available), every team (need, seated, note), problems.
 3. `await eden.moveTeam('People', 'Onboarding')`, `eden.swapTeams('Engineering', 'Product')`, `eden.setTeamSize('AI', 10)`, `eden.generate()`, `eden.undo()`.
-4. Rooms and furniture, for example "change R1 from a meeting room to a bench for 6": `await eden.rooms('R1')` (what stands there), `await eden.clearRoom('R1')`, `await eden.addBench(6, 'R1')`. Other furniture: `await eden.library()`, then `await eden.addFurniture('meeting table 8', 'R2')`. A desk standing outside the plan is no seat yet. Also `eden.moveFurniture('bench 121', { right: 50 })` (cm), `eden.moveFurniture('tables in R2', 'R3')`, `eden.turnFurniture('bench 121')`, `eden.deleteFurniture('desk 126')`. A table or desk and the chairs at it are one piece: they move, turn and are deleted together. Rooms are named as on the plan (R1, R2 …), desks by seat number, furniture by the id `eden.rooms()` gives (f12). A command that finds no room changes nothing and says why and what does fit. A `note` on a room means its drawn furniture is only part of the picture: look before adding a desk there. Read `freeRoundIt` to the user when it is small.
-5. Each command waits until the change is saved, presses Generate by itself when the change left an overlap or people without seats while seats are free, and answers with the report plus `did` and `before`. Tell the user what was done and the seats before and after.
-6. Pages showing the same plan update at once: never reload, never ask the user to.
-7. Team names: as the user says them; a part of the name is enough when only one team matches.
+4. Scenarios and people: `await eden.newScenario('Option B')` copies the scenario shown and opens the copy (the one before it stays as it was); `await eden.people()` lists everyone with team and seat; `await eden.movePerson('Dana', 'seat 14')` (whoever sits there changes places with Dana) or `eden.movePerson('Dana', 'Sales')`; `eden.addPerson('Noa', 'Sales')`, `eden.removePerson('Noa')`, `eden.addTeam('Legal', 4, 'Finance')`, `eden.renameTeam('AI', 'Data')`, `eden.removeTeam('Legal')`. Only the teams you name change; everybody else keeps their desk.
+5. Rooms and furniture, for example "change R1 from a meeting room to a bench for 6": `await eden.rooms('R1')` (what stands there), `await eden.clearRoom('R1')`, `await eden.addBench(6, 'R1')`. Other furniture: `await eden.library()`, then `await eden.addFurniture('meeting table 8', 'R2')`. A desk standing outside the plan is no seat yet. Also `eden.moveFurniture('bench 121', { right: 50 })` (cm), `eden.moveFurniture('tables in R2', 'R3')`, `eden.turnFurniture('bench 121')`, `eden.deleteFurniture('desk 126')`. A table or desk and the chairs at it are one piece: they move, turn and are deleted together. Rooms are named as on the plan (R1, R2 …), desks by seat number, furniture by the id `eden.rooms()` gives (f12). A command that finds no room changes nothing and says why and what does fit. A `note` on a room means its drawn furniture is only part of the picture: look before adding a desk there. Read `freeRoundIt` to the user when it is small.
+6. Each command waits until the change is saved, presses Generate by itself when the change left an overlap or people without seats while seats are free, and answers with the report plus `did` and `before`. Tell the user what was done and the seats before and after.
+7. Pages showing the same plan update at once: never reload, never ask the user to.
+8. Team names: as the user says them; a part of the name is enough when only one team matches.
 
 ## 13. Help
 
