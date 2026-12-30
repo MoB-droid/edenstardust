@@ -134,11 +134,11 @@ function clearOldSeating(db) {
   return p;
 }
 window.__autoLayout = function (file, db, recId) {
-  if (!db) { lnote('Layout received, but automatic analysis needs the page database. Ask Claude to “process the new layout”.'); return; }
+  if (!db) { lnote('Layout received, but automatic analysis needs the page database. Ask Claude to “process the new layout”.'); return Promise.resolve({ error: 'The layout could not be saved on this page.' }); }
   ANALYZING = true;
   var lib, page, L, busyEnd = window.__busy('Reading the layout…');   // stays up until the page reloads with the new plan
   lnote('Analyzing ' + file.name + '… reading the drawing', true);
-  loadPdf().then(function (l) { lib = l; return file.arrayBuffer(); })
+  return loadPdf().then(function (l) { lib = l; return file.arrayBuffer(); })
     .then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; })
     .then(function (pdf) { return pdf.getPage(1); })
     .then(function (p) { page = p; return pageRaw(lib, page, { A: 1, texts: 1, ink: 1, el: 1 }); })
@@ -163,16 +163,18 @@ window.__autoLayout = function (file, db, recId) {
       try { localStorage.removeItem(EMBED.lskey); localStorage.removeItem(EMBED.lskey + ':undo'); } catch (e) {}
       lnote('Done: ' + L.desks.length + ' seats. Loading the new plan… (reload the page if it does not appear)', true);
       setTimeout(function () { location.reload(); }, 900);
+      return { seats: L.desks.length };
     })
     .catch(function (e) {
       ANALYZING = false; busyEnd();
       var c = e && e.code;
       if (recId) db.collection('layouts').doc(recId).update({ status: 'waiting for Claude' }).catch(function () {});
-      lnote(c === 'nobrain' ? 'Reading a layout works on edenstardust.com (this page is a preview).'
+      var why = c === 'nobrain' ? 'Reading a layout works on edenstardust.com (this page is a preview).'
         : c === 'nodesks' ? 'No desks could be found in ' + file.name + '. Ask Claude to “process the new layout”.'
         : c === 'not_granted' ? 'Saving the plan needs edit access to this page.'
         : c === 'load' ? 'The PDF reader could not load. Check the connection and upload again.'
-        : 'The layout could not be analyzed automatically. Ask Claude to “process the new layout”.');
+        : 'The layout could not be analyzed automatically. Ask Claude to “process the new layout”.';
+      lnote(why); return { error: why };
     });
 };
 

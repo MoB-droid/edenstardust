@@ -132,6 +132,7 @@ def build_plan():
 PART_NOTES = {
     'head.html': 'page title, fonts',
     'style.css': 'all the editor styling',
+    '19zb-main-page.js': 'What the chat bar does instead of the other buttons: files, sending, sharing, scenarios, plans, view, each big step after a Confirm',
     '19za-main-chat.js': 'Chat bar (Nova): the box under Generate, its files, microphone and model picker, running what Claude asks for',
     'body.html': 'the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs',
     '01-layout-data.js': 'EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan)',

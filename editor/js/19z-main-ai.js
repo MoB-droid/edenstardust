@@ -486,5 +486,5 @@
       }
     };
     Object.keys(MORE).forEach(function (k) { eden[k] = MORE[k]; });
-    window.eden = eden;
+    window.eden = eden; window.__edenTeam = function (q) { var t = findTeam(q); return { id: t, name: nameOf(t) }; };
   })();

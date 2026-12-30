@@ -375,6 +375,24 @@
   function sharePeople() {
     return ready.then(function () { return sb.rpc('share_list', { p: planId }); }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
   }
+  // the same steps as My layouts and the share box, for the chat bar (update 96); the database decides who may do them
+  function told(r) { if (r.error) throw r.error; return r.data; }
+  window.__edenPlans = {
+    list: function () { return ready.then(function () { return sb.from('plans').select('id, title, seats, updated_at').order('updated_at', { ascending: false }); }).then(told).then(function (L) { return (L || []).map(function (p) { p.title = p.title || 'New floor'; return p; }); }); },
+    create: function () { return ready.then(function () { return sb.from('plans').insert({ title: 'New floor' }).select('id').single(); }).then(told).then(function (d) { return d.id; }); },
+    people: sharePeople, share: sharePlan,
+    role: function (e, r) { return sb.rpc('share_role', { p: planId, p_email: e, p_role: r }).then(told); },
+    unshare: function (e) { return sb.rpc('share_remove', { p: planId, p_email: e }).then(told); },
+    // the owner deletes the plan and its files; anyone else only takes it off their own list
+    remove: function () {
+      return ready.then(function () {
+        if (ROLE !== 'owner') return sb.auth.getSession().then(function (r) { return sb.rpc('share_remove', { p: planId, p_email: String(r.data.session.user.email).toLowerCase() }); }).then(told);
+        var at = uid + '/' + planId, box = sb.storage.from(BUCKET);
+        return box.list(at, { limit: 1000 }).then(function (r) { var f = (r && r.data) || []; return f.length ? box.remove(f.map(function (x) { return at + '/' + x.name; })) : null; })
+          .then(function () { return sb.from('plans').delete().eq('id', planId); }).then(told);
+      });
+    }
+  };
   document.addEventListener('DOMContentLoaded', function () {
     var wrap = document.getElementById('wrap'), sec = wrap && wrap.parentNode;
     if (!sec) return;

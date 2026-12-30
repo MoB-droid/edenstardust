@@ -828,4 +828,10 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .cb-bar .cb-send:hover { background: #333333; }
 .cb-bar button:disabled { opacity: .35; cursor: default; }
 .cb-bar .cb-mic.on { background: #E6C489; }
+.cb-note { color: #6E6E6E; font-size: 14px; }
+.cb-ask { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: #FFFFFF; border: 2px solid #E6C489; border-radius: 12px; }
+.cb-ask p { flex: 1 1 100%; overflow-wrap: anywhere; }
+.cb-ask button { min-height: 42px; padding: 6px 18px; font: inherit; font-weight: 600; color: #000000; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 8px; cursor: pointer; }
+.cb-ask .cb-yes { color: #FFFFFF; background: #000000; border-color: #000000; }
+.cb-ask button:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
 .edenchat [hidden] { display: none !important; }

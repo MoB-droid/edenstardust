@@ -43,29 +43,31 @@
   // Google Drive folder); the arrow next to it lists the places. The Drive part is in 20-main-downloads-drop.js.
   window.__layPickPC = function () { layfile.value = ''; layfile.click(); };
   document.getElementById('uplayout').addEventListener('click', function () { if (window.__upFrom) window.__upFrom('layout'); else window.__layPickPC(); });
-  layfile.addEventListener('change', function () {
-    var f = layfile.files && layfile.files[0]; if (!f) return;
+  layfile.addEventListener('change', function () { var f = layfile.files && layfile.files[0]; if (f) upLayout(f); });
+  // answers { seats } once the plan is read and saved (the page then loads again), or { error }
+  function upLayout(f) {
     var type = /[.]pdf$/i.test(f.name) ? 'application/pdf' : /[.]png$/i.test(f.name) ? 'image/png' : 'image/jpeg';
     var getAssets = window.claude && window.claude.use ? window.claude.use('assets') : Promise.resolve(null);
     layNote('Uploading ' + f.name + '…', true);
-    getAssets.then(function (a) {
-      if (!a) { layNote('Uploading a layout needs edit access to this page.'); return; }
+    return getAssets.then(function (a) {
+      if (!a) { layNote('Uploading a layout needs edit access to this page.'); return { error: 'Uploading a layout needs edit access to this page.' }; }
       return a.upload(f, { type: type }).then(function (r) {
         var isPdf = type === 'application/pdf', recId = 'a' + Date.now().toString(36);
         var rec = { asset: r.id, name: f.name, size: r.sizeBytes, at: new Date().toISOString(), status: isPdf ? 'analyzing' : 'waiting for Claude' };
         var go = function () {
-          if (isPdf) window.__autoLayout(f, db, recId);
-          else layNote('Layout received: ' + f.name + '. A picture cannot be read automatically: upload the plan as a PDF, or ask Claude to “process the new layout”.', true);
+          if (isPdf) return window.__autoLayout(f, db, recId);
+          layNote('Layout received: ' + f.name + '. A picture cannot be read automatically: upload the plan as a PDF, or ask Claude to “process the new layout”.', true);
         };
-        if (db) db.collection('layouts').doc(recId).set(rec).then(go, go);
-        else go();
+        return db ? db.collection('layouts').doc(recId).set(rec).then(go, go) : go();
       });
     }).catch(function (e) {
       var c = e && e.code;
-      layNote(c === 'too_large' ? 'That file is too large (20 MB max).' : c === 'not_granted' ? 'Uploading a layout needs edit access to this page.' : 'Could not upload the layout. Try again.');
+      var why = c === 'too_large' ? 'That file is too large (20 MB max).' : c === 'not_granted' ? 'Uploading a layout needs edit access to this page.' : 'Could not upload the layout. Try again.';
+      layNote(why); return { error: why };
     });
-  });
+  }
   // ---- Delete program: removes every team (one Undo step).
+  function wipeProgram() { batch(function () { teamIds.slice().forEach(function (t) { if (!store.deleted[t]) { shade(t, false); saveDeleted(t, true); } }); }); }
   document.getElementById('delprog').addEventListener('click', function (e) {
     e.stopPropagation();
     var wrap = this.parentNode, open = wrap.querySelector('.confirm');
@@ -74,7 +76,7 @@
     c.type = 'button'; c.className = 'confirm'; c.textContent = 'Are you sure?'; c.setAttribute('aria-label', 'Yes, delete the whole program');
     c.addEventListener('click', function (ev) {
       ev.stopPropagation(); closeConfirm();
-      batch(function () { teamIds.slice().forEach(function (t) { if (!store.deleted[t]) { shade(t, false); saveDeleted(t, true); } }); });
+      wipeProgram();
     });
     wrap.appendChild(c); placeConfirm(c, this); c.focus();
   });

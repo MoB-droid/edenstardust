@@ -358,14 +358,15 @@
       res.how = how; return res;
     });
   }
-  upfile.addEventListener('change', function () {
-    var file = upfile.files && upfile.files[0]; if (!file) return;
-    readSheets(file).then(function (sheets) {
+  upfile.addEventListener('change', function () { var f = upfile.files && upfile.files[0]; if (f) upProgram(f); });
+  // done when the program is in and seated
+  function upProgram(file) {
+    return readSheets(file).then(function (sheets) {
       var ask = brainProgram(file.name, sheets);
       if (ask) return ask.then(function (a) { if (!a) return; if (a.tabs) return loadTabs(a.tabs, file.name, false); addProgram(a.res, file.name, a.res.how); });
       var tabs = programTabs(sheets);
       if (tabs) return loadTabs(tabs, file.name, false);
       return readProgram(file.name, sheets).then(function (res) { if (res) addProgram(res, file.name, res.how); });
     }, function () { showErr('Could not read that file. Use .xlsx or .csv.'); });
-  });
+  }
 

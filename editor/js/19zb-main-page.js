@@ -1,0 +1,122 @@
+  // ---- The page's other buttons, for the chat bar (update 96, 30 Dec 2026): files, sending, sharing, scenarios, plans, view.
+  // Same steps as the buttons. What reaches other people, replaces or deletes waits for the person's own press on Confirm
+  // (yes(question, button)), so nothing written in a file or a sheet can do it. Not in window.eden: only the chat bar has them.
+  // file(name): a file the person added to the chat. leave(url): opened after the answer.
+  window.__edenPage = function (yes, file, leave) {
+    function no(t) { throw new Error(t); }
+    function plans() { return window.__edenPlans || no('This works on edenstardust.com.'); }
+    function low(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
+    function named(m) { return m.label || (m.id === 'm0' ? 'Start' : ''); }
+    function saved() { return window.__edenFlush ? window.__edenFlush() : Promise.resolve(); }
+    function scenario(q) {
+      if (tabsBusy) no('The program is still loading. Try again in a moment.');
+      var hit = MS.list.filter(function (m) { return low(named(m)) === low(q); }), all = MS.list.map(named).join(', ');
+      if (hit.length !== 1) no((hit.length ? 'More than one scenario is called "' : 'No scenario "') + q + '". Scenarios: ' + all);
+      return hit[0];
+    }
+    function show(id) { return id === MS.active ? Promise.resolve() : saved().then(function () { return new Promise(function (ok) { msShow(id, ok); }); }).then(msSave); }
+    function plan(q) {
+      return plans().list().then(function (L) {
+        var hit = L.filter(function (p) { return low(p.title) === low(q); }); if (!hit.length) hit = L.filter(function (p) { return low(q) && low(p.title).indexOf(low(q)) >= 0; });
+        if (hit.length !== 1) no((hit.length ? 'More than one plan matches "' : 'No plan "') + q + '". Plans: ' + (hit.length ? hit : L).map(function (p) { return p.title; }).join(', '));
+        return hit[0];
+      });
+    }
+    function mail(v) { v = String(v || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) no('A full email address is needed.'); return v; }
+    function rank(v) { v = low(v) || 'editor'; if (v !== 'editor' && v !== 'viewer') no('The rank is editor or viewer.'); return v; }
+    function sharing(e) { var m = String(e && e.message || e); no(/owner/.test(m) ? 'That is the owner of this plan.' : /not allowed/.test(m) ? 'This account may not do that on this plan. Only the owner changes or removes people.' : 'It did not work: ' + m); }
+    function linked() { if (!progSheet || !progSheet.id) no('This plan has no linked program yet. The button Linked program makes one.'); }
+    function files(what) {
+      var pic = function () { return makeLayoutPicture().then(function (b) { return { name: fileBase() + ' - layout.jpg', blob: b }; }); }, xls = function () { return makeProgramXlsx().then(function (b) { return { name: fileBase() + ' - program.xlsx', blob: b }; }); };
+      return Promise.all(what === 'picture' ? [pic()] : what === 'program' ? [xls()] : [pic(), xls()]);
+    }
+    var C = {
+      // files
+      uploadLayout: function (name) {
+        var f = file(name); if (!/[.]pdf$/i.test(f.name)) no('A floor plan is read from a PDF. A picture or another file cannot be read as a floor plan.');
+        return (LAYOUT && LAYOUT.img ? yes('Replace the floor plan with ' + f.name + '? The seating in every scenario starts again.', 'Replace') : Promise.resolve()).then(function () { return upLayout(f); }).then(function (r) {
+          if (!r || r.error) no((r && r.error) || 'The layout could not be read.');
+          try { sessionStorage.setItem('eden-chat-note', JSON.stringify([window.__edenPlanId || '', 'The new floor plan is in: ' + r.seats + ' seats.'])); } catch (e) {}
+          return { did: 'The floor plan ' + f.name + ' is in, the page opens again now', seats: r.seats };
+        });
+      },
+      uploadProgram: function (name) {
+        var f = file(name); if (!/[.](xlsx|xlsm|xls|csv|txt)$/i.test(f.name)) no('A program is an Excel or CSV file.');
+        var full = teamIds.some(function (t) { return !store.deleted[t]; });
+        return (full ? yes('Add the teams of ' + f.name + ' to this plan? Everyone is seated again. A file with several tabs fills a scenario for each tab.', 'Add') : Promise.resolve()).then(function () {
+          showErr(''); progNote(''); return upProgram(f);
+        }).then(function () { return suggestDone; }).then(saved).then(function () {
+          var t = document.getElementById('prognote').textContent, m = document.getElementById('messymsg'), e = document.getElementById('saveerr');
+          if (m && !m.hidden) no(m.textContent.trim().slice(0, 300)); if (e && !e.hidden && e.textContent.trim()) no(e.textContent.trim().slice(0, 300));
+          return window.eden.report().then(function (r) { r.did = [t || 'The file was read']; return r; });
+        });
+      },
+      fromDrive: function (what) {
+        var k = low(what) === 'layout' ? 'layout' : 'program'; if (!onSite()) no('Google Drive works on edenstardust.com.');
+        return yes('Choose the ' + (k === 'layout' ? 'floor plan' : 'program') + ' from Google Drive.' + (k === 'layout' && LAYOUT && LAYOUT.img ? ' It replaces the floor plan, and the seating starts again.' : ''), 'Choose').then(function () { pickFromDrive(k, false); return { did: 'The Google Drive window is open. The person chooses the file there; the page then reads it by itself.' }; });
+      },
+      // the linked program
+      writeSheet: function () {
+        linked(); return yes('Write this plan into the linked program? What is in the sheet will be changed.', 'Write').then(function () { return writeEden(true); }).then(function (r) { if (!r) no('There is no program to write yet.'); return { did: 'The linked program is updated', tabs: r.tabs, rows: r.rows }; }, function (e) { throw e instanceof Error ? e : new Error(progWhy(e)); });
+      },
+      openSheet: function () { linked(); return yes('The linked program opens in a new tab.', 'Open').then(function () { document.getElementById('progtab').click(); return { did: 'Opened the linked program' }; }); },
+      // sending
+      send: function (what, where) {
+        what = low(what) || 'both'; where = low(where) || 'computer';
+        if (['picture', 'program', 'both'].indexOf(what) < 0) no('Send "picture", "program" (Excel) or "both".');
+        if (!LAYOUT || !LAYOUT.img) no('There is no floor plan yet.');
+        var kind = what === 'picture' ? 'layout' : 'program', words = { picture: 'the layout picture', program: 'the program (Excel)', both: 'the layout picture and the program (Excel)' }[what];
+        if (where === 'computer') return files(what).then(function (L) { return L.reduce(function (p, f) { return p.then(function () { return downloadFile(f.name, f.blob); }); }, Promise.resolve()).then(function () { return { did: 'Downloaded to this computer', files: L.map(function (f) { return f.name; }) }; }); });
+        if (where !== 'drive' && where !== 'apps') no('Send to "computer", "drive" or "apps".');
+        if (!onSite()) no('This works on edenstardust.com.');
+        if (where === 'apps') {
+          if (what === 'program') no('Apps take "picture" or "both".');
+          return yes('Send ' + words + ' with WhatsApp, Mail or another app?', 'Send').then(function () { saveDest(kind, { to: 'app', folder: destOf(kind).folder || null }); sendNow(kind); return { did: 'The share menu opens. The person picks the app and who gets it there.' }; });
+        }
+        var to = destOf(kind).folder || lastFolder();
+        if (!to) return yes('Choose the Google Drive folder for ' + words + '.', 'Choose').then(function () { pickFolder(kind, what !== 'program'); return { did: 'The Google Drive window is open. ' + (what === 'program' ? 'Once a folder is chosen, ask again.' : 'The files are saved in the folder the person chooses there.') }; });
+        return yes('Save ' + words + ' in the Google Drive folder "' + to.name + '"?', 'Save').then(function () {
+          saveDest(kind, { to: 'drive', folder: to }); window.__driveWarm(kind); return files(what);
+        }).then(function (L) { L.forEach(function (f) { window.__driveSave(f.name, f.blob, kind); }); return { did: 'Saving to Google Drive has started. The page says when it is done.', folder: to.name, files: L.map(function (f) { return f.name; }) }; });
+      },
+      // sharing
+      sharedWith: function () { return plans().people().catch(sharing); },
+      share: function (email, role) { email = mail(email); role = rank(role); plans(); return yes('Share this plan with ' + email + ' as ' + role + (role === 'editor' ? ' (can change it)' : ' (can only look)') + '? They get an email with a link.', 'Share').then(function () { return plans().share(email, role).catch(sharing); }).then(function (r) {
+        return plans().people().then(function (L) { var x = L.filter(function (y) { return low(y.email) === low(email); })[0]; return { did: 'Shared with ' + email, rank: x ? x.role : role, emailed: !!(r && r.mailed) }; }, function () { return { did: 'Shared with ' + email, emailed: !!(r && r.mailed) }; }); }); },
+      changeRank: function (email, role) { return member(email).then(function (e) { role = rank(role); return yes('Make ' + e + ' ' + (role === 'editor' ? 'an editor (can change the plan)?' : 'a viewer (can only look)?'), 'Change').then(function () { return plans().role(e, role).catch(sharing); }).then(function () { return { did: e + ' is now ' + role }; }); }); },
+      stopSharing: function (email) { return member(email).then(function (e) { return yes('Stop sharing this plan with ' + e + '?', 'Stop sharing').then(function () { return plans().unshare(e).catch(sharing); }).then(function () { return { did: 'No longer shared with ' + e }; }); }); },
+      // scenarios
+      openScenario: function (name) { var m = scenario(name); return show(m.id).then(function () { return window.eden.report(); }).then(function (r) { r.did = ['Opened ' + named(m)]; return r; }); },
+      renameScenario: function (name, to) { var m = scenario(name), v = String(to || '').replace(/\s+/g, ' ').trim().slice(0, 60), old = named(m); if (!v) no('Give the new name.'); if (MS.list.some(function (x) { return x !== m && low(named(x)) === low(v); })) no('There is already a scenario "' + v + '".'); m.label = v; msRender(); return msSave().then(function () { return { did: 'Renamed ' + old + ' to ' + v }; }); },
+      deleteScenario: function (name) {
+        var m = scenario(name), n = named(m); if (m.id === 'm0') no('The first scenario cannot be deleted.');
+        return yes('Delete the scenario "' + n + '"? This cannot be undone.', 'Delete').then(function () {
+          var i = MS.list.map(function (x) { return x.id; }).indexOf(m.id); return m.id === MS.active ? show(MS.list[i - 1] ? MS.list[i - 1].id : 'm0') : null;
+        }).then(function () { return msDrop(m.id); }).then(saved).then(function () { return { did: 'Deleted the scenario ' + n, shown: named(MS.list.filter(function (x) { return x.id === MS.active; })[0] || {}) }; });
+      },
+      // plans
+      plans: function () { return plans().list().then(function (L) { return L.map(function (p) { return { title: p.title, seats: p.seats, changed: p.updated_at, open: p.id === window.__edenPlanId }; }); }); },
+      openPlan: function (title) { return plan(title).then(function (p) { if (p.id === window.__edenPlanId) return { did: 'This plan is already open' }; leave('plan.html?id=' + encodeURIComponent(p.id)); return { did: p.title + ' opens after your answer' }; }); },
+      newPlan: function () { return plans().create().then(function (id) { leave('plan.html?id=' + encodeURIComponent(id)); return { did: 'A new, empty plan is made. It opens after your answer; the floor plan (PDF) is added there.' }; }); },
+      renamePlan: function (title) { var v = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!v) no('Give the new title.'); saveTitle(v); return saved().then(function () { return { did: 'The plan is now called ' + v }; }); },
+      deleteProgram: function () { return yes('Delete the whole program (every team) of this scenario?', 'Delete').then(function () { wipeProgram(); syncAdded(); paint(); relayout(); return saved(); }).then(function () { return window.eden.report(); }).then(function (r) { r.did = ['Deleted the whole program. The curved arrow (Undo) brings it back.']; return r; }); },
+      deletePlan: function () {
+        var P = plans(), mine = window.__edenRole === 'owner', t = titleVal || ltitle.dataset.def;
+        return yes(mine ? 'Delete the plan "' + t + '" for you and everyone it is shared with? This cannot be undone.' : 'Remove the plan "' + t + '" from your list? Everyone else keeps it.', mine ? 'Delete' : 'Remove').then(saved).then(function () { return P.remove(); }).then(function () { leave('/'); return { did: mine ? 'The plan is deleted' : 'The plan is off the list' }; });
+      },
+      // the view: nothing is changed
+      zoom: function (n) { var b = document.getElementById(low(n) === 'fit' || +n === 1 ? 'z1' : +n === 2 ? 'z2' : +n === 3 ? 'z3' : '') || no('Zoom is "fit", 2 or 3.'); b.click(); return Promise.resolve({ did: 'Zoom ' + b.textContent }); },
+      flags: function (on) { on = on !== false && low(on) !== 'off' && low(on) !== 'hide'; var b = document.getElementById('flagtog'); if (b.disabled) no('This plan has no flags.'); if (flagsShown() !== on) b.click(); return Promise.resolve({ did: 'Flags are ' + (on ? 'shown' : 'hidden') }); },
+      show: function (what) {
+        var w = low(what), s = { 'free seats': 'free', 'available seats': 'free', 'used seats': 'used', 'all seats': 'total' }[w], r = w.match(/^(?:room\s*)?r\s*(\d+)$/), T = null;
+        if (r && !ROOMS.some(function (o) { return o.n === 'R' + r[1]; })) no('No room R' + r[1] + '.');
+        if (w && w !== 'nothing' && !s && !r) T = window.__edenTeam(what);
+        Object.keys(SHADED).forEach(function (t) { shade(t, false); });
+        ROOM_SEL = r ? 'R' + r[1] : null; roomHi(ROOM_SEL); document.querySelectorAll('#summ .rchip').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.room === ROOM_SEL ? 'true' : 'false'); });
+        TYHI = s ? { t: 'all', k: s } : null; paintTyHi(); if (T) shade(T.id, true);
+        return Promise.resolve({ did: T || r || s ? 'Marked on the plan: ' + (T ? T.name : r ? ROOM_SEL : w) : 'Nothing is marked now' });
+      }
+    };
+    function member(email) { email = mail(email); return plans().people().catch(sharing).then(function (L) { var x = L.filter(function (y) { return low(y.email) === low(email); })[0]; if (!x) no('The plan is not shared with ' + email + '.'); if (x.role === 'owner') no('That is the owner of this plan.'); return x.email; }); }
+    return C;
+  };
