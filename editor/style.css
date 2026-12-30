@@ -813,16 +813,19 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .cb-state { color: #6E6E6E; font-size: 14px; }
 .cb-files { display: flex; flex-wrap: wrap; gap: 6px; }
 .cb-file { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-size: 14px; color: #000000; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
-.cb-bar { display: flex; align-items: flex-end; gap: 4px; padding: 5px; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 27px; }
-.cb-bar:focus-within { outline: 2px solid #E6C489; outline-offset: 0; }
+.cb-bar { display: flex; align-items: flex-end; gap: 4px; padding: 5px; background: #FFFFFF; border: 1px solid #000000; border-radius: 27px; }
+.cb-bar:focus-within { box-shadow: 0 0 0 1px #000000; }
 .cb-bar textarea { flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 42px; padding: 10px 4px; border: 0; outline: none; resize: none; background: none; font: inherit; line-height: 22px; color: #000000; }
-.cb-bar textarea::placeholder { color: #6E6E6E; }
+.cb-bar textarea::placeholder { color: #000000; opacity: 1; }
 .cb-bar button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #000000; cursor: pointer; }
 .cb-bar button svg { width: 21px; height: 21px; }
 .cb-bar button:hover { background: #F6EAD3; }
 .cb-bar button:focus-visible { outline: 2px solid #000000; outline-offset: 1px; }
-.cb-pick { flex: none; height: 42px; padding: 0 4px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: #000000; cursor: pointer; }
-.cb-pick:hover { background: #F6EAD3; }
+/* the model's name shows only in the list, once the arrow is pressed (the user 30 Dec 2026, update 102) */
+.cb-pick { flex: none; box-sizing: border-box; width: 36px; height: 42px; padding: 0; border: 0; border-radius: 8px; appearance: none; -webkit-appearance: none; font: inherit; font-size: 14px; color: transparent; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.cb-pick option { color: #000000; background: #FFFFFF; }
+.cb-pick:hover { background-color: #F6EAD3; }
 .cb-pick:focus-visible { outline: 2px solid #000000; }
 .cb-bar .cb-send { background: #000000; color: #FFFFFF; }
 .cb-bar .cb-send:hover { background: #333333; }
