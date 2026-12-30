@@ -5,7 +5,7 @@
     var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
     var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
-    var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
+    var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sendPdf', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
       'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show'];   // update 96: 19zb-main-page.js
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';

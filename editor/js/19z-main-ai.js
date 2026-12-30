@@ -421,6 +421,16 @@
           return { tab: t.tab, tabs: t.tabs, edited_since_last_read: t.edited, rows: used, free_seats: Math.max(0, rows.length - hi - 1 - used.length) };
         });
       },
+      // the uploaded floor plan (PDF) in the person's own Eden folder on Google Drive; only made there when asked for
+      floorPlanPdf: function (email) {
+        return command(function () {
+          return sheetsCall('pdf', Object.assign({ title: titleVal || (LAYOUT && LAYOUT.heading) || '' }, email ? { email: email } : {})).then(function (r) {
+            return { did: 'The floor plan (PDF) is in the Eden folder on Google Drive' + (email ? ', and shared with ' + email : ''), link: r.url, emailed: !!(r.isNew || email) };
+          }, function (e) {
+            var k = e && e.error; throw new Error(k === 'nopdf' ? 'This plan has no floor plan PDF.' : k === 'plan' ? 'Only the owner of the plan can send its floor plan.' : k === 'nova' ? 'The Eden folder is part of the Nova subscription.' : k === 'email' ? 'A full email address is needed.' : k === 'nosite' ? 'This works on edenstardust.com.' : 'Google Drive did not answer. Try again.');
+          });
+        });
+      },
       useSheet: function (tab) {
         return command(function () {
           var b = before(), N, t;

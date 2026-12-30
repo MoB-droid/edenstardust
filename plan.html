@@ -6904,6 +6904,16 @@ function MAIN() {
           return { tab: t.tab, tabs: t.tabs, edited_since_last_read: t.edited, rows: used, free_seats: Math.max(0, rows.length - hi - 1 - used.length) };
         });
       },
+      // the uploaded floor plan (PDF) in the person's own Eden folder on Google Drive; only made there when asked for
+      floorPlanPdf: function (email) {
+        return command(function () {
+          return sheetsCall('pdf', Object.assign({ title: titleVal || (LAYOUT && LAYOUT.heading) || '' }, email ? { email: email } : {})).then(function (r) {
+            return { did: 'The floor plan (PDF) is in the Eden folder on Google Drive' + (email ? ', and shared with ' + email : ''), link: r.url, emailed: !!(r.isNew || email) };
+          }, function (e) {
+            var k = e && e.error; throw new Error(k === 'nopdf' ? 'This plan has no floor plan PDF.' : k === 'plan' ? 'Only the owner of the plan can send its floor plan.' : k === 'nova' ? 'The Eden folder is part of the Nova subscription.' : k === 'email' ? 'A full email address is needed.' : k === 'nosite' ? 'This works on edenstardust.com.' : 'Google Drive did not answer. Try again.');
+          });
+        });
+      },
       useSheet: function (tab) {
         return command(function () {
           var b = before(), N, t;
@@ -6978,7 +6988,7 @@ function MAIN() {
     var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
     var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
-    var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
+    var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sendPdf', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
       'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show'];   // update 96: 19zb-main-page.js
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';
@@ -7211,6 +7221,10 @@ function MAIN() {
         return yes('Save ' + words + ' in the Google Drive folder "' + to.name + '"?', 'Save').then(function () {
           saveDest(kind, { to: 'drive', folder: to }); window.__driveWarm(kind); return files(what);
         }).then(function (L) { L.forEach(function (f) { window.__driveSave(f.name, f.blob, kind); }); return { did: 'Saving to Google Drive has started. The page says when it is done.', folder: to.name, files: L.map(function (f) { return f.name; }) }; });
+      },
+      sendPdf: function (email) {
+        var to = email == null || email === '' ? '' : mail(email);
+        return (to ? yes('Share the floor plan (PDF) with ' + to + '? Google emails them a link.', 'Share') : Promise.resolve()).then(function () { return window.eden.floorPlanPdf(to); });
       },
       // sharing
       sharedWith: function () { return plans().people().catch(sharing); },

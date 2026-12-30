@@ -79,6 +79,10 @@
           saveDest(kind, { to: 'drive', folder: to }); window.__driveWarm(kind); return files(what);
         }).then(function (L) { L.forEach(function (f) { window.__driveSave(f.name, f.blob, kind); }); return { did: 'Saving to Google Drive has started. The page says when it is done.', folder: to.name, files: L.map(function (f) { return f.name; }) }; });
       },
+      sendPdf: function (email) {
+        var to = email == null || email === '' ? '' : mail(email);
+        return (to ? yes('Share the floor plan (PDF) with ' + to + '? Google emails them a link.', 'Share') : Promise.resolve()).then(function () { return window.eden.floorPlanPdf(to); });
+      },
       // sharing
       sharedWith: function () { return plans().people().catch(sharing); },
       share: function (email, role) { email = mail(email); role = rank(role); plans(); return yes('Share this plan with ' + email + ' as ' + role + (role === 'editor' ? ' (can change it)' : ' (can only look)') + '? They get an email with a link.', 'Share').then(function () { return plans().share(email, role).catch(sharing); }).then(function (r) {
