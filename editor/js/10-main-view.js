@@ -30,8 +30,10 @@ function MAIN() {
     if (window.__placeFlagTog) window.__placeFlagTog();   // the flag button sits under View
   }
   // the top bar: on wide screens in the band above the right panel, level with the layout title, right edges lined up
-  // with the panel; on narrow screens at the top of the right panel, in the flow
-  var tb = document.getElementById('topbar');
+  // with the panel; on narrow screens at the top of the right panel, in the flow.
+  // with the panel. Share and Send stand at the end of the title band, where My layouts was; AI and My layouts make room
+  // to their left, so the upload buttons have the panel's whole width (the user 30 Dec 2026, update 104)
+  var tb = document.getElementById('topbar'), sg = tb && tb.querySelector('.sendgrp');
   function placeTop() {
     if (!tb) return;
     // kept inside the left section (main's own children must stay the two sections: many rules use :first-child / :last-child)
@@ -42,8 +44,9 @@ function MAIN() {
       var op = tb.offsetParent || ls, mr = op.getBoundingClientRect(), r = rs.getBoundingClientRect(), b = br.getBoundingClientRect();
       tb.style.right = (mr.right - r.right) + 'px'; tb.style.left = (r.left - mr.left) + 'px';   // the bar spans the right panel's width, edges lined up (the user 29 Nov 2026)
       tb.style.top = (b.top - mr.top + (b.height - tb.offsetHeight) / 2) + 'px';
+      if (sg) { sg.style.right = (tb.getBoundingClientRect().right - b.right) + 'px'; br.style.paddingRight = sg.offsetWidth ? sg.offsetWidth + 14 + 'px' : ''; }
     } else if (rs) {
-      tb.classList.remove('ontop'); tb.style.top = tb.style.right = tb.style.left = '';
+      tb.classList.remove('ontop'); tb.style.top = tb.style.right = tb.style.left = ''; if (sg) sg.style.right = ''; if (br) br.style.paddingRight = '';
       var tr = rs.querySelector(':scope > .totrow'); if (tb.parentNode !== rs) rs.insertBefore(tb, tr ? tr.nextSibling : rs.firstChild);   // after the hidden totals row (it must stay first)
     }
   }
@@ -51,6 +54,7 @@ function MAIN() {
   placeZoom(); window.addEventListener('resize', placeZoom); setTimeout(placeZoom, 300); setTimeout(placeZoom, 2000);
   if (window.ResizeObserver) new ResizeObserver(placeZoom).observe(wrap);
   if (window.ResizeObserver && tb) new ResizeObserver(placeTop).observe(document.querySelector('main > section.stack:last-child'));   // the bar follows the panel (More / Less)
+  if (window.ResizeObserver && sg) new ResizeObserver(placeTop).observe(sg);   // the share button comes a moment later
   window.__applyZoom = applyZoom;
   // Wide screens: the PROGRAM title starts at 1/3 of the screen height + 2.3 cm (87 px) (totals and Suggest stay at the top).
   // totals line: font size chosen so the whole line spans the width above the PROGRAM table

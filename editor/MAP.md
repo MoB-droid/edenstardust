@@ -10,7 +10,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 4 | page title, fonts |  |
-| 2 | `style.css` | 868 | all the editor styling |  |
+| 2 | `style.css` | 875 | all the editor styling |  |
 | 3 | `body.html` | 81 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 535 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, shellPoly, cropToShell, coreWhite, planRGB, cementBoxes, polyOf, corePoly, polyCtr, inPolyXY, nearOn, polyGap, roomNumbers, drawRooms, roomHi, mvTransform, fmAttrs, newDesk, newDeskNos, furnOf, addedFurn, offPlan, chairAt, syncNewDesks, deskSvg, paintPatches, furnSvg, rect, movable, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
@@ -20,7 +20,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 9 | `js/07-osh.js` | 45 | OSH = open space hidden (rules C2 23-25) | oshFromPage, oshFlags, seatRange, backfillOsh |
 | 10 | `js/08-elements.js` | 30 | C3 element inventory (set by the user 25 Nov 2026) | elOfPage, backfillElements |
 | 11 | `js/09-shell.js` | 180 | The building's shell and core, read from the plan picture, for placing team markers | buildingShell, backfillShell, clearOldSeating |
-| 12 | `js/10-main-view.js` | 158 | MAIN starts here: zoom, fit, pan, row and desk highlight | MAIN, fitWidth, applyZoom, placeZoom, placeTop, fitTotals, fitSitTitle, alignTotalsTop, alignProgram, deskOfRow, rowOfDesk, hi, endPan |
+| 12 | `js/10-main-view.js` | 162 | MAIN starts here: zoom, fit, pan, row and desk highlight | MAIN, fitWidth, applyZoom, placeZoom, placeTop, fitTotals, fitSitTitle, alignTotalsTop, alignProgram, deskOfRow, rowOfDesk, hi, endPan |
 | 13 | `js/11-main-edit-save.js` | 301 | drag a person, desk click, undo history, painting names and totals, save to the database, shading | dropDeskAt, deskClick, setOpen, keepHist, batch, pushStep, clone, cap, paint, paintEds, paintDeskNames, paintTeamNames, paintFlags, paintTotal, showErr, save, paintShade, shade, shadeTeam |
 | 14 | `js/12-main-teams-markers.js` | 622 | teams: moving, added teams, seat types (single, OSH), flag answers, team markers and where they may stand | moveOf, ctr, needOf, addedIds, esc, personRow, syncAdded, deskGeom, liveDesks, refreshDesks, benchOf, pruneBenches, benchFill, isSingleDesk, rowSingle, isOshDesk, rowHidden, roomType, autoType, answerFlag, placeFlagTog, captureKinds, markerBase, leadBase, setLabels, resetMarker, placeOutside, fitView, readShell, paintFloor, paintOutlines, outerBox, cellAt, nearDesk, inCore, spacesOf, walkOut, shellSpot, spreadMarkers, svgBox, hitsBuilding, hitsBox, clearMarkers |
 | 15 | `js/13-main-parked-relayout.js` | 444 | parked markers of unseated teams, relayout (redraws everything after a change), seat summary per type | loadInk, parkMarkers, infoCols, relayout, paintTyHi, renderSummary |

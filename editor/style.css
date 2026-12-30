@@ -866,3 +866,10 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .tl-ask .tl-yes { background: #000000; color: #FFFFFF; }
 .tl-ask button:disabled { opacity: .55; cursor: wait; }
 .tl-ask button:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+/* Share and Send at the end of the title band; the upload buttons over the whole panel (update 104) */
+.topbar.ontop .sendgrp { position: absolute; top: 50%; transform: translateY(-50%); }
+.topbar.ontop #chg-program, .topbar.ontop .eden-share.inrow { width: 44px !important; }
+.topbar .rgrp #careers, .topbar.ontop .rgrp #careers { flex: 1 1 0 !important; }
+/* a phone: the bar takes two lines instead of running off the screen */
+@media (max-width: 560px) { .topbar:not(.ontop) { flex-wrap: wrap; } .topbar:not(.ontop) .ctrl-right { flex: 1 1 100%; min-width: 0; } .topbar:not(.ontop) .rgrp { flex-wrap: wrap; } .topbar:not(.ontop) .rgrp .progbtns.linkprog { flex: 1 1 100% !important; } .topbar:not(.ontop) .rgrp .sheetwrap.laysplit { flex: 1 1 88px !important; } .topbar:not(.ontop) .rgrp #careers { flex: 1 1 70px !important; } }
+#careers.tip::after { white-space: normal; width: 260px; text-align: left; top: calc(100% + 6px); bottom: auto; }
