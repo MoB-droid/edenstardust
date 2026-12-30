@@ -804,3 +804,28 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
   .progwide #srows .px { max-width: 90px; }
 }
 @media (min-width: 1200px) and (max-width: 1999px) { .topbar.ontop .rgrp .laysplit .srcic { display: none; } }
+/* Chat bar (update 92): Nova, under Generate; the bar of the Claude app in this page's colours */
+.edenchat { margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font: 400 16px/1.4 "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif; color: #000000; }
+.edenchat p { margin: 0; }
+.cb-log { max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.cb-log p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cb-me { justify-self: end; max-width: 85%; padding: 6px 12px; background: #F6EAD3; border-radius: 14px; }
+.cb-state { color: #6E6E6E; font-size: 14px; }
+.cb-files { display: flex; flex-wrap: wrap; gap: 6px; }
+.cb-file { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-size: 14px; color: #000000; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+.cb-bar { display: flex; align-items: flex-end; gap: 4px; padding: 5px; background: #FFFFFF; border: 1px solid #E6C489; border-radius: 27px; }
+.cb-bar:focus-within { outline: 2px solid #E6C489; outline-offset: 0; }
+.cb-bar textarea { flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 42px; padding: 10px 4px; border: 0; outline: none; resize: none; background: none; font: inherit; line-height: 22px; color: #000000; }
+.cb-bar textarea::placeholder { color: #6E6E6E; }
+.cb-bar button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #000000; cursor: pointer; }
+.cb-bar button svg { width: 21px; height: 21px; }
+.cb-bar button:hover { background: #F6EAD3; }
+.cb-bar button:focus-visible { outline: 2px solid #000000; outline-offset: 1px; }
+.cb-pick { flex: none; height: 42px; padding: 0 4px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: #000000; cursor: pointer; }
+.cb-pick:hover { background: #F6EAD3; }
+.cb-pick:focus-visible { outline: 2px solid #000000; }
+.cb-bar .cb-send { background: #000000; color: #FFFFFF; }
+.cb-bar .cb-send:hover { background: #333333; }
+.cb-bar button:disabled { opacity: .35; cursor: default; }
+.cb-bar .cb-mic.on { background: #E6C489; }
+.edenchat [hidden] { display: none !important; }

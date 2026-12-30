@@ -109,7 +109,7 @@ def build_plan():
     # load Supabase and the shim before the app's own script
     s = swap(s, '<title>Seat Plan</title>',
              '<title>Seat Plan · EdenStardust</title>\n'
-             f'<script src="{SUPABASE_JS}"></script>\n<script src="/js/logo-menu.js"></script>\n<script src="/js/eden-shim.js"></script>')
+             f'<script src="{SUPABASE_JS}"></script>\n<script src="/js/logo-menu.js"></script>\n<script src="/js/eden-shim.js"></script>\n<script src="/js/eden-connector.js"></script>')
     # each plan keeps its own unsaved edits and undo history in the browser
     s = swap(s, 'LS = "edits:Seat Plan"', 'LS = (window.__edenLS || "edits:Seat Plan")')
     s = re.sub(r'(var EMBED = \{.*?\};\n)', r'\1if (window.__edenLS) EMBED.lskey = window.__edenLS;\n', s, count=1, flags=re.S)
@@ -132,6 +132,7 @@ def build_plan():
 PART_NOTES = {
     'head.html': 'page title, fonts',
     'style.css': 'all the editor styling',
+    '19za-main-chat.js': 'Chat bar (Nova): the box under Generate, its files, microphone and model picker, running what Claude asks for',
     'body.html': 'the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs',
     '01-layout-data.js': 'EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan)',
     '10-main-view.js': 'MAIN starts here: zoom, fit, pan, row and desk highlight',

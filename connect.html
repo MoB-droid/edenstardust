@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap">
+<link rel="stylesheet" href="/page.css">
+<title>Connect Claude · EdenStardust</title>
+</head>
+<body>
+<main>
+  <a class="home" href="/"><img src="logo.png" alt="">EdenStardust</a>
+  <div class="card">
+  <h1>Connect Claude</h1>
+  <p id="state" role="status">Checking…</p>
+  <ul id="what" hidden>
+    <li>Claude can see and change your seat plans, as you can.</li>
+    <li>Each request makes a new scenario. Your earlier one stays.</li>
+    <li>To stop it, disconnect EdenStardust in Claude.</li>
+  </ul>
+  <p class="row acts"><button type="button" id="yes" hidden>Allow</button><button type="button" id="no" class="plain" hidden>Cancel</button><a id="signin" href="/" target="_blank" hidden>Sign in to EdenStardust</a></p>
+  </div>
+  <footer><a href="/">Home</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
+<script src="/js/logo-menu.js"></script>
+<script src="/js/connect.js"></script>
+</body>
+</html>
