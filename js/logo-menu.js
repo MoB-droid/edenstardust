@@ -153,6 +153,7 @@
       ['Send feedback', null, feedback, true],
       ['Contact', null, contact],
       null,
+      ['Subscriptions', '/subscriptions.html'],
       ['About', '/about.html'],
       ['Privacy Policy', '/privacy.html'],
       ['Terms of Service', '/terms.html'],

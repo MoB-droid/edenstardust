@@ -47,3 +47,21 @@ button.plain:hover { background: #F6EAD3; }
 .sub .mine { margin: auto 0 0; padding: 6px 12px; background: #F6EAD3; border-radius: 8px; font-weight: 600; }
 .sub button { margin-top: auto; }
 .ask { margin-top: 20px; }
+/* Subscriptions side by side (update 94) */
+main.wide { max-width: 860px; }
+.cmp { width: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.3; }
+.cmp td, .cmp thead th { width: 21%; padding: 12px 6px; text-align: center; }
+.cmp thead td, .cmp tbody th { width: auto; }
+.cmp thead th { font-size: 1.2em; font-weight: 600; vertical-align: bottom; }
+.cmp thead img { display: block; width: 64px; height: 64px; margin: 0 auto 6px; }
+.cmp small { display: block; font-size: 16px; font-weight: 400; color: #6E6E6E; }
+.cmp tbody tr { border-top: 1px solid #E6C489; }
+.cmp tbody th { display: flex; gap: 14px; align-items: flex-start; padding: 12px 8px 12px 0; text-align: left; font-weight: 400; }
+.cmp b { font-weight: 600; }
+.cmp .ic { flex: none; width: 28px; height: 28px; }
+.cmp .yes { width: 26px; height: 26px; vertical-align: middle; }
+.cmp .no { color: #6E6E6E; }
+.cmp .nova { background: #FBF5EA; }
+.cmp thead .nova { border-radius: 12px 12px 0 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 560px) { .card { padding: 16px; } .cmp .ic { display: none; } .cmp td, .cmp thead th { font-size: 16px; padding: 10px 3px; } .cmp thead img { width: 48px; height: 48px; } }
