@@ -6431,6 +6431,30 @@ function MAIN() {
         return show(q.of).then(function () { progNote('Offer declined. Your arrangement did not change; Refresh still brings the sheet in.'); return clear(); });
       });
     }
+    // The chat bar and the connector (update 95): the linked program read as it is now, and brought into the scenario shown
+    // the way an offer is (as few people as possible change desk). The tab: named, else the one of the scenario this one was
+    // copied from. The sheet itself is never written here.
+    window.__novaSheet = {
+      read: function (name) {
+        if (!progSheet || !progSheet.id || (progSheet.plan && progSheet.plan !== (window.__edenPlanId || ''))) return Promise.reject(new Error('This plan has no linked program yet. The button Linked program makes one.'));
+        return sheetsCall('readtabs', { id: progSheet.id }).then(function (r) {
+          var S = r.sheets || [], at = MS.active, w = String(name || '').trim().toLowerCase(), all = S.map(function (s) { return s.name; }).join(', '), t = null;
+          if (w) t = S.filter(function (s) { return String(s.name).trim().toLowerCase() === w; })[0];
+          else for (var i = 0; !t && at && i < 50; i++) { t = tabOf(S, at); at = (window.__msFrom || {})[at]; }
+          if (!t && !w && S.length === 1) t = S[0];
+          if (!t) throw new Error((w ? 'The linked program has no tab "' + name + '".' : 'No tab of the linked program belongs to this scenario. Name one.') + ' Tabs: ' + all);
+          return { tab: t.name, rows: t.rows || [], tabs: S.map(function (s) { return s.name; }), edited: r.hash !== progSheet.hash };
+        }, function (e) { throw new Error(progWhy(e)); });
+      },
+      use: function (t) {
+        // asked for by name, so the sheet wins everywhere (as the button Update linked program), not only what is new in it
+        return ask(null, t.rows).then(function (o) {
+          if (!o || o.error) throw new Error('The linked program could not be read as a program. Nothing was changed.');
+          if (o.changes.length) apply(o.teams);
+          return { changes: o.changes.map(function (c) { return c.say; }), moved: o.moved || 0, short: o.short || 0 };
+        });
+      }
+    };
     window.__novaLook = function () { clearTimeout(later); later = setTimeout(function () { look(true); }, 2500); };
     window.__novaPaint = function () { if (offer && !working) { if (MS.active !== offer.of && !(gold() && gold().id === MS.active)) { offer = null; window.__novaLook(); } paint(); } else if (on && !offer) window.__novaLook(); };
     if (!window.__edenNova) return;
@@ -6643,6 +6667,8 @@ function MAIN() {
             'eden.addTeam(name, seats, nextTo)': 'a new team on free seats, next to another team if named',
             'eden.renameTeam(team, name)': 'a new name for a team',
             'eden.removeTeam(team)': 'take a team out; its seats become free',
+            'eden.sheet(tab)': 'the linked program (Google Sheet) as it is now, also what is not in the plan yet; without tab, the one of this scenario (Nova)',
+            'eden.useSheet(tab)': 'bring the linked program into the scenario shown; as few people as possible change desk (Nova)',
             'eden.generate()': 'press Generate (a new seating of every team)',
             'eden.undo()': 'undo the last change'
           },
@@ -6840,6 +6866,7 @@ function MAIN() {
         return settle({ did: o.did, before: b }, false).then(function (r) { if (o.seat) r.seat = +o.seat; return r; });
       });
     }
+    function novaSheet() { return Promise.resolve(window.__edenNova).then(function (yes) { if (!yes || !window.__novaSheet) throw new Error('Reading the linked program here is part of the Nova subscription.'); return window.__novaSheet; }); }
     var MORE = {
       scenarios: function () { return Promise.resolve(MS.list.map(function (m) { return { name: m.label || (m.id === 'm0' ? 'Start' : ''), shown: m.id === MS.active }; })); },
       // a copy of the scenario shown, opened; the one before it stays as it was
@@ -6848,9 +6875,33 @@ function MAIN() {
           if (!MS.db) throw new Error('No scenarios on this page.');
           var from = MS.active, id = 'm' + Date.now().toString(36), label = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60) || msToday();
           return saved().then(function () { return msCopy(from, id); }).then(function () {
-            MS.list.push({ id: id, label: label });
+            MS.list.push({ id: id, label: label }); (window.__msFrom = window.__msFrom || {})[id] = from;
             return new Promise(function (ok) { msShow(id, ok); });
           }).then(function () { return msSave(); }).then(saved).then(function () { var r = report(); r.did = ['New scenario: ' + label]; r.before = r.seats; return r; });
+        });
+      },
+      sheet: function (tab) {
+        return novaSheet().then(function (N) { return N.read(tab); }).then(function (t) {
+          var K = [['seat', /^seat\s*number$/i], ['type', /^(seat )?type$/i], ['name', /^name$/i], ['department', /^department$/i], ['sub', /^sub ?department$/i], ['team', /^team$/i], ['level', /^level$/i], ['link', /^link/i]], hi = -1, rows = t.rows;
+          for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) if ((rows[i] || []).some(function (v) { return K[0][1].test(String(v || '').trim()); })) hi = i;
+          var H = (rows[hi] || []).map(function (v) { return String(v || '').trim(); }), used = [];
+          K = K.map(function (k) { return [k[0], H.map(function (h) { return k[1].test(h); }).indexOf(true)]; });
+          rows.slice(hi + 1).forEach(function (r) {
+            var o = {}; K.forEach(function (k) { var v = k[1] < 0 || !r ? '' : String(r[k[1]] == null ? '' : r[k[1]]).trim(); if (v) o[k[0]] = v; });
+            if (o.name || o.department || o.team || o.sub) used.push(o);
+          });
+          return { tab: t.tab, tabs: t.tabs, edited_since_last_read: t.edited, rows: used, free_seats: Math.max(0, rows.length - hi - 1 - used.length) };
+        });
+      },
+      useSheet: function (tab) {
+        return command(function () {
+          var b = before(), N, t;
+          return novaSheet().then(function (n) { N = n; return N.read(tab); }).then(function (x) { t = x; return eden.sheet(t.tab); }).then(function (s) {
+            if (!s.rows.length) throw new Error('The linked program has no names or teams in the tab "' + t.tab + '". Nothing was changed.');
+            return N.use(t);
+          }).then(function (o) {
+            return settle({ did: o.changes.length ? 'Brought in the linked program, tab "' + t.tab + '"' : 'The plan already matches the linked program, tab "' + t.tab + '"', before: b }, false).then(function (r) { r.changes = o.changes; r.people_who_changed_desk = o.moved; if (o.short) r.without_a_desk = o.short; return r; });
+          });
         });
       },
       people: function (team) {
@@ -6913,8 +6964,8 @@ function MAIN() {
   // Eden under the Generate button. The server (function "chat") asks Claude; the plan's commands it answers with run here
   // (window.eden), so nothing is done that the person could not do. The first change of a request makes a new scenario.
   (function () {
-    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios'];
-    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'generate',
+    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
+    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';

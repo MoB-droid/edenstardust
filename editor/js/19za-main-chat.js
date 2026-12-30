@@ -2,8 +2,8 @@
   // Eden under the Generate button. The server (function "chat") asks Claude; the plan's commands it answers with run here
   // (window.eden), so nothing is done that the person could not do. The first change of a request makes a new scenario.
   (function () {
-    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios'];
-    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'generate',
+    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
+    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';

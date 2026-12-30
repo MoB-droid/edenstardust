@@ -118,6 +118,30 @@
         return show(q.of).then(function () { progNote('Offer declined. Your arrangement did not change; Refresh still brings the sheet in.'); return clear(); });
       });
     }
+    // The chat bar and the connector (update 95): the linked program read as it is now, and brought into the scenario shown
+    // the way an offer is (as few people as possible change desk). The tab: named, else the one of the scenario this one was
+    // copied from. The sheet itself is never written here.
+    window.__novaSheet = {
+      read: function (name) {
+        if (!progSheet || !progSheet.id || (progSheet.plan && progSheet.plan !== (window.__edenPlanId || ''))) return Promise.reject(new Error('This plan has no linked program yet. The button Linked program makes one.'));
+        return sheetsCall('readtabs', { id: progSheet.id }).then(function (r) {
+          var S = r.sheets || [], at = MS.active, w = String(name || '').trim().toLowerCase(), all = S.map(function (s) { return s.name; }).join(', '), t = null;
+          if (w) t = S.filter(function (s) { return String(s.name).trim().toLowerCase() === w; })[0];
+          else for (var i = 0; !t && at && i < 50; i++) { t = tabOf(S, at); at = (window.__msFrom || {})[at]; }
+          if (!t && !w && S.length === 1) t = S[0];
+          if (!t) throw new Error((w ? 'The linked program has no tab "' + name + '".' : 'No tab of the linked program belongs to this scenario. Name one.') + ' Tabs: ' + all);
+          return { tab: t.name, rows: t.rows || [], tabs: S.map(function (s) { return s.name; }), edited: r.hash !== progSheet.hash };
+        }, function (e) { throw new Error(progWhy(e)); });
+      },
+      use: function (t) {
+        // asked for by name, so the sheet wins everywhere (as the button Update linked program), not only what is new in it
+        return ask(null, t.rows).then(function (o) {
+          if (!o || o.error) throw new Error('The linked program could not be read as a program. Nothing was changed.');
+          if (o.changes.length) apply(o.teams);
+          return { changes: o.changes.map(function (c) { return c.say; }), moved: o.moved || 0, short: o.short || 0 };
+        });
+      }
+    };
     window.__novaLook = function () { clearTimeout(later); later = setTimeout(function () { look(true); }, 2500); };
     window.__novaPaint = function () { if (offer && !working) { if (MS.active !== offer.of && !(gold() && gold().id === MS.active)) { offer = null; window.__novaLook(); } paint(); } else if (on && !offer) window.__novaLook(); };
     if (!window.__edenNova) return;

@@ -16,7 +16,7 @@ var guard = (ai.match(/\n    (\[[^\]]*\])\.forEach\(function \(k\) \{[^\n]*\n[\s
 })();
 ok(/config: \{ private: true/.test(shim) && /if \(ROLE !== 'viewer'\) announce/.test(shim), 'the refresh channel is private, viewers only listen');
 ok(!/ready, window\.__edenTester/.test(shim), 'instant refresh for every user');
-['report', 'teams', 'moveTeam', 'moveTeamTo', 'swapTeams', 'setTeamSize', 'generate', 'undo', 'help', 'rooms', 'clearRoom', 'addBench', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'library', 'addFurniture', 'linkPeople', 'scenarios', 'newScenario', 'people', 'movePerson', 'addPerson', 'removePerson', 'addTeam', 'renameTeam', 'removeTeam'].forEach(function (c) {
+['report', 'teams', 'moveTeam', 'moveTeamTo', 'swapTeams', 'setTeamSize', 'generate', 'undo', 'help', 'rooms', 'clearRoom', 'addBench', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'library', 'addFurniture', 'linkPeople', 'scenarios', 'newScenario', 'sheet', 'useSheet', 'people', 'movePerson', 'addPerson', 'removePerson', 'addTeam', 'renameTeam', 'removeTeam'].forEach(function (c) {
   ok(new RegExp('\\b' + c + ':').test(ai), 'command ' + c + ' exists');
 });
 (md.match(/eden\.(\w+)\(/g) || []).forEach(function (m) { var c = m.slice(5, -1); ok(new RegExp('\\b' + c + ':').test(ai), 'AI page names eden.' + c + ', and it exists'); });

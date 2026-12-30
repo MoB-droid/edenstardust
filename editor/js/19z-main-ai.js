@@ -195,6 +195,8 @@
             'eden.addTeam(name, seats, nextTo)': 'a new team on free seats, next to another team if named',
             'eden.renameTeam(team, name)': 'a new name for a team',
             'eden.removeTeam(team)': 'take a team out; its seats become free',
+            'eden.sheet(tab)': 'the linked program (Google Sheet) as it is now, also what is not in the plan yet; without tab, the one of this scenario (Nova)',
+            'eden.useSheet(tab)': 'bring the linked program into the scenario shown; as few people as possible change desk (Nova)',
             'eden.generate()': 'press Generate (a new seating of every team)',
             'eden.undo()': 'undo the last change'
           },
@@ -392,6 +394,7 @@
         return settle({ did: o.did, before: b }, false).then(function (r) { if (o.seat) r.seat = +o.seat; return r; });
       });
     }
+    function novaSheet() { return Promise.resolve(window.__edenNova).then(function (yes) { if (!yes || !window.__novaSheet) throw new Error('Reading the linked program here is part of the Nova subscription.'); return window.__novaSheet; }); }
     var MORE = {
       scenarios: function () { return Promise.resolve(MS.list.map(function (m) { return { name: m.label || (m.id === 'm0' ? 'Start' : ''), shown: m.id === MS.active }; })); },
       // a copy of the scenario shown, opened; the one before it stays as it was
@@ -400,9 +403,33 @@
           if (!MS.db) throw new Error('No scenarios on this page.');
           var from = MS.active, id = 'm' + Date.now().toString(36), label = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60) || msToday();
           return saved().then(function () { return msCopy(from, id); }).then(function () {
-            MS.list.push({ id: id, label: label });
+            MS.list.push({ id: id, label: label }); (window.__msFrom = window.__msFrom || {})[id] = from;
             return new Promise(function (ok) { msShow(id, ok); });
           }).then(function () { return msSave(); }).then(saved).then(function () { var r = report(); r.did = ['New scenario: ' + label]; r.before = r.seats; return r; });
+        });
+      },
+      sheet: function (tab) {
+        return novaSheet().then(function (N) { return N.read(tab); }).then(function (t) {
+          var K = [['seat', /^seat\s*number$/i], ['type', /^(seat )?type$/i], ['name', /^name$/i], ['department', /^department$/i], ['sub', /^sub ?department$/i], ['team', /^team$/i], ['level', /^level$/i], ['link', /^link/i]], hi = -1, rows = t.rows;
+          for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) if ((rows[i] || []).some(function (v) { return K[0][1].test(String(v || '').trim()); })) hi = i;
+          var H = (rows[hi] || []).map(function (v) { return String(v || '').trim(); }), used = [];
+          K = K.map(function (k) { return [k[0], H.map(function (h) { return k[1].test(h); }).indexOf(true)]; });
+          rows.slice(hi + 1).forEach(function (r) {
+            var o = {}; K.forEach(function (k) { var v = k[1] < 0 || !r ? '' : String(r[k[1]] == null ? '' : r[k[1]]).trim(); if (v) o[k[0]] = v; });
+            if (o.name || o.department || o.team || o.sub) used.push(o);
+          });
+          return { tab: t.tab, tabs: t.tabs, edited_since_last_read: t.edited, rows: used, free_seats: Math.max(0, rows.length - hi - 1 - used.length) };
+        });
+      },
+      useSheet: function (tab) {
+        return command(function () {
+          var b = before(), N, t;
+          return novaSheet().then(function (n) { N = n; return N.read(tab); }).then(function (x) { t = x; return eden.sheet(t.tab); }).then(function (s) {
+            if (!s.rows.length) throw new Error('The linked program has no names or teams in the tab "' + t.tab + '". Nothing was changed.');
+            return N.use(t);
+          }).then(function (o) {
+            return settle({ did: o.changes.length ? 'Brought in the linked program, tab "' + t.tab + '"' : 'The plan already matches the linked program, tab "' + t.tab + '"', before: b }, false).then(function (r) { r.changes = o.changes; r.people_who_changed_desk = o.moved; if (o.short) r.without_a_desk = o.short; return r; });
+          });
         });
       },
       people: function (team) {
