@@ -508,8 +508,9 @@
     d.collection('seatinfo').onSnapshot(function (snap) { var n = {}; snap.docs.forEach(function (doc) { n[doc.id] = doc.data() || {}; }); seatInfo = n; fillFree(); }, function () {});
   });
   function fillFree() { document.querySelectorAll('#freeseats input.fsin').forEach(function (i) { if (document.activeElement === i) return; var v = (seatInfo || {})[i.dataset.seat] || {}; i.value = v[i.dataset.k] || ''; }); }
+  // a person is dragged by the dots only, so the names and the rest of the row can be marked and copied (update 106, 30 Dec 2026)
   function freeRows(claim) {
-    document.querySelectorAll('#srows tbody.grp tr.m').forEach(function (r) { if (!r.draggable) r.draggable = true; var c = r.children[0]; if (c && !c.querySelector('.grip')) c.insertAdjacentHTML('afterbegin', '<span class="grip" title="Drag to another team" aria-hidden="true">\u283f</span>'); });
+    document.querySelectorAll('#srows tbody.grp tr.m').forEach(function (r) { var c = r.children[0]; if (c && !c.querySelector('.grip')) c.insertAdjacentHTML('afterbegin', '<span class="grip" draggable="true" title="Drag to another team" aria-hidden="true">\u283f</span>'); });
     var tb = document.getElementById('freeseats'), tbl = document.getElementById('srows');
     if (!tbl) return;
     if (!tb) { tb = document.createElement('tbody'); tb.id = 'freeseats'; tb.className = 'freeseats'; tbl.appendChild(tb); }
@@ -564,9 +565,11 @@
   // team) and keeps their seat; seats move only by dragging on the plan or in the program table
   var dragRow = null;
   var srowsEl = document.getElementById('srows');
+  // the text that goes along is the name: dropped on the chat bar it is written there
   srowsEl.addEventListener('dragstart', function (e) {
+    if (!e.target.closest || !e.target.closest('.grip')) return;   // marked text, dragged as text
     var r = e.target.closest && e.target.closest('tr.m, tr.fs'); if (!r || r.classList.contains('unused')) return;
-    dragRow = r; try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', r.dataset.s); } catch (x) {}
+    dragRow = r; try { e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', r.classList.contains('fs') ? 'seat ' + r.dataset.seat : cap(store.names[r.dataset.s] || '') || 'seat ' + deskOfRow(r)); if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(r, 12, 12); } catch (x) {}
   });
   srowsEl.addEventListener('dragover', function (e) {
     if (!dragRow) return; var g = e.target.closest && e.target.closest('tbody.grp'); if (!g) return;

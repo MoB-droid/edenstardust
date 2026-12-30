@@ -687,12 +687,12 @@ main > section.stack:last-child .seats.wide td.tn, main > section.stack:last-chi
 /* no "add person" + on team rows (the user 2 Dec 2026): people come from the program table */
 .seats tbody.grp .addbtn { display: none !important; }
 /* drag a person to another team (the user 2 Dec 2026) */
-#srows tr.m[draggable="true"] { cursor: grab; }
+#srows tr.m td:not(.ty):not(.lk):not(.del) { cursor: text; -webkit-user-select: text; user-select: text; }
+#srows tr.m td.lk, #srows tr.m td.lk *, #srows tr.m td.del { -webkit-user-select: none; user-select: none; }
 #srows tbody.grp.dropto tr.gh td { box-shadow: inset 0 -3px 0 var(--accent, #E6C489); }
 /* drag handle on every PROGRAM row (the user 2 Dec 2026) */
 #srows .grip { display: inline-block; cursor: grab; color: #8C8C8C; font-size: 16px; line-height: 1; margin-right: 6px; user-select: none; vertical-align: middle; }
 #srows .grip:hover { color: var(--fg, #000); }
-#srows tr.fs[draggable="true"] { cursor: grab; }
 /* PROGRAM's sideways slider follows the screen (the user 2 Dec 2026): pinned to the bottom of the window while the
    table is in view, moving the table with it */
 .hbar { position: sticky; bottom: 0; z-index: 5; overflow-x: auto; overflow-y: hidden; height: 16px; background: rgba(255,255,255,.92); scrollbar-width: auto; scrollbar-color: #8C8C8C transparent; }
