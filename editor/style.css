@@ -406,7 +406,6 @@ main > section.stack:first-child.dropping .planwrap { opacity: .5; }
 .tl-add:hover { background: var(--btn-hover); }
 .tl-add:disabled { background: var(--btn-off); color: var(--btn-off-ink); cursor: wait; }
 .tl-track { position: relative; flex: 1 1 auto; min-width: 0; display: flex; gap: 26px; align-items: flex-start; overflow-x: auto; padding: 4px 6px 4px; }
-.tl-track::before { content: ""; position: absolute; left: 0; right: 0; top: 16px; height: 3px; background: var(--accent); border-radius: 2px; }
 .tl-ms { position: relative; flex: none; display: grid; justify-items: center; gap: 6px; min-width: 70px; }
 .tl-dot { position: relative; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--accent); background: var(--paper); cursor: pointer; padding: 0; }
 .tl-dot[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--accent); }
@@ -855,3 +854,15 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .ctrl-left #suggest, .ctrl-left #undo { height: 27px; min-height: 0; padding-top: 0; padding-bottom: 0; line-height: 1; }
 .ctrl-left #suggest { font-size: 16px; }
 .ctrl-left #undo svg { width: 18px; height: 18px; }
+/* delete a scenario (update 103): an x beside its dot, on the one shown and on the one pointed at */
+.tl-x { position: absolute; left: calc(50% + 17px); top: 1px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--paper); color: #000000; font: 600 17px/1 var(--display); cursor: pointer; opacity: 0; }
+.tl-ms.on .tl-x, .tl-ms:hover .tl-x, .tl-x:focus-visible { opacity: 1; }
+.tl-x:hover { background: #000000; color: #FFFFFF; }
+.tl-x:focus-visible { outline: 2px solid #000000; outline-offset: 1px; }
+@media (hover: none) { .tl-x { opacity: 1; } }
+.tl-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid #000000; border-radius: 8px; background: #FFFFFF; color: #000000; font: 400 16px/1.4 var(--display); }
+.tl-ask p { flex: 1 1 100%; margin: 0; overflow-wrap: anywhere; }
+.tl-ask button { min-height: 40px; padding: 6px 18px; border: 1px solid #000000; border-radius: 8px; background: #FFFFFF; color: #000000; font: 600 16px/1 var(--display); cursor: pointer; }
+.tl-ask .tl-yes { background: #000000; color: #FFFFFF; }
+.tl-ask button:disabled { opacity: .55; cursor: wait; }
+.tl-ask button:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }

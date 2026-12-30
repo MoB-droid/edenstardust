@@ -2,6 +2,15 @@
   // Same steps as the buttons. What reaches other people, replaces or deletes waits for the person's own press on Confirm
   // (yes(question, button)), so nothing written in a file or a sheet can do it. Not in window.eden: only the chat bar has them.
   // file(name): a file the person added to the chat. leave(url): opened after the answer.
+  // delete a scenario (its x on the line, or the chat bar): any but the last one; the one shown gives way to its neighbour
+  window.__msDelete = function (id) {
+    var L = MS.list.filter(function (m) { return !m.offer; }), i = L.map(function (m) { return m.id; }).indexOf(id), save = function () { return window.__edenFlush ? window.__edenFlush() : Promise.resolve(); };
+    if (window.__edenRole === 'viewer') return Promise.reject(new Error('Viewers cannot change the plan.'));
+    if (i < 0) return Promise.resolve(); if (L.length < 2) return Promise.reject(new Error('The last scenario cannot be deleted.'));
+    if (tabsBusy || edenWriting || suggesting) return Promise.reject(new Error('The plan is still being worked on. Try again in a moment.'));
+    var to = (L[i - 1] || L[i + 1]).id;
+    return save().then(function () { return id === MS.active ? new Promise(function (ok) { msShow(to, ok); }) : null; }).then(function () { return msDrop(id); }).then(msSave).then(save).then(function () { if (progSheet && progSheet.id && progSheet.fmt) pushToProg(); });
+  };
   window.__edenPage = function (yes, file, leave) {
     function no(t) { throw new Error(t); }
     function plans() { return window.__edenPlans || no('This works on edenstardust.com.'); }
@@ -94,10 +103,8 @@
       openScenario: function (name) { var m = scenario(name); return show(m.id).then(function () { return window.eden.report(); }).then(function (r) { r.did = ['Opened ' + named(m)]; return r; }); },
       renameScenario: function (name, to) { var m = scenario(name), v = String(to || '').replace(/\s+/g, ' ').trim().slice(0, 60), old = named(m); if (!v) no('Give the new name.'); if (MS.list.some(function (x) { return x !== m && low(named(x)) === low(v); })) no('There is already a scenario "' + v + '".'); m.label = v; msRender(); return msSave().then(function () { return { did: 'Renamed ' + old + ' to ' + v }; }); },
       deleteScenario: function (name) {
-        var m = scenario(name), n = named(m); if (m.id === 'm0') no('The first scenario cannot be deleted.');
-        return yes('Delete the scenario "' + n + '"? This cannot be undone.', 'Delete').then(function () {
-          var i = MS.list.map(function (x) { return x.id; }).indexOf(m.id); return m.id === MS.active ? show(MS.list[i - 1] ? MS.list[i - 1].id : 'm0') : null;
-        }).then(function () { return msDrop(m.id); }).then(saved).then(function () { return { did: 'Deleted the scenario ' + n, shown: named(MS.list.filter(function (x) { return x.id === MS.active; })[0] || {}) }; });
+        var m = scenario(name), n = named(m); if (MS.list.filter(function (x) { return !x.offer; }).length < 2) no('The last scenario cannot be deleted.');
+        return yes('Delete the scenario "' + n + '"? This cannot be undone.', 'Delete').then(function () { return window.__msDelete(m.id); }).then(function () { return { did: 'Deleted the scenario ' + n, shown: named(MS.list.filter(function (x) { return x.id === MS.active; })[0] || {}) }; });
       },
       // plans
       plans: function () { return plans().list().then(function (L) { return L.map(function (p) { return { title: p.title, seats: p.seats, changed: p.updated_at, open: p.id === window.__edenPlanId }; }); }); },

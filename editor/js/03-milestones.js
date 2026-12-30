@@ -134,13 +134,24 @@ function msCopy(last, id) {
     return q;
   });
 }
-// take a milestone off the line, with everything saved for it (never m0, never the one shown)
+// take a milestone off the line, with everything saved for it (never the one shown)
 function msDrop(id) {
-  if (id === 'm0' || id === MS.active) return Promise.resolve();
+  if (id === MS.active) return Promise.resolve();
   MS.list = MS.list.filter(function (m) { return m.id !== id; }); msRender(); msSave().catch(function () {});
   return Promise.all(Object.keys(MS_COLS).map(function (c) {
     return MS.db.collection(msCol(c, id)).get().then(function (snap) { return Promise.all(snap.docs.map(function (doc) { return MS.db.collection(msCol(c, id)).doc(doc.id).delete(); })); });
   })).catch(function () {});
+}
+// the x on a scenario (the user 30 Dec 2026, update 103): asks first, then __msDelete (19zb-main-page.js) deletes it
+function msAsk(m, txt) {
+  var el = document.getElementById('tline'), old = document.getElementById('tl-ask'); if (old) old.remove();
+  var d = document.createElement('div'), t = document.createElement('p'), b = document.createElement('button'), c = document.createElement('button');
+  d.id = 'tl-ask'; d.className = 'tl-ask'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Delete scenario'); d.dataset.id = m.id;
+  t.dir = 'auto'; t.textContent = 'Delete "' + txt + '"? This cannot be undone.'; b.type = c.type = 'button'; b.className = 'tl-yes'; b.textContent = 'Delete'; c.textContent = 'Cancel';
+  c.addEventListener('click', function () { d.remove(); });
+  b.addEventListener('click', function () { b.disabled = c.disabled = true; window.__msDelete(m.id).then(function () { d.remove(); }, function (e) { t.textContent = String(e && e.message || 'It could not be deleted. Try again.'); b.disabled = c.disabled = false; }); });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !b.disabled) d.remove(); });
+  d.appendChild(t); d.appendChild(b); d.appendChild(c); el.insertAdjacentElement('afterend', d); c.focus();
 }
 function msEdit(m, lab) {
   if (lab.querySelector('input')) return;
@@ -206,8 +217,13 @@ function msRender() {
     dot.addEventListener('keydown', function (e) { if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); msNudge(m, e.key === 'ArrowLeft' ? -1 : 1); } });
     lab.addEventListener('click', function () { msEdit(m, lab); });
     w.appendChild(dot); w.appendChild(lab); track.appendChild(w);
+    if (window.__msDelete && !m.offer && MS.list.filter(function (x) { return !x.offer; }).length > 1) {   // the last one stays
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'tl-x'; x.textContent = '\u00d7'; x.title = 'Delete ' + txt; x.setAttribute('aria-label', 'Delete scenario ' + txt);
+      x.addEventListener('click', function () { msAsk(m, txt); }); w.appendChild(x);
+    }
   });
   el.appendChild(add); el.appendChild(track);
+  var ask = document.getElementById('tl-ask'); if (ask && !MS.list.some(function (m) { return m.id === ask.dataset.id; })) ask.remove();
 }
 function START() {
   renderLayout(EMBED);

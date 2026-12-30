@@ -358,7 +358,7 @@
   // they do is saved.
   document.addEventListener('DOMContentLoaded', function () {
     var st = document.createElement('style');
-    st.textContent = '.eden-viewer #topbar,.eden-viewer #suggest,.eden-viewer #undo,.eden-viewer #addteam,.eden-viewer #delprog,.eden-viewer #pushsheet,.eden-viewer .delbtn,.eden-viewer .addbtn,.eden-viewer .tl-add,.eden-viewer .eden-share{display:none!important}'
+    st.textContent = '.eden-viewer #topbar,.eden-viewer #suggest,.eden-viewer #undo,.eden-viewer #addteam,.eden-viewer #delprog,.eden-viewer #pushsheet,.eden-viewer .delbtn,.eden-viewer .addbtn,.eden-viewer .tl-add,.eden-viewer .tl-x,.eden-viewer .eden-share{display:none!important}'
       + '.eden-viewer .ed,.eden-viewer #ltitle,.eden-viewer #teams,.eden-viewer #desks{pointer-events:none}'
       + '.eden-viewonly{display:inline-flex;align-items:center;height:44px;box-sizing:border-box;padding:0 14px;border:1px solid #E6C489;border-radius:8px;font:600 14px "IBM Plex Mono",ui-monospace,monospace;color:#000;background:#FFF;white-space:nowrap}';
     document.head.appendChild(st);
