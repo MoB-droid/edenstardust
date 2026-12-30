@@ -3,8 +3,8 @@
 // Only for accounts with Nova. The server hands a call to one page only.
 (function () {
   var sb = window.__edenSb, plan = window.__edenPlanId; if (!sb || !plan) return;
-  var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
-  var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
+  var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet', 'seat'];
+  var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
     'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
   var busy = false, again = false;
 

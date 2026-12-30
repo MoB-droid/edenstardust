@@ -5,6 +5,7 @@
   window.__edenPage = function (yes, file, leave) {
     function no(t) { throw new Error(t); }
     function plans() { return window.__edenPlans || no('This works on edenstardust.com.'); }
+    function careers() { return window.__edenCareersDo || no('This works on edenstardust.com.'); }
     function low(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
     function named(m) { return m.label || (m.id === 'm0' ? 'Start' : ''); }
     function saved() { return window.__edenFlush ? window.__edenFlush() : Promise.resolve(); }
@@ -108,6 +109,13 @@
         var P = plans(), mine = window.__edenRole === 'owner', t = titleVal || ltitle.dataset.def;
         return yes(mine ? 'Delete the plan "' + t + '" for you and everyone it is shared with? This cannot be undone.' : 'Remove the plan "' + t + '" from your list? Everyone else keeps it.', mine ? 'Delete' : 'Remove').then(saved).then(function () { return P.remove(); }).then(function () { leave('/'); return { did: mine ? 'The plan is deleted' : 'The plan is off the list' }; });
       },
+      // the careers page (19zc-main-careers.js)
+      careers: function () { return careers().state().then(function (s) { return s.url ? careers().show(s) : { page: 'none linked yet' }; }); },
+      careersLink: function (url, city) { return careers().link(url, city); },
+      careersCheck: function (again) { return careers().check(again === true || low(again) === 'again'); },
+      careersTeam: function (job, team) { return careers().team(job, team); },
+      careersOff: function () { return yes('Stop checking the careers page? The scenarios stay.', 'Stop').then(careers().off); },
+      noteMistake: function (what) { if (!String(what || '').trim()) no('Say what is wrong.'); return window.__edenNoted(what).then(function (ok) { if (!ok) no('It could not be passed on.'); return { did: 'Passed on to the people who teach Eden to read floor plans' }; }); },
       // the view: nothing is changed
       zoom: function (n) { var b = document.getElementById(low(n) === 'fit' || +n === 1 ? 'z1' : +n === 2 ? 'z2' : +n === 3 ? 'z3' : '') || no('Zoom is "fit", 2 or 3.'); b.click(); return Promise.resolve({ did: 'Zoom ' + b.textContent }); },
       flags: function (on) { on = on !== false && low(on) !== 'off' && low(on) !== 'hide'; var b = document.getElementById('flagtog'); if (b.disabled) no('This plan has no flags.'); if (flagsShown() !== on) b.click(); return Promise.resolve({ did: 'Flags are ' + (on ? 'shown' : 'hidden') }); },

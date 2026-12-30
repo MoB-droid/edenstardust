@@ -286,6 +286,16 @@
     }, function (e) { throw (e && e.code) ? e : { code: 'brain', status: 0 }; });
   };
 
+  // The careers page linked to the plan (update 98): the function "careers" reads it and says what is open
+  window.__edenCareers = function (op, q) {
+    return sb.auth.getSession().then(function (r) {
+      var tok = r && r.data && r.data.session && r.data.session.access_token; if (!tok) throw { error: 'signin' };
+      return fetch(SUPABASE_URL + '/functions/v1/careers', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, apikey: SUPABASE_KEY, 'x-op': op, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, q || {}, { plan: planId })) });
+    }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw j || { error: 'server' }; return j; }); });
+  };
+  // what the person says is wrong on the plan (update 99): kept, so the reading of plans can be taught
+  window.__edenMistake = function (note, detail) { return sb.rpc('plan_mistake', { p_plan: planId, p_note: note, p_detail: detail }).then(function (r) { if (r.error) throw r.error; }); };
+
   // The seating program sheet (the user 2 Dec 2026): the "sheets" function makes, reads and fills the layout's own Google
   // Sheet (a copy of the template in the site's Drive folder). op = 'status' | 'make' | 'read' | 'fill'.
   window.__edenSheets = function (op, q) {

@@ -835,3 +835,16 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .cb-ask .cb-yes { color: #FFFFFF; background: #000000; border-color: #000000; }
 .cb-ask button:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
 .edenchat [hidden] { display: none !important; }
+/* Careers page link (update 98): the button left of Upload layout, and its box in the look of Nova's offer */
+#careers[hidden] { display: none !important; }
+.topbar .rgrp #careers, .topbar.ontop .rgrp #careers { flex: .7 1 0 !important; min-width: 0; }
+.careers .offer-top { justify-content: space-between; align-items: flex-start; }
+.careers .cr-x { width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; background: none; color: #000000; font: 400 26px/1 var(--display); cursor: pointer; }
+.cr-form { display: grid; gap: 10px; margin: 12px 0; }
+.cr-form label { display: grid; gap: 4px; }
+.cr-form input, .cr-q select { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #C9920A; border-radius: 8px; background: #FFFFFF; color: #000000; font: 400 17px/1.2 var(--display); }
+.cr-form input:focus-visible, .cr-q select:focus-visible, .cr-x:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+.cr-err { background: #FBE9E7; }
+.careers .cr-ask { margin: 14px 0 6px; font-weight: 600; }
+.cr-q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; margin: 6px 0; }
+.cr-q span { overflow-wrap: anywhere; }

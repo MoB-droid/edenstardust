@@ -186,6 +186,9 @@
             'eden.moveFurniture(what, to)': 'what: "R1", "tables in R1", "desk 121", "bench 121", "f12", "e3" or a list; to: "R2", { x, y } or cm { right: 50 }',
             'eden.turnFurniture(what)': 'turn by 90°',
             'eden.deleteFurniture(what)': 'delete those pieces or desks',
+            'eden.seat(n)': 'one seat: who sits there, team, room, its bench',
+            'eden.picture(around)': 'a JPEG (base64) of the plan around "seat 73" or "R4"; without it, the whole plan',
+            'eden.removeSeat(n, why)': 'a seat that is not real (on a column, no chair): whoever sits there gets the nearest free seat, the desk goes',
             'eden.scenarios()': 'the scenarios, and which one is shown',
             'eden.newScenario(name)': 'a copy of the scenario shown, opened under that name; the one before it stays as it was',
             'eden.people(team)': 'everyone with team and seat; without team, the whole program',
@@ -495,6 +498,79 @@
         return command(function () { var t = findTeam(team), n = nameOf(t), b = before(); shade(t, false); saveDeleted(t, true); syncAdded(); paint(); relayout(); return settle({ did: 'Removed the team ' + n, before: b }, false); });
       }
     };
+    // ---- a seat by its number, a look at the plan, and a seat that is not real (update 99, 30 Dec 2026: "seat number 73 is on a
+    // column . it doesnt exist"). A desk in no room is in no room's list: seat() finds every one.
+    function whoSits(n, S) { var o = null; S.forEach(function (t) { t.people.forEach(function (p) { if (p.seat === String(n)) o = { t: t, p: p }; }); }); return o; }
+    // an open job of the careers page keeps its seat by its name: "Open: <job>", then "Maybe hired: <job>"
+    function placeJobs(s, S) {
+      var O = 'Open: ', M = 'Maybe hired: ', low = function (v) { return String(v || '').trim().toLowerCase(); }, out = { added: [], hired: [], noseat: [], teams: [] }, all = {}, want = {}, n = {}, titles = {};
+      function touch(t) { if (out.teams.indexOf(t) < 0) out.teams.push(t); }
+      S.forEach(function (t) { t.people.forEach(function (p) { if (p.name) all[low(p.name)] = { t: t, p: p }; }); });
+      function put(name, team, list) {
+        var T = S.filter(function (t) { return low(nameOf(t.id)) === low(team); })[0], o, seat; if (!T) return;
+        o = T.people.filter(function (p) { return !p.name && p.seat; })[0];
+        if (o) o.name = name; else { try { seat = seatFor(T, S); } catch (e) { out.noseat.push(name); return; } o = { name: name, seat: seat, ty: '', info: null }; T.people.push(o); }
+        all[low(name)] = { t: T, p: o }; touch(T); list.push(name + ' · ' + nameOf(T.id) + ', seat ' + o.seat);
+      }
+      s.jobs.forEach(function (j) { var k = low(j.title); titles[k] = 1; n[k] = (n[k] || 0) + 1; var label = j.title + (n[k] > 1 ? ' ' + n[k] : ''); want[low(O + label)] = 1; j.label = label; });
+      (s.gone || []).forEach(function (g) { titles[low(g.title)] = 1; });
+      Object.keys(all).forEach(function (k) {   // no longer on the page
+        if (k.indexOf(low(O)) !== 0 || want[k]) return; var x = all[k], t = x.p.name.slice(O.length).trim(); if (!titles[low(t)] && !titles[low(t.replace(/ \d+$/, ''))]) return;
+        x.p.name = M + t; delete all[k]; all[low(M + t)] = x; touch(x.t); out.hired.push(x.p.name + ' · ' + nameOf(x.t.id) + ', seat ' + x.p.seat);
+      });
+      s.jobs.forEach(function (j) {
+        if (!j.team || j.team === '-' || all[low(O + j.label)]) return; var x = all[low(M + j.label)];
+        if (x) { x.p.name = O + j.label; delete all[low(M + j.label)]; all[low(O + j.label)] = x; touch(x.t); out.added.push(x.p.name + ' · ' + nameOf(x.t.id) + ', seat ' + x.p.seat); return; }   // back on the page
+        put(O + j.label, j.team, out.added);
+      });
+      (s.gone || []).forEach(function (g) { if (g.fresh && g.team && g.team !== '-' && !all[low(M + g.title)]) put(M + g.title, g.team, out.hired); });
+      return out;
+    }
+    window.__edenJobs = function (s, dry) {
+      if (dry) return placeJobs(s, squads()); var o;
+      return withSquads(function (S) { o = placeJobs(s, S); if (!o.teams.length) o.teams = S.slice(0, 1); return { did: 'Careers page', teams: o.teams }; }).then(function () { return { added: o.added, hired: o.hired, noseat: o.noseat }; });
+    };
+    MORE.seat = function (q) {
+      return Promise.resolve().then(function () {
+        var n = seatNoOf(q), d; if (!n) throw new Error('Seat as a number, for example 73.'); d = deskEl(n);
+        var x = whoSits(n, squads()), c = midOf(d), R = roomList().filter(function (o) { return inPolyXY(c[0], c[1], o.poly); })[0], b = deskBy[n] ? BENCH[+d.dataset.bench].desks : [d];
+        return { seat: +n, on_the_plan: true, person: x && x.p.name || null, team: x ? x.t.name : null, room: R ? R.n : 'none (open space)', bench: b.map(function (g) { return +g.dataset.s; }) };
+      });
+    };
+    // around: "seat 73", "R4" or nothing for the whole plan
+    MORE.picture = function (around) {
+      return Promise.resolve().then(function () {
+        var svg = document.getElementById('plan'), A = svg.getBoundingClientRect(), w = String(around == null ? '' : around).trim(), gs = !w || /^(all|plan|the plan|whole plan)$/i.test(w) ? [] : findPieces(w), B = null;
+        gs.forEach(function (g) { var r = g.getBoundingClientRect(); B = B ? [Math.min(B[0], r.left), Math.min(B[1], r.top), Math.max(B[2], r.right), Math.max(B[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; });
+        if (gs.length && !(B[2] > B[0])) throw new Error('That is not shown on the plan.');
+        return planImage().then(function (P) {
+          var k = P.W / A.width, x = 0, y = 0, W = P.W, H = P.H;
+          if (B) { var m = Math.max(B[2] - B[0], B[3] - B[1]) * (gs.length > 1 ? .4 : 2.2); x = Math.max(0, (B[0] - m - A.left) * k); y = Math.max(0, (B[1] - m - A.top) * k); W = Math.min(P.W, (B[2] + m - A.left) * k) - x; H = Math.min(P.H, (B[3] + m - A.top) * k) - y; }
+          var z = Math.min(B ? 3 : 1, (B ? 900 : 1500) / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * z)); c.height = Math.max(1, Math.round(H * z));
+          var ctx = c.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(P.img, x, y, W, H, 0, 0, c.width, c.height); URL.revokeObjectURL(P.url);
+          return { picture_of: B ? 'the plan around ' + w : 'the whole plan', jpeg: c.toDataURL('image/jpeg', .85).split(',')[1] };
+        });
+      });
+    };
+    // a seat that is not real (on a column, no chair, a cupboard): whoever sits there gets the nearest free seat, the desk goes.
+    // Nobody else moves and the other seats keep their numbers. The mistake is kept, so the reading of plans can learn from it.
+    MORE.removeSeat = function (q, why) {
+      return command(function () {
+        var n = seatNoOf(q); if (!n) throw new Error('Seat as a number, for example 73.'); var d = deskEl(n), S = squads(), x = whoSits(n, S), b = before(), to = '', p = Promise.resolve();
+        if (x) { try { to = seatFor(x.t, S); } catch (e) { to = ''; } p = withSquads(function (S2) { var y = whoSits(n, S2); if (to) y.p.seat = to; else y.t.people.splice(y.t.people.indexOf(y.p), 1); return { did: '', teams: [y.t] }; }); }
+        return p.then(function () { return command(function () { return removePieces([d], 'Removed the seat: '); }); }).then(function (r) {
+          noted('Seat ' + n + ': ' + (why || 'not a real seat'), n); r.did[0] = 'Removed seat ' + n + ' from the plan'; r.before = b;
+          if (x) r.did.push(to ? (x.p.name || 'The empty seat of ' + x.t.name) + ' moved to seat ' + to : (x.p.name || 'An empty seat of ' + x.t.name) + ' had to leave ' + x.t.name + ': no free seat');
+          return r;
+        });
+      });
+    };
+    // what the person says the plan has wrong, for the people who teach Eden to read plans
+    function noted(text, n) {
+      if (!window.__edenMistake) return Promise.resolve(false); var i = n ? +n - 1 : -1;
+      return window.__edenMistake(String(text).replace(/\s+/g, ' ').trim().slice(0, 500), { seat: n ? +n : null, box: (LAYOUT && LAYOUT.desks && LAYOUT.desks[i]) || null, v: LAYOUT && LAYOUT.v, elv: LAYOUT && LAYOUT.elv }).then(function () { return true; }, function () { return false; });
+    }
+    window.__edenNoted = noted;
     Object.keys(MORE).forEach(function (k) { eden[k] = MORE[k]; });
     window.eden = eden; window.__edenTeam = function (q) { var t = findTeam(q); return { id: t, name: nameOf(t) }; };
   })();

@@ -2,11 +2,11 @@
   // Eden under the Generate button. The server (function "chat") asks Claude; the plan's commands it answers with run here
   // (window.eden), so nothing is done that the person could not do. The first change of a request makes a new scenario.
   (function () {
-    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
-    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
+    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet', 'seat', 'picture'];
+    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
     var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sendPdf', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
-      'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show'];   // update 96: 19zb-main-page.js
+      'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show', 'careers', 'careersLink', 'careersCheck', 'careersTeam', 'careersOff', 'noteMistake'];   // update 96: 19zb-main-page.js
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';
     try { var kept = localStorage.getItem('eden-chat-pick'); if (PICKS.some(function (p) { return p[0] === kept; })) pick = kept; } catch (e) {}
@@ -50,7 +50,9 @@
       }
       cmds.forEach(function (c) { p = p.then(function () { if (stopped) throw new Error('The person pressed Stop.'); return (u.name === 'page' ? acts : window.eden)[c.command].apply(null, c.args || []); }).then(function (r) { out.push({ command: c.command, answer: r }); }); });
       return p.then(function () { return false; }, function (e) { out.push({ error: String(e && e.message || e).slice(0, 500), note: 'Stopped here; what is listed before this was done.' }); return true; }).then(function (err) {
-        var s = JSON.stringify(out); return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: s.length > 60000 ? s.slice(0, 60000) + ' … (cut, ask for one team or room)' : s };
+        var pics = [], s = JSON.stringify(out, function (k, v) { if (k !== 'jpeg' || typeof v !== 'string') return v; if (pics.length < 4) pics.push(v); return 'picture ' + pics.length + ', below'; }), long = s.length > 60000 ? s.slice(0, 60000) + ' … (cut, ask for one team or room)' : s;
+        if (pics.length) return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: [{ type: 'text', text: long }].concat(pics.map(function (d) { return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }; })) };
+        return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: long };
       });
     }
     function step(n) {

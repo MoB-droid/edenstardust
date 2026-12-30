@@ -855,6 +855,19 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .cb-ask .cb-yes { color: #FFFFFF; background: #000000; border-color: #000000; }
 .cb-ask button:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
 .edenchat [hidden] { display: none !important; }
+/* Careers page link (update 98): the button left of Upload layout, and its box in the look of Nova's offer */
+#careers[hidden] { display: none !important; }
+.topbar .rgrp #careers, .topbar.ontop .rgrp #careers { flex: .7 1 0 !important; min-width: 0; }
+.careers .offer-top { justify-content: space-between; align-items: flex-start; }
+.careers .cr-x { width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; background: none; color: #000000; font: 400 26px/1 var(--display); cursor: pointer; }
+.cr-form { display: grid; gap: 10px; margin: 12px 0; }
+.cr-form label { display: grid; gap: 4px; }
+.cr-form input, .cr-q select { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #C9920A; border-radius: 8px; background: #FFFFFF; color: #000000; font: 400 17px/1.2 var(--display); }
+.cr-form input:focus-visible, .cr-q select:focus-visible, .cr-x:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+.cr-err { background: #FBE9E7; }
+.careers .cr-ask { margin: 14px 0 6px; font-weight: 600; }
+.cr-q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; margin: 6px 0; }
+.cr-q span { overflow-wrap: anywhere; }
 </style>
 <main>
   <section class="stack">
@@ -889,7 +902,7 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
     <div class="topbar" id="topbar">
       <div class="ctrl-right">
         <div class="cgroup rgrp">
-        <div class="btnrow"><span class="sheetwrap laysplit span3"><button type="button" id="uplayout" class="undo tip tip-l" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout"><span class="srcic" id="src-layout" aria-hidden="true"></span><span>Upload<br>layout</span></button><button type="button" id="laysrc" class="undo laysrc" aria-label="Choose where to upload the layout from" aria-haspopup="menu" title="Upload from…">▾</button></span></div>
+        <div class="btnrow"><button type="button" id="careers" class="undo tip tip-l" data-tip="link a careers page: Eden checks it every 24 hours and gives the open jobs a seat" aria-label="Careers page" aria-expanded="false" hidden>Careers<br>link</button><span class="sheetwrap laysplit span3"><button type="button" id="uplayout" class="undo tip tip-l" data-tip="update or replace the floor plan (PDF or image)" aria-label="Upload layout"><span class="srcic" id="src-layout" aria-hidden="true"></span><span>Upload<br>layout</span></button><button type="button" id="laysrc" class="undo laysrc" aria-label="Choose where to upload the layout from" aria-haspopup="menu" title="Upload from…">▾</button></span></div>
         <input type="file" id="layfile" accept=".pdf,.png,.jpg,.jpeg" hidden>
         <div class="btnrow" hidden><span class="sheetwrap"><button type="button" id="chg-layout" class="undo chg tip" data-tip="choose where to send the layout picture, then send it" aria-label="Share the layout">Share<svg class="shareic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></span><button type="button" id="exp-png" class="undo rsh tip" data-tip="send the layout picture again to the same place" aria-label="Reshare the layout">Reshare<span class="dest" id="dest-layout" role="img"></span></button></div>
         <div class="btnrow trio"><span class="sheetwrap laysplit"><button type="button" id="upload" class="undo tip" data-tip="add teams from an Excel or CSV file" aria-label="Upload program"><span class="srcic" id="src-program" aria-hidden="true"></span><span>Upload<br>program</span></button><button type="button" id="progsrc" class="undo laysrc" aria-label="Choose where to upload the program from" aria-haspopup="menu" title="Upload from…">▾</button></span><span class="sheetwrap" hidden><button type="button" id="sheet" class="undo tip" data-tip="optional: read your own Google Sheet into the layout’s program table" aria-label="Upload a Google Sheet">Upload<br>G.sheet</button></span><span class="progbtns linkprog"><button type="button" id="progtab" class="undo tip" data-tip="open the linked program (Google Sheet)">Linked program</button><button type="button" id="progref" class="undo tip" data-tip="Refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><button type="button" id="sheet-up" class="undo tip" data-tip="update the program from the linked Google Sheet" aria-label="Update from the Google Sheet" disabled>Update<br>sheet</button></div>
@@ -6669,6 +6682,9 @@ function MAIN() {
             'eden.moveFurniture(what, to)': 'what: "R1", "tables in R1", "desk 121", "bench 121", "f12", "e3" or a list; to: "R2", { x, y } or cm { right: 50 }',
             'eden.turnFurniture(what)': 'turn by 90°',
             'eden.deleteFurniture(what)': 'delete those pieces or desks',
+            'eden.seat(n)': 'one seat: who sits there, team, room, its bench',
+            'eden.picture(around)': 'a JPEG (base64) of the plan around "seat 73" or "R4"; without it, the whole plan',
+            'eden.removeSeat(n, why)': 'a seat that is not real (on a column, no chair): whoever sits there gets the nearest free seat, the desk goes',
             'eden.scenarios()': 'the scenarios, and which one is shown',
             'eden.newScenario(name)': 'a copy of the scenario shown, opened under that name; the one before it stays as it was',
             'eden.people(team)': 'everyone with team and seat; without team, the whole program',
@@ -6978,6 +6994,79 @@ function MAIN() {
         return command(function () { var t = findTeam(team), n = nameOf(t), b = before(); shade(t, false); saveDeleted(t, true); syncAdded(); paint(); relayout(); return settle({ did: 'Removed the team ' + n, before: b }, false); });
       }
     };
+    // ---- a seat by its number, a look at the plan, and a seat that is not real (update 99, 30 Dec 2026: "seat number 73 is on a
+    // column . it doesnt exist"). A desk in no room is in no room's list: seat() finds every one.
+    function whoSits(n, S) { var o = null; S.forEach(function (t) { t.people.forEach(function (p) { if (p.seat === String(n)) o = { t: t, p: p }; }); }); return o; }
+    // an open job of the careers page keeps its seat by its name: "Open: <job>", then "Maybe hired: <job>"
+    function placeJobs(s, S) {
+      var O = 'Open: ', M = 'Maybe hired: ', low = function (v) { return String(v || '').trim().toLowerCase(); }, out = { added: [], hired: [], noseat: [], teams: [] }, all = {}, want = {}, n = {}, titles = {};
+      function touch(t) { if (out.teams.indexOf(t) < 0) out.teams.push(t); }
+      S.forEach(function (t) { t.people.forEach(function (p) { if (p.name) all[low(p.name)] = { t: t, p: p }; }); });
+      function put(name, team, list) {
+        var T = S.filter(function (t) { return low(nameOf(t.id)) === low(team); })[0], o, seat; if (!T) return;
+        o = T.people.filter(function (p) { return !p.name && p.seat; })[0];
+        if (o) o.name = name; else { try { seat = seatFor(T, S); } catch (e) { out.noseat.push(name); return; } o = { name: name, seat: seat, ty: '', info: null }; T.people.push(o); }
+        all[low(name)] = { t: T, p: o }; touch(T); list.push(name + ' · ' + nameOf(T.id) + ', seat ' + o.seat);
+      }
+      s.jobs.forEach(function (j) { var k = low(j.title); titles[k] = 1; n[k] = (n[k] || 0) + 1; var label = j.title + (n[k] > 1 ? ' ' + n[k] : ''); want[low(O + label)] = 1; j.label = label; });
+      (s.gone || []).forEach(function (g) { titles[low(g.title)] = 1; });
+      Object.keys(all).forEach(function (k) {   // no longer on the page
+        if (k.indexOf(low(O)) !== 0 || want[k]) return; var x = all[k], t = x.p.name.slice(O.length).trim(); if (!titles[low(t)] && !titles[low(t.replace(/ \d+$/, ''))]) return;
+        x.p.name = M + t; delete all[k]; all[low(M + t)] = x; touch(x.t); out.hired.push(x.p.name + ' · ' + nameOf(x.t.id) + ', seat ' + x.p.seat);
+      });
+      s.jobs.forEach(function (j) {
+        if (!j.team || j.team === '-' || all[low(O + j.label)]) return; var x = all[low(M + j.label)];
+        if (x) { x.p.name = O + j.label; delete all[low(M + j.label)]; all[low(O + j.label)] = x; touch(x.t); out.added.push(x.p.name + ' · ' + nameOf(x.t.id) + ', seat ' + x.p.seat); return; }   // back on the page
+        put(O + j.label, j.team, out.added);
+      });
+      (s.gone || []).forEach(function (g) { if (g.fresh && g.team && g.team !== '-' && !all[low(M + g.title)]) put(M + g.title, g.team, out.hired); });
+      return out;
+    }
+    window.__edenJobs = function (s, dry) {
+      if (dry) return placeJobs(s, squads()); var o;
+      return withSquads(function (S) { o = placeJobs(s, S); if (!o.teams.length) o.teams = S.slice(0, 1); return { did: 'Careers page', teams: o.teams }; }).then(function () { return { added: o.added, hired: o.hired, noseat: o.noseat }; });
+    };
+    MORE.seat = function (q) {
+      return Promise.resolve().then(function () {
+        var n = seatNoOf(q), d; if (!n) throw new Error('Seat as a number, for example 73.'); d = deskEl(n);
+        var x = whoSits(n, squads()), c = midOf(d), R = roomList().filter(function (o) { return inPolyXY(c[0], c[1], o.poly); })[0], b = deskBy[n] ? BENCH[+d.dataset.bench].desks : [d];
+        return { seat: +n, on_the_plan: true, person: x && x.p.name || null, team: x ? x.t.name : null, room: R ? R.n : 'none (open space)', bench: b.map(function (g) { return +g.dataset.s; }) };
+      });
+    };
+    // around: "seat 73", "R4" or nothing for the whole plan
+    MORE.picture = function (around) {
+      return Promise.resolve().then(function () {
+        var svg = document.getElementById('plan'), A = svg.getBoundingClientRect(), w = String(around == null ? '' : around).trim(), gs = !w || /^(all|plan|the plan|whole plan)$/i.test(w) ? [] : findPieces(w), B = null;
+        gs.forEach(function (g) { var r = g.getBoundingClientRect(); B = B ? [Math.min(B[0], r.left), Math.min(B[1], r.top), Math.max(B[2], r.right), Math.max(B[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; });
+        if (gs.length && !(B[2] > B[0])) throw new Error('That is not shown on the plan.');
+        return planImage().then(function (P) {
+          var k = P.W / A.width, x = 0, y = 0, W = P.W, H = P.H;
+          if (B) { var m = Math.max(B[2] - B[0], B[3] - B[1]) * (gs.length > 1 ? .4 : 2.2); x = Math.max(0, (B[0] - m - A.left) * k); y = Math.max(0, (B[1] - m - A.top) * k); W = Math.min(P.W, (B[2] + m - A.left) * k) - x; H = Math.min(P.H, (B[3] + m - A.top) * k) - y; }
+          var z = Math.min(B ? 3 : 1, (B ? 900 : 1500) / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * z)); c.height = Math.max(1, Math.round(H * z));
+          var ctx = c.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(P.img, x, y, W, H, 0, 0, c.width, c.height); URL.revokeObjectURL(P.url);
+          return { picture_of: B ? 'the plan around ' + w : 'the whole plan', jpeg: c.toDataURL('image/jpeg', .85).split(',')[1] };
+        });
+      });
+    };
+    // a seat that is not real (on a column, no chair, a cupboard): whoever sits there gets the nearest free seat, the desk goes.
+    // Nobody else moves and the other seats keep their numbers. The mistake is kept, so the reading of plans can learn from it.
+    MORE.removeSeat = function (q, why) {
+      return command(function () {
+        var n = seatNoOf(q); if (!n) throw new Error('Seat as a number, for example 73.'); var d = deskEl(n), S = squads(), x = whoSits(n, S), b = before(), to = '', p = Promise.resolve();
+        if (x) { try { to = seatFor(x.t, S); } catch (e) { to = ''; } p = withSquads(function (S2) { var y = whoSits(n, S2); if (to) y.p.seat = to; else y.t.people.splice(y.t.people.indexOf(y.p), 1); return { did: '', teams: [y.t] }; }); }
+        return p.then(function () { return command(function () { return removePieces([d], 'Removed the seat: '); }); }).then(function (r) {
+          noted('Seat ' + n + ': ' + (why || 'not a real seat'), n); r.did[0] = 'Removed seat ' + n + ' from the plan'; r.before = b;
+          if (x) r.did.push(to ? (x.p.name || 'The empty seat of ' + x.t.name) + ' moved to seat ' + to : (x.p.name || 'An empty seat of ' + x.t.name) + ' had to leave ' + x.t.name + ': no free seat');
+          return r;
+        });
+      });
+    };
+    // what the person says the plan has wrong, for the people who teach Eden to read plans
+    function noted(text, n) {
+      if (!window.__edenMistake) return Promise.resolve(false); var i = n ? +n - 1 : -1;
+      return window.__edenMistake(String(text).replace(/\s+/g, ' ').trim().slice(0, 500), { seat: n ? +n : null, box: (LAYOUT && LAYOUT.desks && LAYOUT.desks[i]) || null, v: LAYOUT && LAYOUT.v, elv: LAYOUT && LAYOUT.elv }).then(function () { return true; }, function () { return false; });
+    }
+    window.__edenNoted = noted;
     Object.keys(MORE).forEach(function (k) { eden[k] = MORE[k]; });
     window.eden = eden; window.__edenTeam = function (q) { var t = findTeam(q); return { id: t, name: nameOf(t) }; };
   })();
@@ -6985,11 +7074,11 @@ function MAIN() {
   // Eden under the Generate button. The server (function "chat") asks Claude; the plan's commands it answers with run here
   // (window.eden), so nothing is done that the person could not do. The first change of a request makes a new scenario.
   (function () {
-    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet'];
-    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
+    var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet', 'seat', 'picture'];
+    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
     var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sendPdf', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
-      'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show'];   // update 96: 19zb-main-page.js
+      'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show', 'careers', 'careersLink', 'careersCheck', 'careersTeam', 'careersOff', 'noteMistake'];   // update 96: 19zb-main-page.js
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';
     try { var kept = localStorage.getItem('eden-chat-pick'); if (PICKS.some(function (p) { return p[0] === kept; })) pick = kept; } catch (e) {}
@@ -7033,7 +7122,9 @@ function MAIN() {
       }
       cmds.forEach(function (c) { p = p.then(function () { if (stopped) throw new Error('The person pressed Stop.'); return (u.name === 'page' ? acts : window.eden)[c.command].apply(null, c.args || []); }).then(function (r) { out.push({ command: c.command, answer: r }); }); });
       return p.then(function () { return false; }, function (e) { out.push({ error: String(e && e.message || e).slice(0, 500), note: 'Stopped here; what is listed before this was done.' }); return true; }).then(function (err) {
-        var s = JSON.stringify(out); return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: s.length > 60000 ? s.slice(0, 60000) + ' … (cut, ask for one team or room)' : s };
+        var pics = [], s = JSON.stringify(out, function (k, v) { if (k !== 'jpeg' || typeof v !== 'string') return v; if (pics.length < 4) pics.push(v); return 'picture ' + pics.length + ', below'; }), long = s.length > 60000 ? s.slice(0, 60000) + ' … (cut, ask for one team or room)' : s;
+        if (pics.length) return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: [{ type: 'text', text: long }].concat(pics.map(function (d) { return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }; })) };
+        return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: long };
       });
     }
     function step(n) {
@@ -7148,6 +7239,7 @@ function MAIN() {
   window.__edenPage = function (yes, file, leave) {
     function no(t) { throw new Error(t); }
     function plans() { return window.__edenPlans || no('This works on edenstardust.com.'); }
+    function careers() { return window.__edenCareersDo || no('This works on edenstardust.com.'); }
     function low(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
     function named(m) { return m.label || (m.id === 'm0' ? 'Start' : ''); }
     function saved() { return window.__edenFlush ? window.__edenFlush() : Promise.resolve(); }
@@ -7251,6 +7343,13 @@ function MAIN() {
         var P = plans(), mine = window.__edenRole === 'owner', t = titleVal || ltitle.dataset.def;
         return yes(mine ? 'Delete the plan "' + t + '" for you and everyone it is shared with? This cannot be undone.' : 'Remove the plan "' + t + '" from your list? Everyone else keeps it.', mine ? 'Delete' : 'Remove').then(saved).then(function () { return P.remove(); }).then(function () { leave('/'); return { did: mine ? 'The plan is deleted' : 'The plan is off the list' }; });
       },
+      // the careers page (19zc-main-careers.js)
+      careers: function () { return careers().state().then(function (s) { return s.url ? careers().show(s) : { page: 'none linked yet' }; }); },
+      careersLink: function (url, city) { return careers().link(url, city); },
+      careersCheck: function (again) { return careers().check(again === true || low(again) === 'again'); },
+      careersTeam: function (job, team) { return careers().team(job, team); },
+      careersOff: function () { return yes('Stop checking the careers page? The scenarios stay.', 'Stop').then(careers().off); },
+      noteMistake: function (what) { if (!String(what || '').trim()) no('Say what is wrong.'); return window.__edenNoted(what).then(function (ok) { if (!ok) no('It could not be passed on.'); return { did: 'Passed on to the people who teach Eden to read floor plans' }; }); },
       // the view: nothing is changed
       zoom: function (n) { var b = document.getElementById(low(n) === 'fit' || +n === 1 ? 'z1' : +n === 2 ? 'z2' : +n === 3 ? 'z3' : '') || no('Zoom is "fit", 2 or 3.'); b.click(); return Promise.resolve({ did: 'Zoom ' + b.textContent }); },
       flags: function (on) { on = on !== false && low(on) !== 'off' && low(on) !== 'hide'; var b = document.getElementById('flagtog'); if (b.disabled) no('This plan has no flags.'); if (flagsShown() !== on) b.click(); return Promise.resolve({ did: 'Flags are ' + (on ? 'shown' : 'hidden') }); },
@@ -7267,6 +7366,132 @@ function MAIN() {
     function member(email) { email = mail(email); return plans().people().catch(sharing).then(function (L) { var x = L.filter(function (y) { return low(y.email) === low(email); })[0]; if (!x) no('The plan is not shared with ' + email + '.'); if (x.role === 'owner') no('That is the owner of this plan.'); return x.email; }); }
     return C;
   };
+  // ---- Careers page link (update 98, 30 Dec 2026; Nova, the plan's owner): the button left of Upload layout. The server
+  // (function "careers") reads the linked page every 24 hours and says which team each open job belongs to. When the list
+  // changed, this makes a new scenario here (the page knows the desks): a seat "Open: <job>" in the right team; a job that is
+  // gone stays as "Maybe hired: <job>". The person's own arrangement never changes. What Eden cannot place, it asks.
+  (function () {
+    var WHY = { url: 'Only a public web address (https) can be linked.', read: 'The page did not open. Check the link.', unreadable: 'No list of jobs could be read on that page. Try the page that lists the open jobs itself.', limit: 'That is enough readings for today. Try again tomorrow.',
+      nova: 'The careers link is part of the Nova subscription.', plan: 'Only the owner of the plan can link a careers page.', busy: 'Eden is busy. Try again in a minute.', off: 'This is not switched on yet.', nolink: 'No careers page is linked yet.', team: 'No such team on this plan.', job: 'No such open job on the careers page.', signin: 'Sign in again, then try once more.' };
+    var st = null, busy = false, shown = false, news = '', err = '', box = null, btn = document.getElementById('careers'), last = 0;
+    function call(op, q) { return (window.__edenCareers ? window.__edenCareers(op, q) : Promise.reject({ error: 'off' })).catch(function (e) { throw new Error(WHY[e && e.error] || 'The careers page could not be checked. Try again.'); }); }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function teams() { return window.eden.teams(); }
+    function scen(id) { return MS.list.filter(function (m) { return m.id === id; })[0]; }
+    function go(id) { return MS.active === id ? Promise.resolve() : (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { return new Promise(function (ok) { msShow(id, ok); }); }).then(msSave); }
+    function asks(s) { return s.jobs.filter(function (j) { return j.team === ''; }); }
+    function many(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+    function told(r) {
+      return [r.added.length && many(r.added.length, 'open job') + ' added', r.hired.length && many(r.hired.length, 'job') + ' marked maybe hired', r.noseat.length && many(r.noseat.length, 'job') + ' without a free seat'].filter(Boolean).join(', ') || 'Nothing to change';
+    }
+    // the new scenario, from the arrangement shown; stay: open it, else the person's own comes back
+    function make(s, stay, again) {
+      if (s.jobs.some(function (j) { return j.team === null; })) return Promise.reject(new Error(WHY.busy));
+      var dry = window.__edenJobs(s, true), at = MS.active;
+      if (!dry.added.length && !dry.hired.length) {
+        if (asks(s).length && !dry.noseat.length) return Promise.resolve(null);      // only questions: the scenario comes with the answers
+        return call('made', { sig: s.sig, scenario: s.scenario }).then(function () { s.pending = false; news = told(dry); return Object.assign({ scenario: '' }, dry); });
+      }
+      return call('take').then(function (t) {
+        if (!t.ok && !again) return null;                                             // another open page is making it
+        var name = 'Careers ' + msToday(), n = 2, base = name; while (MS.list.some(function (m) { return m.label === name; })) name = base + ' (' + n++ + ')';
+        return window.eden.newScenario(name).then(function () { return window.__edenJobs(s); }).then(function (r) {
+          var id = MS.active; return call('made', { sig: s.sig, scenario: id }).then(function () { s.pending = false; s.scenario = id; news = told(r) + ' in the scenario "' + name + '".'; r.scenario = name; return stay ? null : go(at); }).then(function () { return r; });
+        }).catch(function (e) { call('made', {}).catch(function () {}); throw e; });
+      });
+    }
+    function run(fn) {
+      if (busy) return Promise.reject(new Error('The careers page is being checked. Try again in a moment.'));
+      busy = true; err = ''; paint();
+      return Promise.resolve().then(fn).then(function (r) { busy = false; paint(); return r; }, function (e) { busy = false; err = String(e && e.message || e); paint(); throw e; });
+    }
+    function answer(s, r) {
+      var o = { page: s.url, city: s.city || undefined, open_jobs: s.jobs.map(function (j) { return { job: j.title, place: j.loc || undefined, team: j.team === '-' ? 'no seat' : j.team || 'not known' }; }), last_checked: s.checked };
+      if (r) { o.did = told(r); if (r.scenario) o.new_scenario = r.scenario; o.added = r.added; o.maybe_hired = r.hired; if (r.noseat.length) o.without_a_free_seat = r.noseat; }
+      if (asks(s).length) o.ask_the_person_which_team = asks(s).map(function (j) { return j.title; });
+      return o;
+    }
+    var DO = {
+      state: function () { return teams().then(function (T) { return call('state', { teams: T }); }).then(function (s) { st = s; paint(); return s; }); },
+      link: function (url, city) {
+        return run(function () { return teams().then(function (T) {
+          if (!T.length) throw new Error('Add the teams first (Upload program), so Eden knows where the open jobs belong.');
+          return call('set', { url: String(url || '').trim(), city: String(city || '').trim(), teams: T });
+        }).then(function (s) { st = s; news = ''; return make(s, true).then(function (r) { return answer(s, r); }); }); });
+      },
+      // again: a new scenario from the arrangement shown, also when the page did not change
+      check: function (again) {
+        return run(function () { return teams().then(function (T) { return call('check', { teams: T }); }).then(function (s) {
+          st = s; news = ''; if (!s.pending && !again) { news = 'The page has not changed since the last scenario.'; return Object.assign({ did: news }, answer(s)); }
+          return make(s, true, again).then(function (r) { return answer(s, r); });
+        }); });
+      },
+      team: function (job, team) {
+        var t = /^(-|none|no seat|nothing)$/i.test(String(team || '').trim()) ? '-' : window.__edenTeam(team).name;
+        return run(function () { return teams().then(function (T) { return call('teach', { job: job, team: t, teams: T }); }).then(function (s) {
+          st = s; news = ''; if (s.pending || !scen(s.scenario)) return make(s, true, true).then(function (r) { return answer(s, r); });
+          return go(s.scenario).then(function () { return window.__edenJobs(s); }).then(function (r) { news = told(r); return Object.assign(answer(s, r), { scenario: MS.list.filter(function (m) { return m.id === s.scenario; })[0].label }); });
+        }); });
+      },
+      off: function () { return run(function () { return call('off').then(function () { st = { url: '' }; news = ''; return { did: 'The careers page is no longer linked. The scenarios stay.' }; }); }); },
+      show: function (s) { return answer(s); }
+    };
+    window.__edenCareersDo = DO;
+
+    function button(text, cls, fn) { var b = el('button', cls, text); b.type = 'button'; b.disabled = busy; b.addEventListener('click', fn); return b; }
+    function quiet(p) { p.catch(function () {}); }
+    function paint() {
+      if (!btn || btn.hidden) return;
+      var on = st && st.url, q = on ? asks(st) : [], keepUrl = box && box.querySelector('[name=url]'), url = keepUrl ? keepUrl.value : on ? st.url : '', keepCity = box && box.querySelector('[name=city]'), city = keepCity ? keepCity.value : on ? st.city : '';
+      var was = document.activeElement, at = box && box.contains(was) && was.name ? [was.name, was.selectionStart, was.selectionEnd] : null;
+      btn.setAttribute('aria-expanded', shown ? 'true' : 'false'); if (box) { box.remove(); box = null; }
+      if (!shown) return;
+      box = el('section', 'offer careers'); box.setAttribute('aria-label', 'Careers page');
+      var top = el('div', 'offer-top'), h = el('div'); h.appendChild(el('h2', '', 'Careers page'));
+      h.appendChild(el('p', '', on ? many(st.jobs.length, 'open job') + ' · checked every 24 hours' + (st.checked ? ', last ' + new Date(st.checked).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') : 'Eden reads the page every 24 hours and gives each open job a seat, in a new scenario.'));
+      top.appendChild(h); var x = button('×', 'cr-x', function () { shown = false; news = ''; paint(); }); x.setAttribute('aria-label', 'Close'); top.appendChild(x); box.appendChild(top);
+      var f = el('form', 'cr-form'); [['url', 'Link to the page with the open jobs', 'https://', url], ['city', 'Only jobs in (city, optional)', 'Tel Aviv', city]].forEach(function (d) {
+        var l = el('label', '', d[1]), i = el('input'); i.name = d[0]; i.type = 'text'; i.placeholder = d[2]; i.value = d[3]; i.disabled = busy; i.dir = 'auto'; if (d[0] === 'url') { i.inputMode = 'url'; i.autocomplete = 'off'; i.spellcheck = false; } l.appendChild(i); f.appendChild(l);
+      });
+      f.addEventListener('submit', function (e) { e.preventDefault(); if (!busy) quiet(DO.link(f.elements.url.value, f.elements.city.value)); });
+      f.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } }); box.appendChild(f);
+      var note = busy ? 'Reading the page…' : err || news || (on && st.error ? WHY[st.error] || '' : ''); if (note) { var p = el('p', 'offer-sum' + (err && !busy ? ' cr-err' : ''), note); p.setAttribute('role', 'status'); box.appendChild(p); }
+      if (q.length) {
+        box.appendChild(el('p', 'cr-ask', 'Which team are these for?'));
+        q.slice(0, 20).forEach(function (j) {
+          var l = el('label', 'cr-q'), s = el('select'); l.appendChild(el('span', '', j.title + (j.dept ? ' (' + j.dept + ')' : ''))); s.disabled = busy; s.appendChild(new Option('Choose a team', ''));
+          (st.names || []).forEach(function (t) { s.appendChild(new Option(t, t)); }); s.appendChild(new Option('No seat', '-'));
+          s.addEventListener('change', function () { if (s.value) quiet(DO.team(j.title, s.value)); }); l.appendChild(s); box.appendChild(l);
+        });
+        teams().then(function (T) { if (st && JSON.stringify(st.names) !== JSON.stringify(T)) { st.names = T; paint(); } });
+      }
+      var bs = el('div', 'offer-acts'), mine = on && scen(st.scenario);
+      bs.appendChild(button(on ? 'Save link' : 'Link', on ? '' : 'go', function () { f.requestSubmit(); }));
+      if (on) { bs.appendChild(button('Check now', 'go', function () { quiet(DO.check()); })); if (mine && MS.active !== st.scenario) bs.appendChild(button('Open the scenario', '', function () { quiet(run(function () { return go(st.scenario); })); })); bs.appendChild(button('Remove link', '', function () { quiet(DO.off()); })); }
+      box.appendChild(bs); var sit = document.getElementById('sitbox'); sit.parentNode.insertBefore(box, sit);
+      if (at && !busy) { var i = f.elements[at[0]]; i.focus(); try { i.setSelectionRange(at[1], at[2]); } catch (e) {} }   // painted again while typing
+    }
+    function free() { return LAYOUT && LAYOUT.desks && LAYOUT.desks.length && !busy && !tabsBusy && !edenWriting && !suggesting && !(scen(MS.active) || {}).offer && !document.querySelector('.cb-send[aria-label="Stop"]'); }
+    // looked at when the plan opens, and again when the person comes back after an hour: what changed meanwhile becomes a scenario
+    function look() {
+      if (!free() || Date.now() - last < 36e5) return; last = Date.now();
+      teams().then(function (T) { return T.length ? DO.state() : null; }).then(function (s) {
+        if (!s || !s.url) return; if (!s.pending) { if (asks(s).length) { shown = true; paint(); } return; }
+        if (!free()) { last = 0; return; }
+        return run(function () { return make(s, false); }).then(function (r) { if (r || asks(s).length) { shown = true; paint(); } });
+      }).catch(function () {});
+    }
+    if (!btn || !window.__edenNova) return;
+    btn.addEventListener('click', function () { shown = !shown; if (!shown) news = ''; paint(); if (shown && !st) DO.state().catch(function (e) { err = e.message; paint(); }); if (shown) { var i = box && box.querySelector('[name=url]'); if (i && !i.value) i.focus(); } });
+    Promise.resolve(window.__edenNova).then(function (yes) {
+      if (!yes) return;
+      (function wait(n) {
+        if (!window.__edenRole) { if (n < 100) setTimeout(function () { wait(n + 1); }, 300); return; }
+        if (window.__edenRole !== 'owner') return; btn.hidden = false;
+        setTimeout(look, 6000); setInterval(look, 6e5); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
+      })(0);
+    }, function () {});
+  })();
   // ---- Where downloads go: each Download button (layout, program) has its own place, shown as one icon
   // (this computer or Google Drive) with a Change button that lists the places. Google Drive asks for a folder;
   // a file with the same name in that folder is updated. Saved in db meta/dest: { layout: {to, folder}, program: {to, folder} }.
