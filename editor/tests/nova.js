@@ -5,7 +5,7 @@ var fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '
 function ok(c, w) { if (!c) { bad++; console.log('FAIL ' + w); } }
 var n = rd('editor/js/19y-main-nova.js'), s = rd('js/eden-shim.js'), b = rd('js/billing.js');
 ok(/if \(!yes \|\|/.test(n) && /window\.__edenNova = [\s\S]{0,300}my_subscription/.test(s), 'offers only with Nova, answered by the server');
-ok(/__edenBrain\('offer'/.test(n) && /offer: 1 \}/.test(s), 'the offer is made on the server');
+ok(/__edenBrain\('offer'/.test(n) && /offer: 1, rooms: 1 \}/.test(s), 'the offer is made on the server');
 ok(/filter\(function \(m\) \{ return !m\.offer; \}\); if \(!list\.length\)/.test(rd('editor/js/19-main-sheet.js')), 'the offer is never written to the sheet');
 ok(/choose_subscription/.test(b) && /id="s-nova" hidden/.test(rd('billing.html')), 'Nova is hidden until the server opens it');
 ['logo-nova.png', 'loader/logo-still-nova.png'].forEach(function (f) { ok(fs.existsSync(path.join(R, f)), f); });

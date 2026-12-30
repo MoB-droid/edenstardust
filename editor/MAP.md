@@ -33,7 +33,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 22 | `js/18-main-program-read.js` | 372 | reading a program table (columns, types), Upload program, HR seating files (rules D4), messy-table message | isNum, kindOf, mapColumns, normType, readSheets, filled, sheetText, aiPrompt, aiRead, columnRead, hrCell, hrType, hrHeader, hrRead, progNote, setLink, addProgram, isMessy, showMessy, brainProgram, readProgram, upProgram |
 | 23 | `js/19-main-sheet.js` | 651 | Google Sheet as the program (Link sheet, Update), sheet tabs = milestones | paintSheet, onSite, googleReady, googleToken, gfetch, sheetTables, sheetError, saveSheetMeta, syncProgram, programTabs, loadTabs, updateFromSheet, pickSheet, closeSheetMenu, sheetsCall, progWhy, seatList, saveProg, makeProg, edenFloor, msData, edenTab, edenTabs, writeEden, pushToProg, edenType, edenRead, refreshProg, autoProg, paintProgBtn, loadEdenState, connectNow, connectEden, offerConnect, busy, fsKeys, fillFree, freeRows, freeToTeam, hbarSync |
 | 24 | `js/19y-main-nova.js` | 159 | Nova |  |
-| 25 | `js/19z-main-ai.js` | 693 | AI commands (update 57, 22 Dec 2026) |  |
+| 25 | `js/19z-main-ai.js` | 695 | AI commands (update 57, 22 Dec 2026) |  |
 | 26 | `js/19za-main-chat.js` | 187 | Chat bar (Nova): the box under Generate, its files, microphone and model picker, running what Claude asks for |  |
 | 27 | `js/19zb-main-page.js` | 169 | What the chat bar does instead of the other buttons: files, sending, sharing, scenarios, plans, view, each big step after a Confirm |  |
 | 28 | `js/19zc-main-careers.js` | 126 | Careers page link: the button, its box, and the scenario with a seat for every open job |  |

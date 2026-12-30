@@ -47,7 +47,7 @@
     function partOf(c) { var F = floorBox(), h = (c.x - F.x0) / Math.max(1, F.x1 - F.x0), v = (c.y - F.y0) / Math.max(1, F.y1 - F.y0); return [v < .36 ? 'top' : v > .64 ? 'bottom' : '', h < .36 ? 'left' : h > .64 ? 'right' : ''].filter(Boolean).join(' ') || 'middle'; }
     function spotOf(ds) { if (!ds.length) return ''; var L = roomList(), H = {}; ds.forEach(function (d) { var n = roomOfPiece(L, d); if (n) H[n] = 1; }); var R = L.map(function (o) { return o.n; }).filter(function (n) { return H[n]; }); return partOf(centre(ds)) + (R.length ? ' (' + R.join(', ') + ')' : ''); }
     function hasOverlap() { return liveTeams().some(function (t) { return /seated with/.test(noteOf(t)); }); }
-    function saved() { return pairsDone().then(function () { return window.__edenFlush ? window.__edenFlush() : null; }); }
+    function saved() { return pairsDone().then(function () { return window.__edenFlush ? window.__edenFlush() : null; }).then(askRooms); }
     function settle(done, auto) {
       var before = done.before;
       return saved().then(function () {
@@ -100,22 +100,24 @@
       if (!hit) throw new Error('No room "' + q + '". Rooms: ' + (L.map(function (o) { return o.n; }).join(', ') || 'none on this plan'));
       return hit;
     }
-    // The outline of a room is its free floor: desks and chairs along the walls are often cut out of it. A piece stands in a room when its
-    // middle is in the outline, or in such a cut: inside the room's hull, right at the outline, and in no other room ("R5 has no desks", 30 Dec 2026)
-    function hullOf(P) {
-      var A = []; for (var i = 0; i + 1 < P.length; i += 2) A.push([P[i], P[i + 1]]); A.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-      var half = function (L) { var h = []; L.forEach(function (p) { while (h.length > 1) { var a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; h.pop(); } h.push(p); }); h.pop(); return h; };
-      return half(A).concat(half(A.slice().reverse())).reduce(function (o, p) { return o.concat(p); }, []);
+    // Which room a desk or a piece of furniture stands in is worked out by the server (the brain, op "rooms"). The page keeps the answers by
+    // the place of the piece and asks only about new places; with no answer in time the drawn outline alone decides
+    var ROOMS = { of: null, el: null, at: {} };
+    function placeOf(g) { var c = midOf(g), b = hull(pieceRects(g)); return { c: c, box: b, k: c.concat(b).map(Math.round).join() }; }
+    function askRooms() {
+      if (!LAYOUT || !window.__edenBrain) return Promise.resolve();
+      if (ROOMS.of !== LAYOUT || ROOMS.el !== LAYOUT.elements) ROOMS = { of: LAYOUT, el: LAYOUT.elements, at: {} };
+      var R = ROOMS, L = roomList(), P = {}; if (!L.length) return Promise.resolve();
+      allPieces().forEach(function (g) { var o = placeOf(g); if (R.at[o.k] === undefined) P[o.k] = { k: o.k, c: o.c, box: o.box }; });
+      var ask = Object.keys(P).map(function (k) { return P[k]; }); if (!ask.length) return Promise.resolve();
+      return Promise.race([window.__edenBrain('rooms', JSON.stringify({ raw: {}, more: { cm: CM, rooms: L.map(function (o) { return { n: o.n, poly: o.poly }; }), pieces: ask } })).then(function (a) {
+        ask.forEach(function (o) { R.at[o.k] = (a && a.at && a.at[o.k]) || ''; });
+      }), new Promise(function (ok) { setTimeout(ok, 8000); })]).catch(function () {});
     }
-    function roomAt(L, x, y, box) {
-      var hit = L.filter(function (o) { return inPolyXY(x, y, o.poly); })[0]; if (hit) return hit.n;
-      var best = null; L.forEach(function (o) {
-        o.hull = o.hull || hullOf(o.poly); if (!inPolyXY(x, y, o.hull) && nearOn(o.hull, x, y)[2] > 25 * CM) return;   // a desk in a cut-off corner; behind a wall it is 50 cm or more
-        var d = Infinity; for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) d = Math.min(d, nearOn(o.poly, box[0] + (box[2] - box[0]) * i / 4, box[1] + (box[3] - box[1]) * j / 4)[2]);
-        if (d <= 35 * CM && (!best || d < best.d)) best = { d: d, n: o.n };
-      }); return best ? best.n : '';
+    function roomOfPiece(L, g) {
+      var o = placeOf(g), n = ROOMS.of === LAYOUT && ROOMS.el === LAYOUT.elements ? ROOMS.at[o.k] : undefined; if (n !== undefined) return n;
+      var hit = L.filter(function (r) { return inPolyXY(o.c[0], o.c[1], r.poly); })[0]; return hit ? hit.n : '';
     }
-    function roomOfPiece(L, g) { var c = midOf(g); return roomAt(L, c[0], c[1], hull(pieceRects(g))); }
     function inRoom(o) { var L = roomList(); return allPieces().filter(function (g) { return roomOfPiece(L, g) === o.n; }); }
     function sizeOf(P) { var x = P.filter(function (_, i) { return i % 2 === 0; }), y = P.filter(function (_, i) { return i % 2; }), m = function (a) { return Math.round((Math.max.apply(null, a) - Math.min.apply(null, a)) / CM / 10) / 10; }; return m(x) + ' × ' + m(y) + ' m'; }
     function roomInfo(o) {
@@ -184,7 +186,7 @@
       return Object.keys(c).map(function (k) { return c[k] + ' ' + k + (c[k] > 1 ? 's' : ''); }).concat(d.length ? [(d.length > 1 ? 'desks ' : 'desk ') + d.join(', ')] : []).join(', ');
     }
     function hasDesk(gs) { return gs.some(function (g) { return kindOfPiece(g) === 'desk'; }); }
-    function command(fn) { try { canEdit(); was0 = badness(); was0.hist = hist.length; return fn(); } catch (e) { return Promise.reject(e); } }
+    function command(fn) { try { canEdit(); } catch (e) { return Promise.reject(e); } return askRooms().then(function () { was0 = badness(); was0.hist = hist.length; return fn(); }); }
     function removePieces(gs, did) { var b = before(), ds = hasDesk(gs); gs = withChairs(gs); did = did + names(gs); withPick(gs, furnDelete); return settleFurn({ did: did, before: b }, ds); }
     // obstacles for pieces that move: what they already stand on (a table against its wall) does not hold them
     function wayOf(gs, R) {
@@ -236,7 +238,7 @@
           note: 'Every command waits until the change is saved and answers with eden.report() plus "did" and "before" (seats before). Pages showing the same plan update at once.'
         };
       },
-      report: function () { return Promise.resolve(report()); },
+      report: function () { return askRooms().then(report); },
       teams: function () { return Promise.resolve(liveTeams().map(nameOf)); },
       moveTeam: function (team, nextTo) {
         try {
