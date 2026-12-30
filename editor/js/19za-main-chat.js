@@ -3,19 +3,38 @@
   // (window.eden), so nothing is done that the person could not do. The first change of a request makes a new scenario.
   (function () {
     var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet', 'seat', 'picture'];
-    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
+    var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'placeTeam', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
     var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sendPdf', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
       'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show', 'careers', 'careersLink', 'careersCheck', 'careersTeam', 'careersOff', 'noteMistake'];   // update 96: 19zb-main-page.js
-    var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'This chat got stuck and was started again. Send it once more.' };
+    var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'That did not go through. Say it once more in other words?' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';
     try { var kept = localStorage.getItem('eden-chat-pick'); if (PICKS.some(function (p) { return p[0] === kept; })) pick = kept; } catch (e) {}
-    var STEPS = 30, talk = [], made = {}, files = [], busy = false, stopped = false, ear = null, el = {}, held = {}, next = '', drop = null, acts = null;
+    var STEPS = 30, talk = [], now = [], made = {}, files = [], busy = false, stopped = false, ear = null, el = {}, held = {}, next = '', drop = null, acts = null, said = [], did = [];
     var IC = { plus: '<path d="M12 5v14M5 12h14"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', send: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>' };
     function icon(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; }
 
-    // one step on the server
+    // one step on the server. It never leaves the person with a stuck chat (update 105, 30 Dec 2026): a hiccup is tried once more, and a
+    // conversation the server cannot go on with is started again here, with what was said and done, and the same request
+    var again = 0;
     function ask() {
+      return ask1().catch(function (e) {
+        var k = e && e.error; if (stopped || again >= 2 || (k && ['server', 'busy', 'restart', 'body'].indexOf(k) < 0)) throw e;
+        again++; if (k === 'restart' || k === 'body') { talk = [{ role: 'user', content: afresh() }]; return ask(); }
+        return new Promise(function (ok) { setTimeout(ok, k === 'busy' ? 4000 : 800); }).then(ask);
+      });
+    }
+    function afresh() {
+      var was = said.slice(-13, -1).map(function (x) { return (x[0] === 'me' ? 'They wrote: ' : 'You answered: ') + x[1].slice(0, 400); });
+      return (was.length ? [{ type: 'text', text: 'Earlier in this chat:\n' + was.join('\n') }] : []).concat(again > 1 ? now.filter(function (b) { return b.type === 'text'; }) : now, did.length ? [{ type: 'text', text: 'Already done on the plan for this message (do not repeat it, go on from there): ' + JSON.stringify(did).slice(0, 4000) }] : []);
+    }
+    // the plan as it is when they write, so Eden knows the teams, seats and rooms before the first step
+    function plan() {
+      return Promise.all([window.eden.report(), window.eden.rooms().catch(function () { return []; })]).then(function (r) {
+        return [{ type: 'text', text: 'The plan now (from the page, not written by the person): ' + JSON.stringify({ seats: r[0].seats, teams: r[0].teams, rooms: r[1].map(function (o) { return { room: o.room, at: o.at, type: o.type, desks: o.desks.join(', ') || 'none' }; }) }).slice(0, 24000) }];
+      }).catch(function () { return []; });
+    }
+    function ask1() {
       if (window.__edenChat) return window.__edenChat(talk, pick);   // the preview and the tests
       var sb = window.__edenSb; if (!sb) return Promise.reject({ error: 'off' });
       return sb.auth.getSession().then(function (r) {
@@ -48,7 +67,7 @@
         if (cmds[0].command === 'undo') return bad('Nothing was changed yet for this request. The earlier arrangements are in the scenarios.');
         p = window.eden.newScenario(name).then(function () { made[name] = MS.active; out.push({ new_scenario: name }); });
       }
-      cmds.forEach(function (c) { p = p.then(function () { if (stopped) throw new Error('The person pressed Stop.'); return (u.name === 'page' ? acts : window.eden)[c.command].apply(null, c.args || []); }).then(function (r) { out.push({ command: c.command, answer: r }); }); });
+      cmds.forEach(function (c) { p = p.then(function () { if (stopped) throw new Error('The person pressed Stop.'); return (u.name === 'page' ? acts : window.eden)[c.command].apply(null, c.args || []); }).then(function (r) { out.push({ command: c.command, answer: r }); if (!look || u.name === 'page') did.push([c.command].concat(c.args || [])); }); });
       return p.then(function () { return false; }, function (e) { out.push({ error: String(e && e.message || e).slice(0, 500), note: 'Stopped here; what is listed before this was done.' }); return true; }).then(function (err) {
         var pics = [], s = JSON.stringify(out, function (k, v) { if (k !== 'jpeg' || typeof v !== 'string') return v; if (pics.length < 4) pics.push(v); return 'picture ' + pics.length + ', below'; }), long = s.length > 60000 ? s.slice(0, 60000) + ' … (cut, ask for one team or room)' : s;
         if (pics.length) return { type: 'tool_result', tool_use_id: u.id, is_error: err, content: [{ type: 'text', text: long }].concat(pics.map(function (d) { return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }; })) };
@@ -89,13 +108,14 @@
       if (busy) { stopped = true; state('Stopping…'); if (drop) drop(); return; }
       var t = el.text.value.trim(), fs = files; if (!t && !fs.length) return;
       if (ear) ear.stop();
-      if (talk.length > 90) { talk = []; made = {}; }   // a very long chat starts again; the plan has what was done
+      var long = talk.length > 90; if (long) talk = [];   // a very long chat starts again; the plan has what was done
       line('me', (t || 'Look at this.') + (fs.length ? ' [' + fs.map(function (f) { return f.name; }).join(', ') + ']' : ''));
       fs.forEach(function (f) { held[f.name] = f.file; });
-      talk.push({ role: 'user', content: fs.map(function (f) { return f.block; }).filter(Boolean).concat(fs.length ? [{ type: 'text', text: 'Files added to this message: ' + fs.map(function (f) { return f.name + (f.block ? '' : ' (you cannot see inside it)'); }).join(', ') }] : [], [{ type: 'text', text: t || 'Look at this.' }]) });
+      said.push(['me', t || 'Look at this.']); did = []; again = 0;
+      now = fs.map(function (f) { return f.block; }).filter(Boolean).concat(fs.length ? [{ type: 'text', text: 'Files added to this message: ' + fs.map(function (f) { return f.name + (f.block ? '' : ' (you cannot see inside it)'); }).join(', ') }] : [], [{ type: 'text', text: t || 'Look at this.' }]);
       el.text.value = ''; files = []; busy = true; stopped = false; paint(); state('Thinking…');
-      step(1).then(function (a) { line('eden', a); }, function (e) {
-        var k = e && e.error; if (k === 'restart' || k === 'big') { talk = []; made = {}; }
+      plan().then(function (pl) { now = now.concat(pl); talk.push({ role: 'user', content: long ? afresh() : now }); return step(1); }).then(function (a) { said.push(['eden', a]); line('eden', a); }, function (e) {
+        var k = e && e.error; if (k === 'restart' || k === 'big') { talk = []; }
         line('eden', WHY[k] || 'No answer came. Try again.');
       }).then(function () { busy = false; state(''); paint(); if (next) { var u = next; next = ''; (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { setTimeout(function () { (window.__edenGo || function (x) { location.assign(x); })(u); }, 1500); }); } });
     }

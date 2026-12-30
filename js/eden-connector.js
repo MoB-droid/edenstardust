@@ -4,7 +4,7 @@
 (function () {
   var sb = window.__edenSb, plan = window.__edenPlanId; if (!sb || !plan) return;
   var LOOK = ['report', 'teams', 'people', 'rooms', 'library', 'scenarios', 'sheet', 'seat'];
-  var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
+  var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'placeTeam', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
     'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
   var busy = false, again = false;
 

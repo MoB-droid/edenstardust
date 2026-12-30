@@ -10,11 +10,17 @@
       return cleanName(tx ? tx.textContent : 'T' + t);
     }
     function liveTeams() { return teamIds.filter(function (t) { return !store.deleted[t]; }); }
+    function typos(a, b) {   // letters to change, add or leave out to get from a to b
+      var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
+      for (i = 1; i <= a.length; i++) { var d = p[0]; p[0] = i; for (j = 1; j <= b.length; j++) { var t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] === b[j - 1] ? 0 : 1)); d = t; } }
+      return p[b.length];
+    }
     function findTeam(q) {
       var w = String(q || '').trim().toLowerCase(); if (!w) throw new Error('Name a team.');
       var all = liveTeams(), hit = all.filter(function (t) { return nameOf(t).toLowerCase() === w; });
       if (!hit.length) hit = all.filter(function (t) { return nameOf(t).toLowerCase().indexOf(w) === 0; });
       if (!hit.length) hit = all.filter(function (t) { return nameOf(t).toLowerCase().indexOf(w) >= 0; });
+      if (!hit.length) { var near = all.map(function (t) { return [t, typos(nameOf(t).toLowerCase(), w)]; }).sort(function (a, b) { return a[1] - b[1]; }); if (near.length && near[0][1] <= (w.length > 4 ? 2 : 1) && (near.length < 2 || near[1][1] > near[0][1])) hit = [near[0][0]]; }   // "finace"
       if (hit.length !== 1) throw new Error(hit.length ? 'More than one team matches "' + q + '": ' + hit.map(nameOf).join(', ') : 'No team "' + q + '". Teams: ' + all.map(nameOf).join(', '));
       return hit[0];
     }
@@ -30,9 +36,16 @@
     function noteOf(t) { var sh = document.querySelector('#teams .team[data-t="' + t + '"] .short'); return sh ? sh.textContent.trim() : ''; }
     function report() {
       var txt = function (id) { var e = document.getElementById(id); return e ? +e.textContent || 0 : 0; };
-      var teams = liveTeams().map(function (t) { return { team: nameOf(t), need: +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 0), seated: (CUR[t] || []).length, note: noteOf(t) }; });
+      var teams = liveTeams().map(function (t) { return { team: nameOf(t), need: +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 0), seated: (CUR[t] || []).length, note: noteOf(t), seats: seatText(CUR[t] || []), at: spotOf(desksOf(t)) }; });
       return { seats: { total: txt('tottot'), used: txt('totused'), available: txt('totfree') }, teams: teams, problems: teams.filter(function (x) { return x.note; }).map(function (x) { return x.team + ': ' + x.note; }).concat(PL.apart.length ? [document.getElementById('linkmsg').textContent] : []) };
     }
+    function seatText(L) {   // 5, 6, 11-13
+      var n = L.map(Number).sort(function (a, b) { return a - b; }), out = []; for (var i = 0; i < n.length; i++) { var j = i; while (n[j + 1] === n[j] + 1) j++; out.push(j > i + 1 ? n[i] + '-' + n[j] : n[i]); if (j > i + 1) i = j; } return out.join(', ');
+    }
+    // where on the plan as it is drawn: "bottom left", with the rooms the desks stand in
+    function floorBox() { var C = allDesks.filter(function (d) { return !store.gone[d.dataset.s]; }).map(ctr), x = C.map(function (c) { return c.x; }), y = C.map(function (c) { return c.y; }), m = Math; return { x0: m.min.apply(m, x), x1: m.max.apply(m, x), y0: m.min.apply(m, y), y1: m.max.apply(m, y) }; }
+    function partOf(c) { var F = floorBox(), h = (c.x - F.x0) / Math.max(1, F.x1 - F.x0), v = (c.y - F.y0) / Math.max(1, F.y1 - F.y0); return [v < .36 ? 'top' : v > .64 ? 'bottom' : '', h < .36 ? 'left' : h > .64 ? 'right' : ''].filter(Boolean).join(' ') || 'middle'; }
+    function spotOf(ds) { if (!ds.length) return ''; var L = roomList(), H = {}; ds.forEach(function (d) { var n = roomOfPiece(L, d); if (n) H[n] = 1; }); var R = L.map(function (o) { return o.n; }).filter(function (n) { return H[n]; }); return partOf(centre(ds)) + (R.length ? ' (' + R.join(', ') + ')' : ''); }
     function hasOverlap() { return liveTeams().some(function (t) { return /seated with/.test(noteOf(t)); }); }
     function saved() { return pairsDone().then(function () { return window.__edenFlush ? window.__edenFlush() : null; }); }
     function settle(done, auto) {
@@ -87,13 +100,29 @@
       if (!hit) throw new Error('No room "' + q + '". Rooms: ' + (L.map(function (o) { return o.n; }).join(', ') || 'none on this plan'));
       return hit;
     }
-    function inRoom(o) { return allPieces().filter(function (g) { var c = midOf(g); return inPolyXY(c[0], c[1], o.poly); }); }
+    // The outline of a room is its free floor: desks and chairs along the walls are often cut out of it. A piece stands in a room when its
+    // middle is in the outline, or in such a cut: inside the room's hull, right at the outline, and in no other room ("R5 has no desks", 30 Dec 2026)
+    function hullOf(P) {
+      var A = []; for (var i = 0; i + 1 < P.length; i += 2) A.push([P[i], P[i + 1]]); A.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+      var half = function (L) { var h = []; L.forEach(function (p) { while (h.length > 1) { var a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; h.pop(); } h.push(p); }); h.pop(); return h; };
+      return half(A).concat(half(A.slice().reverse())).reduce(function (o, p) { return o.concat(p); }, []);
+    }
+    function roomAt(L, x, y, box) {
+      var hit = L.filter(function (o) { return inPolyXY(x, y, o.poly); })[0]; if (hit) return hit.n;
+      var best = null; L.forEach(function (o) {
+        o.hull = o.hull || hullOf(o.poly); if (!inPolyXY(x, y, o.hull) && nearOn(o.hull, x, y)[2] > 25 * CM) return;   // a desk in a cut-off corner; behind a wall it is 50 cm or more
+        var d = Infinity; for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) d = Math.min(d, nearOn(o.poly, box[0] + (box[2] - box[0]) * i / 4, box[1] + (box[3] - box[1]) * j / 4)[2]);
+        if (d <= 35 * CM && (!best || d < best.d)) best = { d: d, n: o.n };
+      }); return best ? best.n : '';
+    }
+    function roomOfPiece(L, g) { var c = midOf(g); return roomAt(L, c[0], c[1], hull(pieceRects(g))); }
+    function inRoom(o) { var L = roomList(); return allPieces().filter(function (g) { return roomOfPiece(L, g) === o.n; }); }
     function sizeOf(P) { var x = P.filter(function (_, i) { return i % 2 === 0; }), y = P.filter(function (_, i) { return i % 2; }), m = function (a) { return Math.round((Math.max.apply(null, a) - Math.min.apply(null, a)) / CM / 10) / 10; }; return m(x) + ' × ' + m(y) + ' m'; }
     function roomInfo(o) {
       var gs = inRoom(o);
       // furniture the reading did not find (sofas, armchairs on plans with no furniture tags) is only part of the picture
       var read = ((LAYOUT.elements && LAYOUT.elements.furn) || []).some(function (f) { var c = f && !f.d && (f.c || (f.b && [(f.b[0] + f.b[2]) / 2, (f.b[1] + f.b[3]) / 2])); return c && inPolyXY(c[0], c[1], o.poly); });
-      var info = { room: o.n, type: o.type, size: sizeOf(o.poly), desks: gs.filter(function (g) { return kindOfPiece(g) === 'desk'; }).map(function (g) { return +g.dataset.s; }),
+      var info = { room: o.n, at: partOf({ x: o.c[0], y: o.c[1] }), type: o.type, size: sizeOf(o.poly), desks: gs.filter(function (g) { return kindOfPiece(g) === 'desk'; }).map(function (g) { return +g.dataset.s; }),
         furniture: gs.filter(function (g) { return kindOfPiece(g) !== 'desk'; }).map(function (g) { return idOf(g) + ' ' + KIND[kindOfPiece(g)]; }) };
       if (!read) info.note = 'No furniture was read in this room: anything drawn there (sofas, armchairs) is part of the picture, cannot be cleared, and a new desk may land on it. Look at the plan first.';
       return info;
@@ -173,9 +202,10 @@
           commands: {
             'eden.report()': 'seats (total, used, available), every team (need, seated, note) and the problems',
             'eden.teams()': 'team names, as the commands take them',
-            'eden.moveTeam(team, nextTo)': 'move a team next to another team; Generate runs by itself when it overlaps',
+            'eden.placeTeam(team, where)': 'a whole team to a place: "R6, R5, R4", "rooms bottom", "top left", "seats 5, 6, 11-13"; whoever sits there gets the desks it leaves, nobody else moves',
+            'eden.moveTeam(team, nextTo)': 'move a team next to another team; whoever sits there gets the desks it leaves',
             'eden.moveTeamTo(team, x, y)': 'move a team to a point of the plan (plan units, as the desks)',
-            'eden.swapTeams(a, b)': 'swap the places of two teams; Generate runs by itself when it overlaps',
+            'eden.swapTeams(a, b)': 'swap the places of two teams; nobody else moves',
             'eden.setTeamSize(team, n)': 'seats a team needs; Generate runs by itself when seats are short or overlap',
             'eden.linkPeople(a, b)': 'two people of one team sit next to each other; without b the link of a is removed',
             'eden.rooms()': 'every room (R1…): type, size, its desks and furniture with ids; eden.rooms("R1") for one',
@@ -192,7 +222,7 @@
             'eden.scenarios()': 'the scenarios, and which one is shown',
             'eden.newScenario(name)': 'a copy of the scenario shown, opened under that name; the one before it stays as it was',
             'eden.people(team)': 'everyone with team and seat; without team, the whole program',
-            'eden.movePerson(name, to)': 'to: "seat 14" (whoever sits there changes places with them) or a team name (the free seat nearest to it)',
+            'eden.movePerson(name, to)': 'name: a person, or "seat 44" for whoever sits there; to: "seat 14" (whoever sits there changes places with them) or a team name (the free seat nearest to it)',
             'eden.addPerson(name, team, seat)': 'a new person in a team; without seat, the free seat nearest to the team',
             'eden.removePerson(name)': 'take a person out; their seat becomes free',
             'eden.addTeam(name, seats, nextTo)': 'a new team on free seats, next to another team if named',
@@ -349,7 +379,8 @@
     }
     function squads() { return liveTeams().filter(function (t) { return store.added[t]; }).map(squad); }
     function findPerson(q, S) {
-      var w = String(q || '').trim().toLowerCase(); if (!w) throw new Error('Name a person.');
+      var w = String(q || '').trim().toLowerCase(), sn = seatNoOf(q); if (!w) throw new Error('Name a person.');
+      if (sn) { var at = null; S.forEach(function (t) { t.people.forEach(function (p, i) { if (p.seat === sn) at = { t: t, p: p, i: i }; }); }); if (!at) throw new Error('Nobody holds seat ' + sn + '.'); return at; }   // whoever sits there, also a seat with no name
       var all = []; S.forEach(function (t) { t.people.forEach(function (p, i) { if (p.name) all.push({ t: t, p: p, i: i, n: p.name.toLowerCase() }); }); });
       var hit = all.filter(function (x) { return x.n === w; });
       if (!hit.length) hit = all.filter(function (x) { return x.n.split(/\s+/).indexOf(w) >= 0 || x.n.indexOf(w) === 0; });
@@ -398,7 +429,92 @@
       });
     }
     function novaSheet() { return Promise.resolve(window.__edenNova).then(function (yes) { if (!yes || !window.__novaSheet) throw new Error('Reading the linked program here is part of the Nova subscription.'); return window.__novaSheet; }); }
+    function whom(x) { return x.p.name || 'the person of ' + x.t.name + ' with no name'; }
+    // ---- a whole team to a place (update 105, 30 Dec 2026: "move all finance to rooms R6 R5 R4", "put team finace in the rooms on
+    // the bottom . move lookies to the uper part of the plane"). Whoever sits on those desks gets the desks the team leaves, so it works on
+    // a full floor too; nobody else moves. Names are not needed.
+    var LATELY = {};   // teams placed a moment ago in this scenario: the next team does not push them out again
+    function lately() { var L = LATELY[MS.active] || {}, o = {}; Object.keys(L).forEach(function (t) { if (Date.now() - L[t] < 6e5) o[t] = 1; }); return o; }
+    function tight(P, n, score) {   // the n desks of P that stand closest together, with the best score
+      var best = null; P.forEach(function (d) { var c = ctr(d), g = P.slice().sort(function (a, b) { return farFrom(a, c) - farFrom(b, c); }).slice(0, n), w = farFrom(g[g.length - 1], c) + g.reduce(function (s, x) { return s + farFrom(x, c); }, 0) / g.length + (score ? g.reduce(function (s, x) { return s + score(ctr(x)); }, 0) / g.length : 0); if (!best || w < best.w) best = { w: w, g: g }; });
+      return best ? best.g : [];
+    }
+    // the desks meant by where, best first: "R6, R5, R4" · "rooms bottom" · "top left" · "seats 5, 6, 11-13"
+    function place(where, n, T, S) {
+      var w = (Array.isArray(where) ? where.join(', ') : String(where == null ? '' : where)).toLowerCase(), live = allDesks.filter(function (d) { return !store.gone[d.dataset.s]; }), m, out = { say: '', desks: [] }, F = floorBox();
+      var kept = lately(), hold = {}; S.forEach(function (t) { if (t !== T && kept[t.id]) t.people.forEach(function (p) { hold[p.seat] = 1; }); });
+      if ((m = w.match(/^\s*(?:seats?|desks?)\s+([\d\s,and-]+)$/))) {
+        m[1].split(/[\s,]+|and/).forEach(function (x) { var r = x.match(/^(\d+)(?:-(\d+))?$/); if (r) for (var i = +r[1]; i <= +(r[2] || r[1]) && i - r[1] < 500; i++) out.desks.push(deskBy[seatOk(String(i))]); }); out.say = 'seats ' + seatText(out.desks.map(function (d) { return d.dataset.s; })); return out;
+      }
+      var up = /\b(top|upp?er|up|north|above)\b/.test(w), dn = /\b(bottom|low|lower|down|south|below)\b/.test(w), lt = /\b(left|west)\b/.test(w), rt = /\b(right|east)\b/.test(w), mid = /\b(middle|centre|center)\b/.test(w), ids = w.match(/\br\s*\d+\b/g), rooms = /\brooms?\b/.test(w) || !!ids;
+      var sx = Math.max(1, F.x1 - F.x0), sy = Math.max(1, F.y1 - F.y0), size = Math.max(sx, sy), off = function (c) { var h = (c.x - F.x0) / sx, v = (c.y - F.y0) / sy; return (up ? v : dn ? 1 - v : 0) + (lt ? h : rt ? 1 - h : 0) + (mid ? Math.abs(h - .5) + Math.abs(v - .5) : 0); }, any = up || dn || lt || rt || mid;
+      if (!rooms && !any) throw new Error('Say where: "R6, R5, R4", "rooms bottom", "top", "bottom left" or "seats 5, 6, 11-13".');
+      var AL = roomList(), RM = {}; live.forEach(function (d) { RM[d.dataset.s] = roomOfPiece(AL, d); }); var inside = function (o) { return live.filter(function (d) { return RM[d.dataset.s] === o.n; }); };
+      if (!rooms) { var F2 = live.filter(function (d) { return !hold[d.dataset.s]; }); out.desks = tight(F2, n, function (c) { return off(c) * size * 1.5; }); out.say = 'the ' + [up ? 'top' : dn ? 'bottom' : '', lt ? 'left' : rt ? 'right' : '', mid ? 'middle' : ''].filter(Boolean).join(' '); return out; }
+      var L = ids ? ids.map(function (x) { return findRoom(x); }) : roomList().filter(function (o) { return inside(o).length && (!any || off({ x: o.c[0], y: o.c[1] }) <= (up || dn ? .45 : 0) + (lt || rt ? .45 : 0) + (mid ? .5 : 0)); }).sort(function (a, b) { return any ? off({ x: a.c[0], y: a.c[1] }) - off({ x: b.c[0], y: b.c[1] }) : 0; });
+      if (!ids && !L.length) throw new Error('No room with desks there. Rooms: ' + roomList().map(function (o) { return o.n + ' (' + partOf({ x: o.c[0], y: o.c[1] }) + ', ' + inside(o).length + ' desks)'; }).join(', '));
+      out.empty = L.filter(function (o) { return !inside(o).length; }).map(function (o) { return o.n; });
+      if (!ids && L.length > 1) {   // as few rooms as possible, side by side, so the team stays together
+        var bestR = null; L.forEach(function (seed) {
+          var set = [], k = 0, far = 0; L.slice().sort(function (a, b) { return Math.hypot(a.c[0] - seed.c[0], a.c[1] - seed.c[1]) - Math.hypot(b.c[0] - seed.c[0], b.c[1] - seed.c[1]); }).forEach(function (o) { if (k >= n) return; var m1 = inside(o).filter(function (d) { return !hold[d.dataset.s]; }).length; if (!m1) return; set.push(o); k += m1; far = Math.hypot(o.c[0] - seed.c[0], o.c[1] - seed.c[1]); });
+          var w = Math.max(0, n - k) * 1e5 + set.length * 1e4 + far; if (set.length && (!bestR || w < bestR.w)) bestR = { w: w, L: set };
+        }); if (bestR) L = bestR.L;
+      }
+      L.forEach(function (o) { inside(o).forEach(function (d) { if (out.desks.indexOf(d) < 0 && (ids || !hold[d.dataset.s])) out.desks.push(d); }); });
+      if (!ids) L = L.filter(function (o) { var i = Math.min.apply(null, inside(o).map(function (d) { var k = out.desks.indexOf(d); return k < 0 ? 1e9 : k; })); return i < n; });
+      out.rooms = L.map(function (o) { return o.n; }); out.say = out.rooms.join(', '); out.c = L.length && { x: L.reduce(function (s, o) { return s + o.c[0]; }, 0) / L.length, y: L.reduce(function (s, o) { return s + o.c[1]; }, 0) / L.length }; out.hold = hold; return out;
+    }
+    // team T gets these desks; the others on them get what T leaves, each the one nearest to their own team
+    function takeDesks(T, seats, S) {
+      var want = {}, mine = {}, away = [], left = []; seats.forEach(function (s) { want[s] = 1; }); T.people.forEach(function (p) { if (want[p.seat]) mine[p.seat] = 1; });
+      var open = seats.filter(function (s) { return !mine[s]; }), go = T.people.filter(function (p) { return !mine[p.seat]; }).slice(0, open.length), touched = [T];
+      S.forEach(function (t) { if (t !== T) t.people.forEach(function (p) { if (want[p.seat] && open.indexOf(p.seat) >= 0) away.push({ t: t, p: p }); }); });
+      go.forEach(function (p, i) { if (p.seat) left.push(p.seat); p.seat = open[i]; });
+      var used = {}; go.forEach(function (p) { used[p.seat] = 1; }); away = away.filter(function (a) { return used[a.p.seat]; });
+      var moved = {}; away.forEach(function (a) { a.p.seat = ''; });
+      away.forEach(function (a) {
+        var c = centre(a.t.people.map(function (p) { return deskBy[p.seat]; }).filter(Boolean)); if (!left.length) left = freeDesks(S).map(function (d) { return d.dataset.s; });
+        if (c) left.sort(function (x, y) { return farFrom(deskBy[x], c) - farFrom(deskBy[y], c); }); a.p.seat = left.shift() || '';
+        if (touched.indexOf(a.t) < 0) touched.push(a.t); (moved[a.t.name] = moved[a.t.name] || []).push(a.p.seat);
+      });
+      return { teams: touched, say: Object.keys(moved).map(function (k) { return moved[k].length + ' of ' + k + ' now at ' + seatText(moved[k].filter(Boolean)); }) };
+    }
+    function here(T) { (LATELY[MS.active] = LATELY[MS.active] || {})[T.id] = Date.now(); }
     var MORE = {
+      placeTeam: function (team, where) {
+        return command(function () {
+          var b = before(), S = squads(), T = squadOf(team, S), n = T.people.length, P, seats, rest; if (!n) throw new Error(T.name + ' has no seats yet: setTeamSize first.');
+          P = place(where, n, T, S); if (!P.desks.length && !P.c) throw new Error('No desks there. Nothing was changed.');
+          var own = {}; T.people.forEach(function (p) { own[p.seat] = 1; }); seats = P.desks.slice(0, n).map(function (d) { return d.dataset.s; }); rest = n - seats.length;
+          if (rest > 0) {   // the place is too small: the others of the team sit as near to it as possible
+            var c = P.c || centre(P.desks); allDesks.filter(function (d) { return !store.gone[d.dataset.s] && seats.indexOf(d.dataset.s) < 0 && !(P.hold || {})[d.dataset.s]; }).sort(function (x, y) { return farFrom(x, c) - farFrom(y, c); }).slice(0, rest).forEach(function (d) { seats.push(d.dataset.s); });
+          }
+          var o = takeDesks(T, seats, S); writeSquads(o.teams); here(T);
+          return settle({ did: 'Moved ' + T.name + ' to ' + P.say + ': seats ' + seatText(seats), before: b }, false).then(function (r) {
+            r.others_who_moved = o.say; if (rest > 0) r.did_not_fit = rest + ' of ' + n + ': there are only ' + (n - rest) + ' desks in ' + P.say + '; they sit right beside it, at ' + seatText(seats.slice(n - rest)); if (P.empty && P.empty.length) r.rooms_without_desks = P.empty.join(', ') + ' (addBench can put desks there)'; return r;
+          });
+        });
+      },
+      // the two teams change places; nobody else moves. The smaller team takes the part of the other's desks that stands together
+      swapTeams: function (a, c) {
+        return command(function () {
+          var b = before(), S = squads(), A = squadOf(a, S), C = squadOf(c, S), sm = A.people.length <= C.people.length ? A : C, bg = sm === A ? C : A; if (A === C) throw new Error('Pick two different teams.');
+          var ds = bg.people.map(function (p) { return deskBy[p.seat]; }).filter(Boolean); if (!ds.length || !desksOf(sm.id).length) throw new Error('Both teams need desks to swap.');
+          var was = centre(desksOf(sm.id)), seats = tight(ds, Math.min(sm.people.length, ds.length), function (q) { return -Math.hypot(q.x - was.x, q.y - was.y); }).map(function (d) { return d.dataset.s; }), o = takeDesks(sm, seats, S);
+          writeSquads(o.teams); here(A); here(C);
+          return settle({ did: 'Swapped ' + A.name + ' (now at ' + seatText(A.people.map(function (p) { return p.seat; })) + ') and ' + C.name + ' (now at ' + seatText(C.people.map(function (p) { return p.seat; })) + ')', before: b }, false);
+        });
+      },
+      // next to another team: the desks nearest to it that are not its own
+      moveTeam: function (team, nextTo) {
+        return command(function () {
+          var b = before(), S = squads(), T = squadOf(team, S), N = squadOf(nextTo, S), c = centre(desksOf(N.id)), hold = {}, kept = lately(); if (T === N) throw new Error('Pick two different teams.'); if (!c) throw new Error(N.name + ' has no desks yet.');
+          S.forEach(function (t) { if (t === N || (t !== T && kept[t.id])) t.people.forEach(function (p) { hold[p.seat] = 1; }); });
+          var pts = desksOf(N.id).map(ctr), seats = tight(allDesks.filter(function (d) { return !store.gone[d.dataset.s] && !hold[d.dataset.s]; }), T.people.length, function (q) { return 2 * Math.min.apply(null, pts.map(function (p) { return Math.hypot(p.x - q.x, p.y - q.y); })); }).map(function (d) { return d.dataset.s; }), o = takeDesks(T, seats, S);
+          writeSquads(o.teams); here(T);
+          return settle({ did: 'Moved ' + T.name + ' next to ' + N.name + ': seats ' + seatText(seats), before: b }, false).then(function (r) { r.others_who_moved = o.say; return r; });
+        });
+      },
       scenarios: function () { return Promise.resolve(MS.list.map(function (m) { return { name: m.label || (m.id === 'm0' ? 'Start' : ''), shown: m.id === MS.active }; })); },
       // a copy of the scenario shown, opened; the one before it stays as it was
       newScenario: function (name) {
@@ -447,21 +563,22 @@
       },
       people: function (team) {
         return Promise.resolve().then(function () { var S = squads(); if (team) S = [squadOf(team, S)];
-          return S.reduce(function (a, t) { return a.concat(t.people.filter(function (p) { return p.name; }).map(function (p) { return { name: p.name, team: t.name, seat: p.seat ? +p.seat : null }; })); }, []); });
+          return S.reduce(function (a, t) { return a.concat(t.people.filter(function (p) { return p.name; }).map(function (p) { return { name: p.name, team: t.name, seat: p.seat ? +p.seat : null }; }))
+            .concat(t.people.some(function (p) { return !p.name; }) ? [{ name: null, note: 'seats of the team with no name written on them; they are people too', team: t.name, count: t.people.filter(function (p) { return !p.name; }).length, seats: seatText(t.people.filter(function (p) { return !p.name && p.seat; }).map(function (p) { return p.seat; })) }] : []); }, []); });
       },
       // to: "seat 14" (whoever sits there changes places with them) or a team (they get the free seat nearest to it)
       movePerson: function (who, to) {
         return withSquads(function (S) {
           var x = findPerson(who, S), n = seatNoOf(to), out = [x.t], old = x.p.seat;
           if (n) {
-            seatOk(n); if (n === old) throw new Error(x.p.name + ' already sits at seat ' + n + '.');
+            seatOk(n); if (n === old) throw new Error(whom(x) + ' already sits at seat ' + n + '.');
             var y = null; S.forEach(function (t) { t.people.forEach(function (p) { if (p.seat === n) y = { t: t, p: p }; }); });
             if (y) { y.p.seat = old; if (y.t !== x.t) out.push(y.t); }
-            x.p.seat = n; return { did: 'Moved ' + x.p.name + ' to seat ' + n + (y && y.p.name ? '; ' + y.p.name + ' moved to seat ' + (old || '(none)') : ''), teams: out, seat: n };
+            x.p.seat = n; return { did: 'Moved ' + whom(x) + ' to seat ' + n + (y && y.p.name ? '; ' + y.p.name + ' moved to seat ' + (old || '(none)') : ''), teams: out, seat: n };
           }
-          var T = squadOf(to, S); if (T === x.t) throw new Error(x.p.name + ' is already in ' + T.name + '.');
+          var T = squadOf(to, S); if (T === x.t) throw new Error(whom(x) + ' is already in ' + T.name + '.');
           x.t.people.splice(x.i, 1); x.p.seat = seatFor(T, S); T.people.push(x.p);
-          return { did: 'Moved ' + x.p.name + ' from ' + x.t.name + ' to ' + T.name + ', seat ' + x.p.seat, teams: [x.t, T], seat: x.p.seat };
+          return { did: 'Moved ' + whom(x) + ' from ' + x.t.name + ' to ' + T.name + ', seat ' + x.p.seat, teams: [x.t, T], seat: x.p.seat };
         });
       },
       addPerson: function (name, team, seat) {
@@ -476,7 +593,7 @@
         });
       },
       removePerson: function (who) {
-        return withSquads(function (S) { var x = findPerson(who, S); x.t.people.splice(x.i, 1); return { did: 'Removed ' + x.p.name + ' from ' + x.t.name + (x.p.seat ? '; seat ' + x.p.seat + ' is free' : ''), teams: [x.t] }; });
+        return withSquads(function (S) { var x = findPerson(who, S); x.t.people.splice(x.i, 1); return { did: 'Removed ' + whom(x) + ' from ' + x.t.name + (x.p.seat ? '; seat ' + x.p.seat + ' is free' : ''), teams: [x.t] }; });
       },
       addTeam: function (name, n, nextTo) {
         return withSquads(function (S) {
@@ -533,7 +650,7 @@
     MORE.seat = function (q) {
       return Promise.resolve().then(function () {
         var n = seatNoOf(q), d; if (!n) throw new Error('Seat as a number, for example 73.'); d = deskEl(n);
-        var x = whoSits(n, squads()), c = midOf(d), R = roomList().filter(function (o) { return inPolyXY(c[0], c[1], o.poly); })[0], b = deskBy[n] ? BENCH[+d.dataset.bench].desks : [d];
+        var x = whoSits(n, squads()), c = midOf(d), RL = roomList(), RN = roomOfPiece(RL, d), R = RL.filter(function (o) { return o.n === RN; })[0], b = deskBy[n] ? BENCH[+d.dataset.bench].desks : [d];
         return { seat: +n, on_the_plan: true, person: x && x.p.name || null, team: x ? x.t.name : null, room: R ? R.n : 'none (open space)', bench: b.map(function (g) { return +g.dataset.s; }) };
       });
     };

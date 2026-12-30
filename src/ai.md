@@ -140,7 +140,7 @@ The user talks to you in their own words; the site works by buttons and drags. T
 | 27 | Editor | team row ▸ · SEAT number | PROGRAM rows | open the team · double-click to change its size | `eden.setTeamSize(team, n)` |
 | 27a | Editor | Link to other (person row) | PROGRAM, an open team | who this person sits next to, only from their own team | `eden.linkPeople(a, b)` |
 | 28 | Editor | delete (team / person row) | end of a row | delete that team or person | `eden.removeTeam(team)`, `eden.removePerson(name)` |
-| 29 | Editor | team marker (name tag) | around the plan | drag to move the team | `eden.moveTeam(team, nextTo)`, `eden.moveTeamTo(team, x, y)`, `eden.swapTeams(a, b)` |
+| 29 | Editor | team marker (name tag) | around the plan | drag to move the team | `eden.placeTeam(team, 'R6, R5')` (also `'rooms bottom'`, `'top left'`, `'seats 5, 6, 11-13'`), `eden.moveTeam(team, nextTo)`, `eden.moveTeamTo(team, x, y)`, `eden.swapTeams(a, b)` |
 | 30 | Editor | Edit furniture | LAY OUT box | move / turn / delete furniture and desks | `eden.rooms()`, `eden.clearRoom(room)`, `eden.moveFurniture(what, to)`, `eden.turnFurniture(what)`, `eden.deleteFurniture(what)` |
 | 30a | Editor | Add furniture | LAY OUT box, beside Lock furniture (only while Edit furniture is on) | a window with the library: desks and benches, meeting and dining tables with chairs, chair, armchair, sofas, side tables; the chosen piece lands outside the plan, top left, picked: drag it to its place, R turns it | `eden.library()`, `eden.addFurniture(type, where)`, `eden.addBench(seats, where)` |
 | 31 | Editor | Used · Available | LAY OUT box | show those seats on the plan | `eden.report()` |
