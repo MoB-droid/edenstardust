@@ -848,3 +848,8 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 .careers .cr-ask { margin: 14px 0 6px; font-weight: 600; }
 .cr-q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; margin: 6px 0; }
 .cr-q span { overflow-wrap: anywhere; }
+/* the Generate bar half as thick: 36 px instead of 72 (the user 30 Dec 2026, update 101) */
+.ctrl-left .actgrp:not(.sendgrp) { padding: 4px; }
+.ctrl-left #suggest, .ctrl-left #undo { height: 26px; min-height: 0; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.ctrl-left #suggest { font-size: 16px; }
+.ctrl-left #undo svg { width: 18px; height: 18px; }
