@@ -10,7 +10,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | # | Part | Lines | Holds | Functions |
 |---|------|-------|-------|-----------|
 | 1 | `head.html` | 4 | page title, fonts |  |
-| 2 | `style.css` | 875 | all the editor styling |  |
+| 2 | `style.css` | 876 | all the editor styling |  |
 | 3 | `body.html` | 81 | the page markup: plan frame, PROGRAM and ANALYSIS tables, buttons, dialogs |  |
 | 4 | `js/01-layout-data.js` | 535 | EMBED (the empty start layout), team colours, marker scale, chairs, renderLayout (draws the plan) | teamColor, paintColor, scaleMarkers, lnote, xesc, f1, sideOf, chairsFor, fr, shellPoly, cropToShell, coreWhite, planRGB, cementBoxes, polyOf, corePoly, polyCtr, inPolyXY, nearOn, polyGap, roomNumbers, drawRooms, roomHi, mvTransform, fmAttrs, newDesk, newDeskNos, furnOf, addedFurn, offPlan, chairAt, syncNewDesks, deskSvg, paintPatches, furnSvg, rect, movable, renderLayout |
 | 5 | `js/02-flags.js` | 116 | Red flags (set by the user 24 Nov 2026) | flagsKey, flagsShown, flagLines, drawFlags, ok, onDesk, cross, boxAt, hit, pickLayout, watchPlan |
@@ -34,7 +34,7 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 23 | `js/19-main-sheet.js` | 651 | Google Sheet as the program (Link sheet, Update), sheet tabs = milestones | paintSheet, onSite, googleReady, googleToken, gfetch, sheetTables, sheetError, saveSheetMeta, syncProgram, programTabs, loadTabs, updateFromSheet, pickSheet, closeSheetMenu, sheetsCall, progWhy, seatList, saveProg, makeProg, edenFloor, msData, edenTab, edenTabs, writeEden, pushToProg, edenType, edenRead, refreshProg, autoProg, paintProgBtn, loadEdenState, connectNow, connectEden, offerConnect, busy, fsKeys, fillFree, freeRows, freeToTeam, hbarSync |
 | 24 | `js/19y-main-nova.js` | 159 | Nova |  |
 | 25 | `js/19z-main-ai.js` | 693 | AI commands (update 57, 22 Dec 2026) |  |
-| 26 | `js/19za-main-chat.js` | 182 | Chat bar (Nova): the box under Generate, its files, microphone and model picker, running what Claude asks for |  |
-| 27 | `js/19zb-main-page.js` | 161 | What the chat bar does instead of the other buttons: files, sending, sharing, scenarios, plans, view, each big step after a Confirm |  |
+| 26 | `js/19za-main-chat.js` | 187 | Chat bar (Nova): the box under Generate, its files, microphone and model picker, running what Claude asks for |  |
+| 27 | `js/19zb-main-page.js` | 169 | What the chat bar does instead of the other buttons: files, sending, sharing, scenarios, plans, view, each big step after a Confirm |  |
 | 28 | `js/19zc-main-careers.js` | 126 | Careers page link: the button, its box, and the scenario with a seat for every open job |  |
 | 29 | `js/20-main-downloads-drop.js` | 392 | download destinations (device / Google Drive), drag and drop of files, MAIN ends, START() | destOf, onDrive, paintDest, saveDest, tapToShare, sendNow, pickFolder, lastFolder, lsSrc, srcDrive, paintSrc, saveSrc, pickFromDrive, dropKind, hasFiles, dropMark, clearDrop, saveAdded |

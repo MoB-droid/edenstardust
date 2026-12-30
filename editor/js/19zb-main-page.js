@@ -85,7 +85,15 @@
         if (!LAYOUT || !LAYOUT.img) no('There is no floor plan yet.');
         var kind = what === 'picture' ? 'layout' : 'program', words = { picture: 'the layout picture', program: 'the program (Excel)', both: 'the layout picture and the program (Excel)' }[what];
         if (where === 'computer') return files(what).then(function (L) { return L.reduce(function (p, f) { return p.then(function () { return downloadFile(f.name, f.blob); }); }, Promise.resolve()).then(function () { return { did: 'Downloaded to this computer', files: L.map(function (f) { return f.name; }) }; }); });
-        if (where !== 'drive' && where !== 'apps') no('Send to "computer", "drive" or "apps".');
+        // Google Drive = the person's own Eden folder: known, so nothing is asked (update 108). Another folder only when they say so
+        if (where === 'drive') return files(what).then(function (L) {
+          return L.reduce(function (p, f) {
+            return p.then(function (out) { return new Promise(function (ok, bad) { var fr = new FileReader(); fr.onerror = bad; fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.readAsDataURL(f.blob); }).then(function (d) { return sheetsCall('keep', { name: f.name, data: d }); }).then(function (r) { out.push({ file: f.name, link: r.url, replaced: !!r.replaced }); out.folder = r.folder; return out; }); });
+          }, Promise.resolve([]));
+        }).then(function (out) { return { did: 'Saved in the person\u2019s Eden folder on Google Drive', files: out, folder: out.folder }; }, function (e) {
+          var k = e && e.error; if (!k && e instanceof Error) throw e; no(k === 'plan' ? 'Only the owner of the plan has it in the Eden folder. send(what, "other folder") lets them choose a folder.' : k === 'nova' ? 'The Eden folder is part of the Nova subscription.' : k === 'nosite' ? 'This works on edenstardust.com.' : 'Google Drive did not answer. Try again.');
+        });
+        if (where !== 'other folder' && where !== 'apps') no('Send to "computer", "drive", "other folder" or "apps".');
         if (!onSite()) no('This works on edenstardust.com.');
         if (where === 'apps') {
           if (what === 'program') no('Apps take "picture" or "both".');

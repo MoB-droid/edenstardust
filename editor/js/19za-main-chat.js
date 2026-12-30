@@ -92,7 +92,12 @@
       });
     }
 
-    function line(who, text) { var d = document.createElement('p'); d.className = 'cb-' + who; d.dir = 'auto'; d.textContent = text; el.log.appendChild(d); el.log.hidden = false; el.log.scrollTop = el.log.scrollHeight; return d; }
+    function line(who, text) { var d = document.createElement('p'); d.className = 'cb-' + who; d.dir = 'auto';
+      // a link to Drive or to this site can be pressed; anything else stays text
+      if (who !== 'eden') d.textContent = text; else String(text).split(/(https:\/\/(?:drive|docs)\.google\.com\/[\w\-./?=&#%]*[\w\-/=]|https:\/\/edenstardust\.com\/[\w\-./?=&#%]*[\w\-/=])/).forEach(function (s, i) {
+        if (i % 2 === 0) { d.appendChild(document.createTextNode(s)); return; } var a = document.createElement('a'); a.href = s; a.target = '_blank'; a.rel = 'noopener'; a.textContent = /google/.test(s) ? 'Open in Google Drive' : 'Open'; d.appendChild(a);
+      });
+      el.log.appendChild(d); el.log.hidden = false; el.log.scrollTop = el.log.scrollHeight; return d; }
     function state(t) { el.state.textContent = t; el.state.hidden = !t; }
     function paint() {
       el.send.innerHTML = icon(busy ? 'stop' : 'send'); el.send.setAttribute('aria-label', busy ? 'Stop' : 'Send'); el.send.title = busy ? 'Stop' : 'Send';
