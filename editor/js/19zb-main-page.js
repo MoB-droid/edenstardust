@@ -40,6 +40,14 @@
       var pic = function () { return makeLayoutPicture().then(function (b) { return { name: fileBase() + ' - layout.jpg', blob: b }; }); }, xls = function () { return makeProgramXlsx().then(function (b) { return { name: fileBase() + ' - program.xlsx', blob: b }; }); };
       return Promise.all(what === 'picture' ? [pic()] : what === 'program' ? [xls()] : [pic(), xls()]);
     }
+    function small(p) {   // a picture of an email, made smaller for Claude
+      return new Promise(function (ok) {
+        var im = new Image(); im.onerror = function () { ok(''); }; im.onload = function () {
+          var k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .85).split(',')[1]);
+        }; im.src = 'data:' + p.type + ';base64,' + String(p.data || '').replace(/-/g, '+').replace(/_/g, '/');
+      });
+    }
     var C = {
       // files
       uploadLayout: function (name) {
@@ -122,6 +130,18 @@
       careersCheck: function (again) { return careers().check(again === true || low(again) === 'again'); },
       careersTeam: function (job, team) { return careers().team(job, team); },
       careersOff: function () { return yes('Stop checking the careers page? The scenarios stay.', 'Stop').then(careers().off); },
+      // the emails the person sent to Eden from their own address (update 107); the server proves who sent them
+      email: function () {
+        var sb = window.__edenSb; if (!sb) no('This works on edenstardust.com.');
+        return saved().then(function () { return sb.auth.getSession(); }).then(function (r) {
+          var s = r && r.data && r.data.session; if (!s) no('Sign in again first.');
+          return fetch(sb.supabaseUrl + '/functions/v1/post', { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token, apikey: sb.supabaseKey, 'Content-Type': 'application/json' }, body: '{}' });
+        }).then(function (r) { return r.json().then(function (j) { if (!r.ok) no(j.error === 'signin' ? 'Sign in again first.' : j.error === 'nova' ? 'Email to Eden is part of the Nova subscription.' : 'The mailbox did not answer. Try again in a minute.'); return j; }); }).then(function (j) {
+          return Promise.all(j.emails.map(function (m) {
+            return Promise.all((m.pics || []).map(small)).then(function (P) { m.pics = P.filter(Boolean).map(function (d) { return { jpeg: d }; }); if (!m.pics.length) delete m.pics; return m; });
+          })).then(function () { return j.emails.length ? j : { from: j.from, emails: [], note: 'No email from ' + j.from + ' to eden@edenstardust.com in the last 14 days. Only emails sent from that address are read here.' }; });
+        });
+      },
       noteMistake: function (what) { if (!String(what || '').trim()) no('Say what is wrong.'); return window.__edenNoted(what).then(function (ok) { if (!ok) no('It could not be passed on.'); return { did: 'Passed on to the people who teach Eden to read floor plans' }; }); },
       // the view: nothing is changed
       zoom: function (n) { var b = document.getElementById(low(n) === 'fit' || +n === 1 ? 'z1' : +n === 2 ? 'z2' : +n === 3 ? 'z3' : '') || no('Zoom is "fit", 2 or 3.'); b.click(); return Promise.resolve({ did: 'Zoom ' + b.textContent }); },

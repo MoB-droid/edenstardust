@@ -35,6 +35,6 @@ Built by `build.py` on every build: do not edit by hand. Read this first, then o
 | 24 | `js/19y-main-nova.js` | 159 | Nova |  |
 | 25 | `js/19z-main-ai.js` | 693 | AI commands (update 57, 22 Dec 2026) |  |
 | 26 | `js/19za-main-chat.js` | 182 | Chat bar (Nova): the box under Generate, its files, microphone and model picker, running what Claude asks for |  |
-| 27 | `js/19zb-main-page.js` | 141 | What the chat bar does instead of the other buttons: files, sending, sharing, scenarios, plans, view, each big step after a Confirm |  |
+| 27 | `js/19zb-main-page.js` | 161 | What the chat bar does instead of the other buttons: files, sending, sharing, scenarios, plans, view, each big step after a Confirm |  |
 | 28 | `js/19zc-main-careers.js` | 126 | Careers page link: the button, its box, and the scenario with a seat for every open job |  |
 | 29 | `js/20-main-downloads-drop.js` | 392 | download destinations (device / Google Drive), drag and drop of files, MAIN ends, START() | destOf, onDrive, paintDest, saveDest, tapToShare, sendNow, pickFolder, lastFolder, lsSrc, srcDrive, paintSrc, saveSrc, pickFromDrive, dropKind, hasFiles, dropMark, clearDrop, saveAdded |
