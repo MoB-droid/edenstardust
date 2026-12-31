@@ -237,7 +237,7 @@
     var stp = [];
     teams.forEach(function (t) {
       document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m').forEach(function (r) {
-        if (r.classList.contains('unused') || r.classList.contains('pgone') || store.ptype[r.dataset.s]) return;
+        if (r.classList.contains('unused') || r.classList.contains('pgone') || r.classList.contains('away') || store.ptype[r.dataset.s]) return;
         var seat = deskOfRow(r), on = !!(seat && isSingleDesk(deskBy[seat]));
         if (on === !!store.pkind[r.dataset.s]) return;
         stp.push(['pkind', r.dataset.s, store.pkind[r.dataset.s] ? 1 : null]);

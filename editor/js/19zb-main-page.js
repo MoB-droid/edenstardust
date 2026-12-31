@@ -150,6 +150,7 @@
           })).then(function () { return j.emails.length ? j : { from: j.from, emails: [], note: 'No email from ' + j.from + ' to eden@edenstardust.com in the last 14 days. Only emails sent from that address are read here.' }; });
         });
       },
+      setStatus: function (who, status, date, back) { return window.eden.setStatus(who, status, date, back); },   // no new scenario: it is true in all of them
       noteMistake: function (what) { if (!String(what || '').trim()) no('Say what is wrong.'); return window.__edenNoted(what).then(function (ok) { if (!ok) no('It could not be passed on.'); return { did: 'Passed on to the people who teach Eden to read floor plans' }; }); },
       // the view: nothing is changed
       zoom: function (n) { var b = document.getElementById(low(n) === 'fit' || +n === 1 ? 'z1' : +n === 2 ? 'z2' : +n === 3 ? 'z3' : '') || no('Zoom is "fit", 2 or 3.'); b.click(); return Promise.resolve({ did: 'Zoom ' + b.textContent }); },

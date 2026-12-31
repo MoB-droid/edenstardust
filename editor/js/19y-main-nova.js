@@ -79,9 +79,9 @@
       if (working || !offer) return; working = true; paint();
       Promise.resolve().then(fn).catch(function () { showErr('The offer could not be used. Try again.'); }).then(function () { working = false; paint(); });
     }
-    function apply(teams) {
+    function apply(teams, cols) {
       batch(function () { teams.forEach(function (t) { if (!t.from || t.from === t.name) return; addedIds().forEach(function (id) { if (!store.deleted[id] && store.teams[id] === t.from) save('teams', id, t.name); }); });
-        syncProgram({ teams: teams.map(function (t) { return Object.assign({ seats: t.people.length }, t); }) }, 'Linked program', '', { prev: addedIds(), seats: true, keep: true }); });
+        syncProgram({ cols: cols, teams: teams.map(function (t) { return Object.assign({ seats: t.people.length }, t); }) }, 'Linked program', '', { prev: addedIds(), seats: true, keep: true }); });
     }
     function back() { run(function () { return show(offer.of); }); }
     function lookFirst() {
@@ -91,7 +91,7 @@
         return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { return msCopy(q.of, id); }).then(function () {
           MS.list.push({ id: id, label: 'Eden’s offer', offer: 1, of: q.of, sig: q.sig });
           return show(id);
-        }).then(function () { apply(q.o.teams); });
+        }).then(function () { apply(q.o.teams, q.o.cols); });
       });
     }
     function accept() {
@@ -101,7 +101,7 @@
         if (seen) { var T = teamsNow(), was = {}; q.o.teams.forEach(function (t) { was[t.name] = t.from; });
           take = T.map(function (t) { var k = function (f) { return t.people.map(function (p) { return p[f]; }); }; return { name: t.name, from: was[t.name] || '', link: t.link, flag: t.flag, people: k('name'), seatNo: k('seat'), types: k('ty'), info: k('info') }; }); }
         return show(q.of).then(function () { return take || ask((doc.base || {})[q.tab], q.rows).then(function (o) { if (!o || o.error) throw o; return o.teams; }); }).then(function (teams) {
-          apply(teams);
+          apply(teams, q.o.cols);
           doc.base = doc.base || {}; doc.base[q.tab] = q.rows; if (doc.no) delete doc.no[q.tab]; keep();
           offer = null; paint();
           var all = q.sheets.every(function (s) { return doc.base[s.name] && mark(doc.base[s.name]) === mark(s.rows); }), n = gold();
@@ -137,7 +137,7 @@
         // asked for by name, so the sheet wins everywhere (as the button Update linked program), not only what is new in it
         return ask(null, t.rows).then(function (o) {
           if (!o || o.error) throw new Error('The linked program could not be read as a program. Nothing was changed.');
-          if (o.changes.length) apply(o.teams);
+          if (o.changes.length) apply(o.teams, o.cols);
           return { changes: o.changes.map(function (c) { return c.say; }), moved: o.moved || 0, short: o.short || 0 };
         });
       }

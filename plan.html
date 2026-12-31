@@ -894,6 +894,10 @@ main > section.stack:last-child { scrollbar-gutter: stable; }
 @media (max-width: 560px) { .topbar:not(.ontop) { flex-wrap: wrap; } .topbar:not(.ontop) .ctrl-right { flex: 1 1 100%; min-width: 0; } .topbar:not(.ontop) .rgrp { flex-wrap: wrap; } .topbar:not(.ontop) .rgrp .progbtns.linkprog { flex: 1 1 100% !important; } .topbar:not(.ontop) .rgrp .sheetwrap.laysplit { flex: 1 1 88px !important; } .topbar:not(.ontop) .rgrp #careers { flex: 1 1 70px !important; } }
 #careers.tip::after { white-space: normal; width: 260px; text-align: left; top: calc(100% + 6px); bottom: auto; }
 .edenchat .cb-eden a { color: inherit; font-weight: 600; text-decoration: underline; }
+
+/* people with no seat in the scenario shown (update 110) */
+.seats tr.m.away td { opacity: .5; }
+.summ #awaymsg { font: 400 14px var(--display); line-height: 1.4; margin: 8px 0 0; padding: 9px 14px; border: 1px solid var(--line, #ccc); border-left: 4px solid currentColor; border-radius: 8px; }
 </style>
 <main>
   <section class="stack">
@@ -1854,6 +1858,7 @@ function msRender() {
     }
   });
   el.appendChild(add); el.appendChild(track);
+  if (window.__awayCheck) window.__awayCheck();   // the name of a scenario says its time (update 110)
   var ask = document.getElementById('tl-ask'); if (ask && !MS.list.some(function (m) { return m.id === ask.dataset.id; })) ask.remove();
 }
 function START() {
@@ -3296,7 +3301,7 @@ function MAIN() {
     var stp = [];
     teams.forEach(function (t) {
       document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m').forEach(function (r) {
-        if (r.classList.contains('unused') || r.classList.contains('pgone') || store.ptype[r.dataset.s]) return;
+        if (r.classList.contains('unused') || r.classList.contains('pgone') || r.classList.contains('away') || store.ptype[r.dataset.s]) return;
         var seat = deskOfRow(r), on = !!(seat && isSingleDesk(deskBy[seat]));
         if (on === !!store.pkind[r.dataset.s]) return;
         stp.push(['pkind', r.dataset.s, store.pkind[r.dataset.s] ? 1 : null]);
@@ -3799,18 +3804,20 @@ function MAIN() {
   // until "More" is pressed. No Level column (the plan's level is in its title).
   function infoCols() {
     var cols = store.pcols || [], tbl = document.getElementById('srows'); if (!tbl) return;
+    // Status, Date and Return date only when somebody has one (update 110)
+    var six = stIdx(cols), show = cols.map(function (_, i) { return six.indexOf(i) < 0 || Object.keys(store.pinfo).some(function (id) { return store.pinfo[id][i]; }); });
     var live = teamIds.filter(function (t) { return !store.deleted[t] && store.added[t]; }), anyLink = live.length > 0;   // always shown: a link can be set here
     tbl.querySelectorAll('.px, .lk').forEach(function (c) { c.remove(); });
     tbl.classList.toggle('wide', !!(cols.length || anyLink));
     function cell(tag, cls, txt) { var c = document.createElement(tag); c.className = cls; c.textContent = txt || ''; return c; }
     var hr = tbl.querySelector('thead tr');
-    if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
+    if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c, i) { if (show[i]) hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
     tbl.querySelectorAll('tbody.grp').forEach(function (g) {
       var t = g.dataset.t, mrows = [].slice.call(g.querySelectorAll('tr.m'));
       g.querySelectorAll('tr').forEach(function (r) {
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
-        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), r.querySelector('td.del')); });
+        cols.forEach(function (c, i) { if (show[i]) r.insertBefore(cell('td', 'px', v[i] || ''), r.querySelector('td.del')); });
         if (!anyLink) return;
         var lc = cell('td', 'lk', '');
         if (r.classList.contains('gh') && store.added[t]) {
@@ -3836,6 +3843,7 @@ function MAIN() {
     var any = false, claim = {}, homeUsed = {}, deskName = {}, deskTy = {};
     allDesks.forEach(function (d) { d.classList.remove('ov', 'empty', 'mv', 'free'); });
     document.querySelectorAll('tr.m.unused, tr.m.pgone').forEach(function (r) { r.classList.remove('unused', 'pgone'); });
+    document.querySelectorAll('tr.m.away').forEach(function (r) { r.classList.remove('away'); r.removeAttribute('title'); });
     // Team numbers shown on screen skip deleted teams (T1, T2, … with no gaps).
     var shownNo = 0, shortList = [], noOf = {}, teamSum = [], pillLab = {};
     // the pill shows the team name (T-number only while the team has no name) and its head count, sized to fit
@@ -3866,13 +3874,20 @@ function MAIN() {
       var cnt = document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]');
       if (cnt && !store.added[t]) { cnt.dataset.def = own.length; if (!store.need[t] && !cnt.querySelector('input')) cnt.textContent = own.length; }
       var need = needOf(t, own), mv = moveOf(t);
-      if (!store.deleted[t]) setPill(t, need);
       var g = document.querySelector('#teams .team[data-t="' + t + '"]'), lead = document.querySelector('#teams .lead[data-t="' + t + '"]');
       var short = document.querySelector('#teams .team[data-t="' + t + '"] .short');
       var rows = Array.prototype.slice.call(document.querySelectorAll('#srows tr.m[data-s]')).filter(function (r) { return r.parentNode.dataset.t === t; });
       rows = rows.filter(function (r) { if (store.gone[r.dataset.s]) { r.classList.add('pgone'); return false; } return true; });
       // people rows show no number in the # column (kept in data-no for the Excel)
       rows.forEach(function (r, i) { r.dataset.no = i + 1; if (r.children[0].textContent !== '') r.children[0].textContent = ''; });
+      // people with no seat in this scenario (update 110: on leave, retiring, moving…). The team still holds a desk for everyone
+      // ("stay"): each keeps their own and only the desk of the one away is let go; else the desks are for those who are here
+      var out = store.deleted[t] ? [] : rows.filter(function (r, i) { return i < need && awayOf(r.dataset.s); }), full = need, here = need - out.length;
+      out.forEach(function (r) { r.classList.add('away'); r.title = awaySay(awayOf(r.dataset.s)); });
+      var stay = out.length > 0 && !mv && (store.assign[t] ? store.assign[t].filter(function (id) { return deskBy[id]; }).length : own.length) >= full;
+      function onlyHere() { rows = rows.filter(function (r) { return out.indexOf(r) < 0; }); need = here; out.forEach(function (r) { r._desk = null; r.children[2].textContent = '–'; var ty = r.querySelector('td.ty'); if (ty && !ty.querySelector('input')) ty.textContent = store.ptype[r.dataset.s] || ''; }); }
+      if (out.length && !stay) onlyHere();
+      if (!store.deleted[t]) setPill(t, here);
       var mine, gone = !!store.deleted[t], grp = document.querySelector('tbody.grp[data-t="' + t + '"]');
       g.style.display = gone ? 'none' : ''; if (lead) lead.style.display = gone ? 'none' : '';
       if (grp) grp.classList.toggle('gone', gone);
@@ -3883,7 +3898,7 @@ function MAIN() {
         return;
       }
       var tnc = grp && grp.querySelector('.tn');
-      teamSum.push({ t: t, no: noOf[t], name: cap(store.teams[t] || (tnc && !tnc.querySelector('input') ? tnc.textContent : '') || '').trim(), n: need });
+      teamSum.push({ t: t, no: noOf[t], name: cap(store.teams[t] || (tnc && !tnc.querySelector('input') ? tnc.textContent : '') || '').trim(), n: here });
       var asg = !mv && store.assign[t] ? store.assign[t] : null;
       if (asg) {
         mine = asg.map(function (id) { return deskBy[id]; }).filter(Boolean).slice(0, need);
@@ -3952,6 +3967,7 @@ function MAIN() {
         var own = mine[rows.indexOf(r)];
         if (own && !usedD[own.dataset.s]) { r._desk = own; usedD[own.dataset.s] = 1; } else takeDesk(r);
       });
+      if (stay) onlyHere();
       rows.forEach(function (r, i) { if (i < need && r._desk) held.push(r._desk); });
       if (rows.length < need) mine.slice(rows.length, need).forEach(function (d) { if (!usedD[d.dataset.s]) held.push(d); });
       mine.forEach(function (d) { if (held.indexOf(d) < 0 && d.dataset.t === t) homeUsed[d.dataset.s] = homeUsed[d.dataset.s] || false; });
@@ -4051,6 +4067,7 @@ function MAIN() {
     renderSummary(allDesks.length, used, teamSum, sets);
     paintTyHi();
     freeRows(claim);
+    awayCheck(); awayNote();
     pairsCheck();
     alignProgram();
   }
@@ -4851,7 +4868,12 @@ function MAIN() {
     if (nm) live.forEach(function (x) { if (!hit && x !== t && (store.teams[x] || '').toLowerCase() === nm) hit = x; });
     return hit;
   }
+  // first it must be known who holds a seat in this scenario (Status and Date, update 110)
   function suggest() {
+    awayCheck(); if (!AW.run) return suggest1();
+    var at = MS.active; return suggestDone = awayDone().then(function () { if (MS.active === at) return suggest1(); });
+  }
+  function suggest1() {
     if (suggesting) { suggestAgain = true; return suggestDone; }
     var msAt = MS.active;
     function current(t) {
@@ -4860,7 +4882,7 @@ function MAIN() {
     }
     function needFor(t) {
       var c = document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]');
-      return +((c && c.textContent) || 0);
+      return Math.max(0, +((c && c.textContent) || 0) - awayRows(t).length);
     }
     function homeOf(t) {
       if (store.moves[t]) return store.moves[t];
@@ -4873,7 +4895,7 @@ function MAIN() {
     live.forEach(function (t) {
       var n = needFor(t), k = 0;
       document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m').forEach(function (r) {
-        if (k >= n || r.classList.contains('pgone')) return; k++;
+        if (k >= n || r.classList.contains('pgone') || r.classList.contains('away')) return; k++;
         if (rowSingle(r.dataset.s)) sNeed[t] = (sNeed[t] || 0) + 1;
         else if (rowHidden(r.dataset.s)) hNeed[t] = (hNeed[t] || 0) + 1;
       });
@@ -5033,6 +5055,87 @@ function MAIN() {
     return plinkSteps(want);
   }
   function plinkNames(t) { return Object.keys(store.plink).filter(function (id) { return id.indexOf(t + '-') === 0 && plinkOf(id); }).map(function (id) { return [personName(id), personName(plinkOf(id))]; }); }
+  // ---- Status, Date and Return date (update 110, 31 Dec 2026, the user): on leave, long vacation, retiring, moving, team
+  // shift. They are columns of the linked program and go with the person (store.pinfo / pcols), like Sub Department and Team.
+  // Whether somebody holds no seat in the scenario shown is worked out on the server (brain op "status"), by the scenario's
+  // name; the page keeps the answers by what is written (status, dates), so they stay right when rows change places.
+  var ST_COLS = ['Status', 'Date', 'Return date'], ST_WORDS = ['On leave', 'Long vacation', 'Retiring', 'Moving', 'Team shift'];
+  var AW = { sig: '', at: '', map: {}, run: null };
+  function stIdx(cols) { if (!ST_COLS) return [-1, -1, -1]; return ST_COLS.map(function (c) { for (var i = 0; i < (cols || []).length; i++) if (String(cols[i]).trim().toLowerCase() === c.toLowerCase()) return i; return -1; }); }
+  function stGet(v, cols) { return stIdx(cols).map(function (i) { return i >= 0 && v ? String(v[i] || '').trim() : ''; }); }
+  // the same row with other status values; cols must have the three columns
+  function stPut(v, cols, s) { var x = stIdx(cols), o = cols.map(function (_, i) { return v && v[i] || ''; }); x.forEach(function (i, k) { if (i >= 0) o[i] = s[k] || ''; }); return o.some(Boolean) ? o : null; }
+  function stCols(cols) { return (cols || []).concat(ST_COLS.filter(function (c, k) { return stIdx(cols)[k] < 0; })); }
+  function stKeys(pinfo, cols) { var K = {}; if (stIdx(cols)[0] >= 0) Object.keys(pinfo).forEach(function (id) { var s = stGet(pinfo[id], cols); if (s[0] && s[1]) K[JSON.stringify(s)] = 1; }); return Object.keys(K).sort(); }
+  function isoToday() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
+  function msLabel(id) { var m = MS.list.filter(function (x) { return x.id === id; })[0]; if (m && m.offer) m = MS.list.filter(function (x) { return x.id === m.of; })[0] || m; return m ? String(m.label || '') : ''; }
+  // L = [{ id, label, keys }] → { scenario id: { what is written: { k, status, from, back } } }
+  function stAsk(L) {
+    if (!window.__edenBrain) return Promise.reject({ code: 'nobrain' });
+    return window.__edenBrain('status', JSON.stringify({ raw: {}, more: { today: isoToday(), scenarios: L.map(function (s) { return { id: s.id, label: s.label, people: s.keys.map(function (k) { var v = JSON.parse(k); return { id: k, status: v[0], from: v[1], back: v[2] }; }) }; }) } })).then(function (a) { return a.out; });
+  }
+  // null = the person holds a seat; else why not
+  function awayOf(id) { if (!AW || AW.at !== MS.active || !store.pinfo[id]) return null; var s = stGet(store.pinfo[id], store.pcols); return s[0] ? AW.map[JSON.stringify(s)] || null : null; }
+  function awayCheck() {
+    if (!AW) return;
+    var K = stKeys(store.pinfo, store.pcols), sig = K.length ? JSON.stringify([MS.active, msLabel(MS.active), isoToday(), K]) : ''; if (sig === AW.sig) return;
+    AW.sig = sig;
+    if (!K.length) { AW.run = null; AW.map = {}; AW.at = MS.active; awayNote(); return; }
+    var at = MS.active, was = AW.at === at ? JSON.stringify(AW.map) : '';
+    var run = AW.run = stAsk([{ id: at, label: msLabel(at), keys: K }]).then(function (o) {
+      if (AW.sig !== sig) return; AW.run = null;   // changed meanwhile: a newer question is on its way
+      AW.map = o[at] || {}; AW.at = at; if (JSON.stringify(AW.map) !== was) relayout(); else awayNote();
+    }, function () { if (AW.run === run) { AW.run = null; if (window.__edenBrain) showErr('Status and dates could not be read: the server did not answer. Open the scenario again to retry.'); } });
+  }
+  window.__awayCheck = awayCheck;
+  // resolves when it is known who holds a seat here (Generate, the commands and the sheet wait for it)
+  function awayDone() { awayCheck(); return AW.run ? AW.run.then(awayDone) : Promise.resolve(); }
+  function awayRows(t) { return [].slice.call(document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m.away')); }
+  function stDay(d) { var p = String(d || '').split('-'); return p.length === 3 ? +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][p[1] - 1] + ' ' + p[0] : ''; }
+  function awaySay(a) { return a.status + (a.back ? ', back ' + stDay(a.back) : a.k === 'place' ? ', needs a new place' : ''); }
+  // the line under the totals: who holds no seat in this scenario, and who needs a new place
+  function awayNote() {
+    var m = document.getElementById('awaymsg'), at = document.getElementById('linkmsg'); if (!at) return;
+    if (!m) { m = document.createElement('p'); m.id = 'awaymsg'; m.hidden = true; at.insertAdjacentElement('afterend', m); }
+    var G = { away: [], place: [] };
+    document.querySelectorAll('#srows tbody.grp:not(.gone) tr.m.away').forEach(function (r) { var a = awayOf(r.dataset.s); if (a) G[a.k].push((personName(r.dataset.s) || 'Someone of ' + (cap(store.teams[r.parentNode.dataset.t] || '') || 'a team')) + ' (' + a.status + (a.back ? ', back ' + stDay(a.back) : '') + ')'); });
+    var say = function (t, L) { return L.length ? t + L.slice(0, 6).join(', ') + (L.length > 6 ? ' and ' + (L.length - 6) + ' more' : '') + '.' : ''; };
+    m.textContent = [say('No seat in this scenario: ', G.away), say('Need a new place: ', G.place)].filter(Boolean).join(' '); m.hidden = !m.textContent;
+  }
+  // a person who was to move got a new place (another team, or a seat by hand): Moving / Team shift is done in this scenario
+  function placed(p) { var s = p.info ? stGet(p.info, store.pcols) : ['']; if (/^(moving|team shift)$/i.test(s[0])) p.info = stPut(p.info, store.pcols, ['', '', '']); return p; }
+
+  // write a status: the person (or a whole team) in every scenario where they are, and in the linked program. No Undo step: "none" clears it.
+  // who = { name, team, ids: rows of the scenario shown, all: the whole team }; s = [status, date, return date]
+  function writeStatus(who, s) {
+    var done = [], low = function (v) { return cap(String(v || '')).trim().toLowerCase(); }, stay = /^(moving|team shift)$/i.test(s[0]);
+    if (stIdx(store.pcols).indexOf(-1) >= 0) writePinfo('_cols', stCols(store.pcols));
+    who.ids.forEach(function (id) { writePinfo(id, stPut(store.pinfo[id], store.pcols, s)); }); done.push(MS.active);
+    var others = MS.wrapped && MS.wrapped.__raw ? MS.list.filter(function (m) { return m.id !== MS.active && !m.offer; }) : [], raw = MS.wrapped && MS.wrapped.__raw;
+    return others.reduce(function (p, m) {
+      return p.then(function () { return msData(m.id); }).then(function (D) {
+        var ids = [], byTeam = [];
+        Object.keys(D.added).forEach(function (t) {
+          if (D.deleted[t]) return; var same = low(D.teams[t]) === low(who.team);
+          for (var i = 1; i <= +(D.need[t] || 0); i++) { var id = t + '-' + i; if (D.gone[id]) continue; if (who.all ? same : who.name && low(D.names[id]) === low(who.name)) (same ? byTeam : ids).push(id); }
+        });
+        // the same name in the same team; in another team only when it is the only one, and never for a move that is done there
+        ids = byTeam.length ? (who.all ? byTeam : byTeam.slice(0, 1)) : ids.length === 1 && !stay ? ids : []; if (!ids.length) return;
+        var cols = stCols(D.pcols), W = []; if (cols.length !== D.pcols.length) W.push(raw.collection(msCol('pinfo', m.id)).doc('_cols').set({ c: cols }));
+        ids.forEach(function (id) { var v = stPut(D.pinfo[id], cols, s), ref = raw.collection(msCol('pinfo', m.id)).doc(id); W.push(v ? ref.set({ v: v }) : ref.delete()); });
+        done.push(m.id); return Promise.all(W);
+      });
+    }, Promise.resolve()).then(function () { relayout(); return done; });
+  }
+  // the same in the linked program: only the cells of Status, Date and Return date, so edits made in the sheet stay
+  function markSheet(who, s) {
+    if (!progSheet || !progSheet.id) return Promise.resolve('');
+    if (edenWriting) return edenWriting.then(function () { return markSheet(who, s); }, function () { return markSheet(who, s); });
+    return sheetsCall('mark', { id: progSheet.id, name: who.name || '', team: who.team || '', all: !!who.all, seat: who.seat || '', tab: who.name || who.all ? '' : msLabel(MS.active) || 'Start', status: s }).then(function (r) {
+      if (r.hash && r.was === progSheet.hash) { progSheet.hash = r.hash; saveProg(); }   // nothing else was edited there
+      return r.rows ? 'marked in the linked program (' + r.rows + (r.rows > 1 ? ' rows)' : ' row)') : 'not found in the linked program: the plan has it, writeSheet puts it there';
+    }, function () { return 'the linked program did not answer: the plan has it, writeSheet puts it there'; });
+  }
   // ---- Export: the layout as a PNG picture, the program as an Excel file (through the downloads capability).
   // Export: the Export next to Upload layout saves the layout picture; the one next to Upload program saves the Excel.
   function closeExp() {}
@@ -5805,7 +5908,7 @@ function MAIN() {
     var prev = opt ? opt.prev || [] : (sheetMeta && sheetMeta.teams) || [], seen = {}, nSeats = 0, nPeople = 0, nNew = 0, nGone = 0;
     // Refresh from Eden’s table (opt.seats, the user 6 Dec 2026): the sheet's seat numbers are the seating. Each team
     // gets the seats written next to its people, each person their own seat; Generate is not run (it would re-seat all)
-    var bySeats = !!(opt && opt.seats) && (!!opt.keep || res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }); }));   // keep (Nova): the seating is known, also when a team has no desk
+    var bySeats = !!(opt && opt.seats) && (!!opt.keep || res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }) || (g.info || []).some(function (v) { return stGet(v, res.cols || store.pcols)[0]; }); }));   // keep (Nova): the seating is known, also when a team has no desk
     batch(function () {
       res.teams.forEach(function (g, gi) {
         var n = Math.max(g.people.length, g.seats), t = null;
@@ -6014,7 +6117,7 @@ function MAIN() {
   // then the people with no seat
   function edenTab(D) {
     var cols = D.pcols || [], ci = function (re) { for (var i = 0; i < cols.length; i++) if (re.test(String(cols[i]).trim())) return i; return -1; };
-    var iDep = ci(/^department$/i), iSub = ci(/^sub ?department$/i), iTeam = ci(/^team$/i), iLvl = ci(/^(level|floor)$/i), floor = edenFloor();
+    var iDep = ci(/^department$/i), iSub = ci(/^sub ?department$/i), iTeam = ci(/^team$/i), iLvl = ci(/^(level|floor)$/i), floor = edenFloor(), iSt = stIdx(cols);
     var bySeat = {}, extra = [];
     var base = [].map.call(document.querySelectorAll('#srows tbody.grp:not([data-added])'), function (g) { return g.dataset.t; });
     var added = Object.keys(D.added).sort(function (a, b) { return D.added[a].order - D.added[b].order; });
@@ -6034,25 +6137,32 @@ function MAIN() {
       // the seat: as on the plan for the scenario shown; for the others, a person's own seat (pseat) else the team's seats in order
       var seatOf = {};
       if (!D.shown) {
-        var used = {}, mine = (D.assign[t] || []).slice();
-        ids.forEach(function (id) { var o = D.pseat[id]; if (o) { seatOf[id] = o; used[o] = 1; } });
-        ids.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
+        var used = {}, mine = (D.assign[t] || []).slice(), off = function (id) { return !!(D.away || {})[JSON.stringify(stGet(D.pinfo[id], cols))]; };
+        // who holds no seat in that scenario (update 110): as in relayout
+        var L = mine.length >= ids.length ? ids : ids.filter(function (id) { return !off(id); });
+        L.forEach(function (id) { var o = D.pseat[id]; if (o) { seatOf[id] = o; used[o] = 1; } });
+        L.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
+        L.forEach(function (id) { if (off(id)) delete seatOf[id]; });
       }
       ids.forEach(function (id) {
         var lp = D.plink[id];   // "Link to other": the team's link, then the person this one sits next to ("Sales; Omer")
         var v = D.pinfo[id] || [], at = function (k) { return k >= 0 ? String(v[k] || '') : ''; };
         if (D.shown) { var r = document.querySelector('#srows tr.m[data-s="' + id + '"]'), n = r && deskOfRow(r); if (n) seatOf[id] = n; }
-        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, [link, lp && D.plink[lp] === id && cap(D.names[lp] || '')].filter(Boolean).join('; ')], ty = D.ptype[id] || '', sn = seatOf[id];
+        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, [link, lp && D.plink[lp] === id && cap(D.names[lp] || '')].filter(Boolean).join('; ')].concat(iSt.map(at)), ty = D.ptype[id] || '', sn = seatOf[id];
         if (sn && deskBy[sn] && !bySeat[sn]) bySeat[sn] = { ty: ty, row: row }; else extra.push({ ty: ty, row: row });
       });
     });
-    var rows = seatList().map(function (x) { var p = bySeat[String(x[0])]; return [x[0], (p && p.ty) || x[1]].concat(p ? p.row : ['', '', '', '', '', '', '']); });
+    var rows = seatList().map(function (x) { var p = bySeat[String(x[0])]; return [x[0], (p && p.ty) || x[1]].concat(p ? p.row : ['', '', '', '', '', '', '', '', '', '']); });
     extra.forEach(function (p) { rows.push(['', p.ty || 'OS'].concat(p.row)); });
     return { rows: rows, people: Object.keys(bySeat).length + extra.length };
   }
   function edenTabs() {
     var list = (MS.list || []).filter(function (m) { return !m.offer; }); if (!list.length) list = [{ id: 'm0', label: '' }];   // Eden's offer is never written to the sheet
-    return Promise.all(list.map(function (m) { return msData(m.id); })).then(function (all) {
+    return awayDone().then(function () { return Promise.all(list.map(function (m) { return msData(m.id); })); }).then(function (all) {
+      // who holds no seat in the scenarios that are not shown; without the answer nothing is written (a wrong seat would be)
+      var Q = all.map(function (D, i) { return { id: list[i].id, label: String(list[i].label || ''), keys: stKeys(D.pinfo, D.pcols) }; }).filter(function (q, i) { return q.keys.length && !all[i].shown; });
+      return (Q.length ? stAsk(Q) : Promise.resolve({})).then(function (o) { all.forEach(function (D, i) { D.away = o[list[i].id]; }); return all; });
+    }).then(function (all) {
       return all.map(function (D, i) { var t = edenTab(D); t.name = String(list[i].label || '').trim() || (list[i].id === 'm0' ? 'Start' : 'Scenario ' + (i + 1)); return t; });
     });
   }
@@ -6103,7 +6213,7 @@ function MAIN() {
     for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) if ((rows[i] || []).some(function (v) { return /^seat\s*number$/i.test(String(v || '').trim()); })) hi = i;
     if (hi < 0) return null;
     var h = rows[hi].map(function (v) { return String(v || '').trim().toLowerCase(); }), col = function (re) { for (var j = 0; j < h.length; j++) if (re.test(h[j])) return j; return -1; };
-    var cP = col(/^seat\s*number$/), cY = col(/^(seat )?type$/), cN = col(/^name$/), cD = col(/^department$/), cS = col(/^sub ?department$/), cT = col(/^team$/), cL = col(/^link/), cC = col(/^count$/);
+    var cP = col(/^seat\s*number$/), cY = col(/^(seat )?type$/), cN = col(/^name$/), cD = col(/^department$/), cS = col(/^sub ?department$/), cT = col(/^team$/), cL = col(/^link/), cC = col(/^count$/), cX = ['status', 'date', 'return date'].map(function (c) { return h.indexOf(c); }), st = cX[0] >= 0;
     if (cN < 0) return null;
     var at = function (r, j) { return j < 0 ? '' : String(r[j] == null ? '' : r[j]).trim(); }, by = {}, teams = [];
     rows.slice(hi + 1).forEach(function (r) {
@@ -6113,7 +6223,7 @@ function MAIN() {
       if (!key) return;   // a free seat
       var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '', lk: [] });
       if (teams.indexOf(g) < 0) teams.push(g);
-      g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team]); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
+      g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team].concat(st ? cX.map(function (j) { return at(r, j); }) : [])); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
       g.lk.push(at(r, cL).split(/\s*;\s*/).filter(Boolean));
     });
     // each name under "Link to other": someone of the same team = a person link, anything else = the team's link
@@ -6129,7 +6239,7 @@ function MAIN() {
       delete g.lk;
     });
     teams.forEach(function (g) { g.seats = g.people.length; g.flag = ''; });
-    return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'], item3: cY >= 0 && h[cY] !== 'type' } : null;
+    return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'].concat(st ? ['Status', 'Date', 'Return date'] : []), item3: cY >= 0 && h[cY] !== 'type' } : null;
   }
   function refreshProg() {
     if (!progSheet || !progSheet.id) return makeProg();
@@ -6332,7 +6442,7 @@ function MAIN() {
       save('need', B, String(nB + 1));
       save('names', nid, carry.name);
       if (carry.ty) writePtype(nid, carry.ty);
-      if (carry.info) writePinfo(nid, carry.info);
+      placed(carry); if (carry.info) writePinfo(nid, carry.info);
       if (seat) writePseat(nid, seat);
       // out of A: the people after them move up one place, A needs one seat less; links follow (the one who left loses theirs)
       var pos = rowsA.map(function (x) { return x.dataset.s; }), nw = function (o) { var k = pos.indexOf(o); return k < 0 || k === i ? null : pos[k > i ? k - 1 : k]; }, moved = {}, want = {};
@@ -6465,9 +6575,9 @@ function MAIN() {
       if (working || !offer) return; working = true; paint();
       Promise.resolve().then(fn).catch(function () { showErr('The offer could not be used. Try again.'); }).then(function () { working = false; paint(); });
     }
-    function apply(teams) {
+    function apply(teams, cols) {
       batch(function () { teams.forEach(function (t) { if (!t.from || t.from === t.name) return; addedIds().forEach(function (id) { if (!store.deleted[id] && store.teams[id] === t.from) save('teams', id, t.name); }); });
-        syncProgram({ teams: teams.map(function (t) { return Object.assign({ seats: t.people.length }, t); }) }, 'Linked program', '', { prev: addedIds(), seats: true, keep: true }); });
+        syncProgram({ cols: cols, teams: teams.map(function (t) { return Object.assign({ seats: t.people.length }, t); }) }, 'Linked program', '', { prev: addedIds(), seats: true, keep: true }); });
     }
     function back() { run(function () { return show(offer.of); }); }
     function lookFirst() {
@@ -6477,7 +6587,7 @@ function MAIN() {
         return (window.__edenFlush ? window.__edenFlush() : Promise.resolve()).then(function () { return msCopy(q.of, id); }).then(function () {
           MS.list.push({ id: id, label: 'Eden’s offer', offer: 1, of: q.of, sig: q.sig });
           return show(id);
-        }).then(function () { apply(q.o.teams); });
+        }).then(function () { apply(q.o.teams, q.o.cols); });
       });
     }
     function accept() {
@@ -6487,7 +6597,7 @@ function MAIN() {
         if (seen) { var T = teamsNow(), was = {}; q.o.teams.forEach(function (t) { was[t.name] = t.from; });
           take = T.map(function (t) { var k = function (f) { return t.people.map(function (p) { return p[f]; }); }; return { name: t.name, from: was[t.name] || '', link: t.link, flag: t.flag, people: k('name'), seatNo: k('seat'), types: k('ty'), info: k('info') }; }); }
         return show(q.of).then(function () { return take || ask((doc.base || {})[q.tab], q.rows).then(function (o) { if (!o || o.error) throw o; return o.teams; }); }).then(function (teams) {
-          apply(teams);
+          apply(teams, q.o.cols);
           doc.base = doc.base || {}; doc.base[q.tab] = q.rows; if (doc.no) delete doc.no[q.tab]; keep();
           offer = null; paint();
           var all = q.sheets.every(function (s) { return doc.base[s.name] && mark(doc.base[s.name]) === mark(s.rows); }), n = gold();
@@ -6523,7 +6633,7 @@ function MAIN() {
         // asked for by name, so the sheet wins everywhere (as the button Update linked program), not only what is new in it
         return ask(null, t.rows).then(function (o) {
           if (!o || o.error) throw new Error('The linked program could not be read as a program. Nothing was changed.');
-          if (o.changes.length) apply(o.teams);
+          if (o.changes.length) apply(o.teams, o.cols);
           return { changes: o.changes.map(function (c) { return c.say; }), moved: o.moved || 0, short: o.short || 0 };
         });
       }
@@ -6581,7 +6691,7 @@ function MAIN() {
     function noteOf(t) { var sh = document.querySelector('#teams .team[data-t="' + t + '"] .short'); return sh ? sh.textContent.trim() : ''; }
     function report() {
       var txt = function (id) { var e = document.getElementById(id); return e ? +e.textContent || 0 : 0; };
-      var teams = liveTeams().map(function (t) { return { team: nameOf(t), need: +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 0), seated: (CUR[t] || []).length, note: noteOf(t), seats: seatText(CUR[t] || []), at: spotOf(desksOf(t)) }; });
+      var teams = liveTeams().map(function (t) { var off = awayRows(t).map(function (r) { return (personName(r.dataset.s) || 'no name') + ': ' + awaySay(awayOf(r.dataset.s)); }); return { team: nameOf(t), need: +((document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]') || {}).textContent || 0) - off.length, no_seat_in_this_scenario: off.length ? off.slice(0, 30) : undefined, seated: (CUR[t] || []).length, note: noteOf(t), seats: seatText(CUR[t] || []), at: spotOf(desksOf(t)) }; });
       return { seats: { total: txt('tottot'), used: txt('totused'), available: txt('totfree') }, teams: teams, problems: teams.filter(function (x) { return x.note; }).map(function (x) { return x.team + ': ' + x.note; }).concat(PL.apart.length ? [document.getElementById('linkmsg').textContent] : []) };
     }
     function seatText(L) {   // 5, 6, 11-13
@@ -6592,7 +6702,7 @@ function MAIN() {
     function partOf(c) { var F = floorBox(), h = (c.x - F.x0) / Math.max(1, F.x1 - F.x0), v = (c.y - F.y0) / Math.max(1, F.y1 - F.y0); return [v < .36 ? 'top' : v > .64 ? 'bottom' : '', h < .36 ? 'left' : h > .64 ? 'right' : ''].filter(Boolean).join(' ') || 'middle'; }
     function spotOf(ds) { if (!ds.length) return ''; var L = roomList(), H = {}; ds.forEach(function (d) { var n = roomOfPiece(L, d); if (n) H[n] = 1; }); var R = L.map(function (o) { return o.n; }).filter(function (n) { return H[n]; }); return partOf(centre(ds)) + (R.length ? ' (' + R.join(', ') + ')' : ''); }
     function hasOverlap() { return liveTeams().some(function (t) { return /seated with/.test(noteOf(t)); }); }
-    function saved() { return pairsDone().then(function () { return window.__edenFlush ? window.__edenFlush() : null; }).then(askRooms); }
+    function saved() { return awayDone().then(pairsDone).then(function () { return window.__edenFlush ? window.__edenFlush() : null; }).then(askRooms); }
     function settle(done, auto) {
       var before = done.before;
       return saved().then(function () {
@@ -6770,6 +6880,7 @@ function MAIN() {
             'eden.newScenario(name)': 'a copy of the scenario shown, opened under that name; the one before it stays as it was',
             'eden.people(team)': 'everyone with team and seat; without team, the whole program',
             'eden.movePerson(name, to)': 'name: a person, or "seat 44" for whoever sits there; to: "seat 14" (whoever sits there changes places with them) or a team name (the free seat nearest to it)',
+            'eden.setStatus(who, status, date, returnDate)': 'who: a person, "seat 44" or a team; status: On leave, Long vacation, Retiring, Moving, Team shift or "none"; written in every scenario and in the linked program. A scenario with a later date in its name ("Mar 2027", "Q2 2027") leaves their seat empty',
             'eden.addPerson(name, team, seat)': 'a new person in a team; without seat, the free seat nearest to the team',
             'eden.removePerson(name)': 'take a person out; their seat becomes free',
             'eden.addTeam(name, seats, nextTo)': 'a new team on free seats, next to another team if named',
@@ -7076,7 +7187,7 @@ function MAIN() {
       },
       sheet: function (tab) {
         return novaSheet().then(function (N) { return N.read(tab); }).then(function (t) {
-          var K = [['seat', /^seat\s*number$/i], ['type', /^(seat )?type$/i], ['name', /^name$/i], ['department', /^department$/i], ['sub', /^sub ?department$/i], ['team', /^team$/i], ['level', /^level$/i], ['link', /^link/i]], hi = -1, rows = t.rows;
+          var K = [['seat', /^seat\s*number$/i], ['type', /^(seat )?type$/i], ['name', /^name$/i], ['department', /^department$/i], ['sub', /^sub ?department$/i], ['team', /^team$/i], ['level', /^level$/i], ['link', /^link/i], ['status', /^status$/i], ['date', /^date$/i], ['return_date', /^return ?date$/i]], hi = -1, rows = t.rows;
           for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) if ((rows[i] || []).some(function (v) { return K[0][1].test(String(v || '').trim()); })) hi = i;
           var H = (rows[hi] || []).map(function (v) { return String(v || '').trim(); }), used = [];
           K = K.map(function (k) { return [k[0], H.map(function (h) { return k[1].test(h); }).indexOf(true)]; });
@@ -7110,21 +7221,22 @@ function MAIN() {
       },
       people: function (team) {
         return Promise.resolve().then(function () { var S = squads(); if (team) S = [squadOf(team, S)];
-          return S.reduce(function (a, t) { return a.concat(t.people.filter(function (p) { return p.name; }).map(function (p) { return { name: p.name, team: t.name, seat: p.seat ? +p.seat : null }; }))
+          return S.reduce(function (a, t) { return a.concat(t.people.filter(function (p) { return p.name; }).map(function (p) { var s = stGet(p.info, store.pcols), o = { name: p.name, team: t.name, seat: p.seat ? +p.seat : null }; if (s[0]) { o.status = s[0]; o.date = s[1]; if (s[2]) o.return_date = s[2]; } return o; }))
             .concat(t.people.some(function (p) { return !p.name; }) ? [{ name: null, note: 'seats of the team with no name written on them; they are people too', team: t.name, count: t.people.filter(function (p) { return !p.name; }).length, seats: seatText(t.people.filter(function (p) { return !p.name && p.seat; }).map(function (p) { return p.seat; })) }] : []); }, []); });
       },
       // to: "seat 14" (whoever sits there changes places with them) or a team (they get the free seat nearest to it)
       movePerson: function (who, to) {
         return withSquads(function (S) {
-          var x = findPerson(who, S), n = seatNoOf(to), out = [x.t], old = x.p.seat;
+          var x = findPerson(who, S), n = seatNoOf(to), out = [x.t], old = x.p.seat, aw = awayOf(x.p.id);
+          if (aw && aw.k === 'away') throw new Error(whom(x) + ' holds no seat in this scenario (' + awaySay(aw) + '). setStatus with "none" takes that away.');
           if (n) {
-            seatOk(n); if (n === old) throw new Error(whom(x) + ' already sits at seat ' + n + '.');
+            seatOk(n); if (aw) placed(x.p); if (n === old) throw new Error(whom(x) + ' already sits at seat ' + n + '.');
             var y = null; S.forEach(function (t) { t.people.forEach(function (p) { if (p.seat === n) y = { t: t, p: p }; }); });
             if (y) { y.p.seat = old; if (y.t !== x.t) out.push(y.t); }
             x.p.seat = n; return { did: 'Moved ' + whom(x) + ' to seat ' + n + (y && y.p.name ? '; ' + y.p.name + ' moved to seat ' + (old || '(none)') : ''), teams: out, seat: n };
           }
           var T = squadOf(to, S); if (T === x.t) throw new Error(whom(x) + ' is already in ' + T.name + '.');
-          x.t.people.splice(x.i, 1); x.p.seat = seatFor(T, S); T.people.push(x.p);
+          x.t.people.splice(x.i, 1); placed(x.p); x.p.seat = seatFor(T, S); T.people.push(x.p);
           return { did: 'Moved ' + whom(x) + ' from ' + x.t.name + ' to ' + T.name + ', seat ' + x.p.seat, teams: [x.t, T], seat: x.p.seat };
         });
       },
@@ -7137,6 +7249,25 @@ function MAIN() {
           var open = !n && T.people.filter(function (p) { return !p.name && p.seat; })[0];   // a seat the team already holds with no name on it
           if (open) { open.name = nm; n = open.seat; } else { n = n || seatFor(T, S); T.people.push({ name: nm, seat: n, ty: '', info: null }); }
           return { did: 'Added ' + nm + ' to ' + T.name + ', seat ' + n, teams: [T], seat: n };
+        });
+      },
+      // on leave, retiring, moving…: written, not a change of seats here; the scenarios work with it by their date (update 110)
+      setStatus: function (q, status, date, back) {
+        return command(function () {
+          var S = squads(), w = String(q || '').trim().toLowerCase(), st = String(status || '').trim(), who, b = before(), T = S.filter(function (t) { return nameOf(t.id).toLowerCase() === w; })[0];
+          var none = !st || /^(none|no|clear|-)$/i.test(st), hit = ST_WORDS.filter(function (x) { return x.toLowerCase() === st.toLowerCase(); })[0];
+          if (!none && !hit) throw new Error('Status is one of: ' + ST_WORDS.join(', ') + ', or none.');
+          if (!none && !String(date || '').trim()) throw new Error('From which date? Give it as 2027-03-01.');
+          if (T) who = { all: true, team: T.name, ids: T.people.map(function (p) { return p.id; }), say: 'the team ' + T.name };
+          else { var x = findPerson(q, S); who = { name: x.p.name, team: x.t.name, seat: x.p.seat, ids: [x.p.id], say: whom(x) }; }
+          return (none ? Promise.resolve({ dates: ['', ''] }) : window.__edenBrain('status', JSON.stringify({ raw: {}, more: { dates: [date, back || ''] } }))).then(function (a) {
+            var d = a.dates; if (!none && !d[0]) throw new Error('"' + date + '" is not a date. Give it as 2027-03-01.'); if (!none && back && !d[1]) throw new Error('"' + back + '" is not a date. Give it as 2027-06-01.');
+            if (d[1] && d[1] <= d[0]) throw new Error('The return date must be after ' + d[0] + '.');
+            var v = none ? ['', '', ''] : [hit, d[0], d[1]];
+            return writeStatus(who, v).then(function (L) { return markSheet(who, v).then(function (sheet) {
+              return settle({ did: who.say + ': ' + (none ? 'no status any more' : hit + ' from ' + d[0] + (d[1] ? ', back ' + d[1] : '')), before: b }, false).then(function (r) { r.written_in = MS.list.filter(function (m) { return L.indexOf(m.id) >= 0; }).map(function (m) { return m.label || 'Start'; }); if (sheet) r.linked_program = sheet; return r; });
+            }); });
+          });
         });
       },
       removePerson: function (who) {
@@ -7246,7 +7377,7 @@ function MAIN() {
     var CHANGE = ['movePerson', 'addPerson', 'removePerson', 'removeSeat', 'linkPeople', 'placeTeam', 'moveTeam', 'swapTeams', 'setTeamSize', 'addTeam', 'renameTeam', 'removeTeam', 'useSheet', 'generate',
       'clearRoom', 'addBench', 'addFurniture', 'moveFurniture', 'turnFurniture', 'deleteFurniture', 'undo'];
     var PAGE = ['uploadLayout', 'uploadProgram', 'fromDrive', 'writeSheet', 'openSheet', 'send', 'sendPdf', 'sharedWith', 'share', 'changeRank', 'stopSharing', 'openScenario', 'renameScenario', 'deleteScenario',
-      'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show', 'careers', 'careersLink', 'careersCheck', 'careersTeam', 'careersOff', 'noteMistake', 'email'];   // update 96: 19zb-main-page.js
+      'plans', 'openPlan', 'newPlan', 'renamePlan', 'deleteProgram', 'deletePlan', 'zoom', 'flags', 'show', 'careers', 'careersLink', 'careersCheck', 'careersTeam', 'careersOff', 'noteMistake', 'email', 'setStatus'];   // update 96: 19zb-main-page.js
     var WHY = { signin: 'Sign in again, then send it once more.', nova: 'The chat is part of the Nova subscription.', limit: 'That is all for today. The chat opens again tomorrow.', busy: 'Eden is busy. Try again in a minute.', off: 'The chat is not switched on yet.', big: 'The files are too big. Send fewer.', restart: 'That did not go through. Say it once more in other words?' };
     var PICKS = [['haiku', 'Haiku', 'fastest, cheapest'], ['sonnet', 'Sonnet', 'smarter'], ['opus', 'Opus', 'smartest, costs most']], pick = 'haiku';
     try { var kept = localStorage.getItem('eden-chat-pick'); if (PICKS.some(function (p) { return p[0] === kept; })) pick = kept; } catch (e) {}
@@ -7577,6 +7708,7 @@ function MAIN() {
           })).then(function () { return j.emails.length ? j : { from: j.from, emails: [], note: 'No email from ' + j.from + ' to eden@edenstardust.com in the last 14 days. Only emails sent from that address are read here.' }; });
         });
       },
+      setStatus: function (who, status, date, back) { return window.eden.setStatus(who, status, date, back); },   // no new scenario: it is true in all of them
       noteMistake: function (what) { if (!String(what || '').trim()) no('Say what is wrong.'); return window.__edenNoted(what).then(function (ok) { if (!ok) no('It could not be passed on.'); return { did: 'Passed on to the people who teach Eden to read floor plans' }; }); },
       // the view: nothing is changed
       zoom: function (n) { var b = document.getElementById(low(n) === 'fit' || +n === 1 ? 'z1' : +n === 2 ? 'z2' : +n === 3 ? 'z3' : '') || no('Zoom is "fit", 2 or 3.'); b.click(); return Promise.resolve({ did: 'Zoom ' + b.textContent }); },

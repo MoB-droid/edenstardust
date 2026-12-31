@@ -118,18 +118,20 @@
   // until "More" is pressed. No Level column (the plan's level is in its title).
   function infoCols() {
     var cols = store.pcols || [], tbl = document.getElementById('srows'); if (!tbl) return;
+    // Status, Date and Return date only when somebody has one (update 110)
+    var six = stIdx(cols), show = cols.map(function (_, i) { return six.indexOf(i) < 0 || Object.keys(store.pinfo).some(function (id) { return store.pinfo[id][i]; }); });
     var live = teamIds.filter(function (t) { return !store.deleted[t] && store.added[t]; }), anyLink = live.length > 0;   // always shown: a link can be set here
     tbl.querySelectorAll('.px, .lk').forEach(function (c) { c.remove(); });
     tbl.classList.toggle('wide', !!(cols.length || anyLink));
     function cell(tag, cls, txt) { var c = document.createElement(tag); c.className = cls; c.textContent = txt || ''; return c; }
     var hr = tbl.querySelector('thead tr');
-    if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c) { hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
+    if (hr) { var hty = hr.children[3]; if (anyLink) hr.insertBefore(cell('th', 'lk', 'Link to other'), hty.nextSibling); cols.forEach(function (c, i) { if (show[i]) hr.insertBefore(cell('th', 'px', c), hr.querySelector('.del')); }); }
     tbl.querySelectorAll('tbody.grp').forEach(function (g) {
       var t = g.dataset.t, mrows = [].slice.call(g.querySelectorAll('tr.m'));
       g.querySelectorAll('tr').forEach(function (r) {
         var ty = r.children[3]; if (!ty) return;
         var v = r.classList.contains('m') ? (store.pinfo[r.dataset.s] || []) : [];
-        cols.forEach(function (c, i) { r.insertBefore(cell('td', 'px', v[i] || ''), r.querySelector('td.del')); });
+        cols.forEach(function (c, i) { if (show[i]) r.insertBefore(cell('td', 'px', v[i] || ''), r.querySelector('td.del')); });
         if (!anyLink) return;
         var lc = cell('td', 'lk', '');
         if (r.classList.contains('gh') && store.added[t]) {
@@ -155,6 +157,7 @@
     var any = false, claim = {}, homeUsed = {}, deskName = {}, deskTy = {};
     allDesks.forEach(function (d) { d.classList.remove('ov', 'empty', 'mv', 'free'); });
     document.querySelectorAll('tr.m.unused, tr.m.pgone').forEach(function (r) { r.classList.remove('unused', 'pgone'); });
+    document.querySelectorAll('tr.m.away').forEach(function (r) { r.classList.remove('away'); r.removeAttribute('title'); });
     // Team numbers shown on screen skip deleted teams (T1, T2, … with no gaps).
     var shownNo = 0, shortList = [], noOf = {}, teamSum = [], pillLab = {};
     // the pill shows the team name (T-number only while the team has no name) and its head count, sized to fit
@@ -185,13 +188,20 @@
       var cnt = document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]');
       if (cnt && !store.added[t]) { cnt.dataset.def = own.length; if (!store.need[t] && !cnt.querySelector('input')) cnt.textContent = own.length; }
       var need = needOf(t, own), mv = moveOf(t);
-      if (!store.deleted[t]) setPill(t, need);
       var g = document.querySelector('#teams .team[data-t="' + t + '"]'), lead = document.querySelector('#teams .lead[data-t="' + t + '"]');
       var short = document.querySelector('#teams .team[data-t="' + t + '"] .short');
       var rows = Array.prototype.slice.call(document.querySelectorAll('#srows tr.m[data-s]')).filter(function (r) { return r.parentNode.dataset.t === t; });
       rows = rows.filter(function (r) { if (store.gone[r.dataset.s]) { r.classList.add('pgone'); return false; } return true; });
       // people rows show no number in the # column (kept in data-no for the Excel)
       rows.forEach(function (r, i) { r.dataset.no = i + 1; if (r.children[0].textContent !== '') r.children[0].textContent = ''; });
+      // people with no seat in this scenario (update 110: on leave, retiring, moving…). The team still holds a desk for everyone
+      // ("stay"): each keeps their own and only the desk of the one away is let go; else the desks are for those who are here
+      var out = store.deleted[t] ? [] : rows.filter(function (r, i) { return i < need && awayOf(r.dataset.s); }), full = need, here = need - out.length;
+      out.forEach(function (r) { r.classList.add('away'); r.title = awaySay(awayOf(r.dataset.s)); });
+      var stay = out.length > 0 && !mv && (store.assign[t] ? store.assign[t].filter(function (id) { return deskBy[id]; }).length : own.length) >= full;
+      function onlyHere() { rows = rows.filter(function (r) { return out.indexOf(r) < 0; }); need = here; out.forEach(function (r) { r._desk = null; r.children[2].textContent = '–'; var ty = r.querySelector('td.ty'); if (ty && !ty.querySelector('input')) ty.textContent = store.ptype[r.dataset.s] || ''; }); }
+      if (out.length && !stay) onlyHere();
+      if (!store.deleted[t]) setPill(t, here);
       var mine, gone = !!store.deleted[t], grp = document.querySelector('tbody.grp[data-t="' + t + '"]');
       g.style.display = gone ? 'none' : ''; if (lead) lead.style.display = gone ? 'none' : '';
       if (grp) grp.classList.toggle('gone', gone);
@@ -202,7 +212,7 @@
         return;
       }
       var tnc = grp && grp.querySelector('.tn');
-      teamSum.push({ t: t, no: noOf[t], name: cap(store.teams[t] || (tnc && !tnc.querySelector('input') ? tnc.textContent : '') || '').trim(), n: need });
+      teamSum.push({ t: t, no: noOf[t], name: cap(store.teams[t] || (tnc && !tnc.querySelector('input') ? tnc.textContent : '') || '').trim(), n: here });
       var asg = !mv && store.assign[t] ? store.assign[t] : null;
       if (asg) {
         mine = asg.map(function (id) { return deskBy[id]; }).filter(Boolean).slice(0, need);
@@ -271,6 +281,7 @@
         var own = mine[rows.indexOf(r)];
         if (own && !usedD[own.dataset.s]) { r._desk = own; usedD[own.dataset.s] = 1; } else takeDesk(r);
       });
+      if (stay) onlyHere();
       rows.forEach(function (r, i) { if (i < need && r._desk) held.push(r._desk); });
       if (rows.length < need) mine.slice(rows.length, need).forEach(function (d) { if (!usedD[d.dataset.s]) held.push(d); });
       mine.forEach(function (d) { if (held.indexOf(d) < 0 && d.dataset.t === t) homeUsed[d.dataset.s] = homeUsed[d.dataset.s] || false; });
@@ -370,6 +381,7 @@
     renderSummary(allDesks.length, used, teamSum, sets);
     paintTyHi();
     freeRows(claim);
+    awayCheck(); awayNote();
     pairsCheck();
     alignProgram();
   }

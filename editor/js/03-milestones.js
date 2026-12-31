@@ -223,6 +223,7 @@ function msRender() {
     }
   });
   el.appendChild(add); el.appendChild(track);
+  if (window.__awayCheck) window.__awayCheck();   // the name of a scenario says its time (update 110)
   var ask = document.getElementById('tl-ask'); if (ask && !MS.list.some(function (m) { return m.id === ask.dataset.id; })) ask.remove();
 }
 function START() {

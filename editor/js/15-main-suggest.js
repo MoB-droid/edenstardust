@@ -20,7 +20,12 @@
     if (nm) live.forEach(function (x) { if (!hit && x !== t && (store.teams[x] || '').toLowerCase() === nm) hit = x; });
     return hit;
   }
+  // first it must be known who holds a seat in this scenario (Status and Date, update 110)
   function suggest() {
+    awayCheck(); if (!AW.run) return suggest1();
+    var at = MS.active; return suggestDone = awayDone().then(function () { if (MS.active === at) return suggest1(); });
+  }
+  function suggest1() {
     if (suggesting) { suggestAgain = true; return suggestDone; }
     var msAt = MS.active;
     function current(t) {
@@ -29,7 +34,7 @@
     }
     function needFor(t) {
       var c = document.querySelector('.cnt[data-k="need"][data-id="' + t + '"]');
-      return +((c && c.textContent) || 0);
+      return Math.max(0, +((c && c.textContent) || 0) - awayRows(t).length);
     }
     function homeOf(t) {
       if (store.moves[t]) return store.moves[t];
@@ -42,7 +47,7 @@
     live.forEach(function (t) {
       var n = needFor(t), k = 0;
       document.querySelectorAll('#srows tbody.grp[data-t="' + t + '"] tr.m').forEach(function (r) {
-        if (k >= n || r.classList.contains('pgone')) return; k++;
+        if (k >= n || r.classList.contains('pgone') || r.classList.contains('away')) return; k++;
         if (rowSingle(r.dataset.s)) sNeed[t] = (sNeed[t] || 0) + 1;
         else if (rowHidden(r.dataset.s)) hNeed[t] = (hNeed[t] || 0) + 1;
       });

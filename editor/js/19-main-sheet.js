@@ -70,7 +70,7 @@
     var prev = opt ? opt.prev || [] : (sheetMeta && sheetMeta.teams) || [], seen = {}, nSeats = 0, nPeople = 0, nNew = 0, nGone = 0;
     // Refresh from Eden’s table (opt.seats, the user 6 Dec 2026): the sheet's seat numbers are the seating. Each team
     // gets the seats written next to its people, each person their own seat; Generate is not run (it would re-seat all)
-    var bySeats = !!(opt && opt.seats) && (!!opt.keep || res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }); }));   // keep (Nova): the seating is known, also when a team has no desk
+    var bySeats = !!(opt && opt.seats) && (!!opt.keep || res.teams.every(function (g) { return (g.seatNo || []).some(function (n) { return n && deskBy[n]; }) || (g.info || []).some(function (v) { return stGet(v, res.cols || store.pcols)[0]; }); }));   // keep (Nova): the seating is known, also when a team has no desk
     batch(function () {
       res.teams.forEach(function (g, gi) {
         var n = Math.max(g.people.length, g.seats), t = null;
@@ -279,7 +279,7 @@
   // then the people with no seat
   function edenTab(D) {
     var cols = D.pcols || [], ci = function (re) { for (var i = 0; i < cols.length; i++) if (re.test(String(cols[i]).trim())) return i; return -1; };
-    var iDep = ci(/^department$/i), iSub = ci(/^sub ?department$/i), iTeam = ci(/^team$/i), iLvl = ci(/^(level|floor)$/i), floor = edenFloor();
+    var iDep = ci(/^department$/i), iSub = ci(/^sub ?department$/i), iTeam = ci(/^team$/i), iLvl = ci(/^(level|floor)$/i), floor = edenFloor(), iSt = stIdx(cols);
     var bySeat = {}, extra = [];
     var base = [].map.call(document.querySelectorAll('#srows tbody.grp:not([data-added])'), function (g) { return g.dataset.t; });
     var added = Object.keys(D.added).sort(function (a, b) { return D.added[a].order - D.added[b].order; });
@@ -299,25 +299,32 @@
       // the seat: as on the plan for the scenario shown; for the others, a person's own seat (pseat) else the team's seats in order
       var seatOf = {};
       if (!D.shown) {
-        var used = {}, mine = (D.assign[t] || []).slice();
-        ids.forEach(function (id) { var o = D.pseat[id]; if (o) { seatOf[id] = o; used[o] = 1; } });
-        ids.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
+        var used = {}, mine = (D.assign[t] || []).slice(), off = function (id) { return !!(D.away || {})[JSON.stringify(stGet(D.pinfo[id], cols))]; };
+        // who holds no seat in that scenario (update 110): as in relayout
+        var L = mine.length >= ids.length ? ids : ids.filter(function (id) { return !off(id); });
+        L.forEach(function (id) { var o = D.pseat[id]; if (o) { seatOf[id] = o; used[o] = 1; } });
+        L.forEach(function (id, i) { if (seatOf[id]) return; var d = mine[i] && !used[mine[i]] ? mine[i] : mine.filter(function (x) { return !used[x]; })[0]; if (d) { seatOf[id] = d; used[d] = 1; } });
+        L.forEach(function (id) { if (off(id)) delete seatOf[id]; });
       }
       ids.forEach(function (id) {
         var lp = D.plink[id];   // "Link to other": the team's link, then the person this one sits next to ("Sales; Omer")
         var v = D.pinfo[id] || [], at = function (k) { return k >= 0 ? String(v[k] || '') : ''; };
         if (D.shown) { var r = document.querySelector('#srows tr.m[data-s="' + id + '"]'), n = r && deskOfRow(r); if (n) seatOf[id] = n; }
-        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, [link, lp && D.plink[lp] === id && cap(D.names[lp] || '')].filter(Boolean).join('; ')], ty = D.ptype[id] || '', sn = seatOf[id];
+        var row = [cap(D.names[id] || ''), at(iDep) || tn, at(iSub), at(iTeam), '', at(iLvl) || floor, [link, lp && D.plink[lp] === id && cap(D.names[lp] || '')].filter(Boolean).join('; ')].concat(iSt.map(at)), ty = D.ptype[id] || '', sn = seatOf[id];
         if (sn && deskBy[sn] && !bySeat[sn]) bySeat[sn] = { ty: ty, row: row }; else extra.push({ ty: ty, row: row });
       });
     });
-    var rows = seatList().map(function (x) { var p = bySeat[String(x[0])]; return [x[0], (p && p.ty) || x[1]].concat(p ? p.row : ['', '', '', '', '', '', '']); });
+    var rows = seatList().map(function (x) { var p = bySeat[String(x[0])]; return [x[0], (p && p.ty) || x[1]].concat(p ? p.row : ['', '', '', '', '', '', '', '', '', '']); });
     extra.forEach(function (p) { rows.push(['', p.ty || 'OS'].concat(p.row)); });
     return { rows: rows, people: Object.keys(bySeat).length + extra.length };
   }
   function edenTabs() {
     var list = (MS.list || []).filter(function (m) { return !m.offer; }); if (!list.length) list = [{ id: 'm0', label: '' }];   // Eden's offer is never written to the sheet
-    return Promise.all(list.map(function (m) { return msData(m.id); })).then(function (all) {
+    return awayDone().then(function () { return Promise.all(list.map(function (m) { return msData(m.id); })); }).then(function (all) {
+      // who holds no seat in the scenarios that are not shown; without the answer nothing is written (a wrong seat would be)
+      var Q = all.map(function (D, i) { return { id: list[i].id, label: String(list[i].label || ''), keys: stKeys(D.pinfo, D.pcols) }; }).filter(function (q, i) { return q.keys.length && !all[i].shown; });
+      return (Q.length ? stAsk(Q) : Promise.resolve({})).then(function (o) { all.forEach(function (D, i) { D.away = o[list[i].id]; }); return all; });
+    }).then(function (all) {
       return all.map(function (D, i) { var t = edenTab(D); t.name = String(list[i].label || '').trim() || (list[i].id === 'm0' ? 'Start' : 'Scenario ' + (i + 1)); return t; });
     });
   }
@@ -368,7 +375,7 @@
     for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) if ((rows[i] || []).some(function (v) { return /^seat\s*number$/i.test(String(v || '').trim()); })) hi = i;
     if (hi < 0) return null;
     var h = rows[hi].map(function (v) { return String(v || '').trim().toLowerCase(); }), col = function (re) { for (var j = 0; j < h.length; j++) if (re.test(h[j])) return j; return -1; };
-    var cP = col(/^seat\s*number$/), cY = col(/^(seat )?type$/), cN = col(/^name$/), cD = col(/^department$/), cS = col(/^sub ?department$/), cT = col(/^team$/), cL = col(/^link/), cC = col(/^count$/);
+    var cP = col(/^seat\s*number$/), cY = col(/^(seat )?type$/), cN = col(/^name$/), cD = col(/^department$/), cS = col(/^sub ?department$/), cT = col(/^team$/), cL = col(/^link/), cC = col(/^count$/), cX = ['status', 'date', 'return date'].map(function (c) { return h.indexOf(c); }), st = cX[0] >= 0;
     if (cN < 0) return null;
     var at = function (r, j) { return j < 0 ? '' : String(r[j] == null ? '' : r[j]).trim(); }, by = {}, teams = [];
     rows.slice(hi + 1).forEach(function (r) {
@@ -378,7 +385,7 @@
       if (!key) return;   // a free seat
       var k = key.toLowerCase(), g = by[k] || (by[k] = { name: key, people: [], types: [], info: [], seatNo: [], link: '', lk: [] });
       if (teams.indexOf(g) < 0) teams.push(g);
-      g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team]); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
+      g.people.push(nm); g.types.push(edenType(at(r, cY))); g.info.push([sub, team].concat(st ? cX.map(function (j) { return at(r, j); }) : [])); g.seatNo.push(/^\d+$/.test(at(r, cP)) ? at(r, cP) : '');
       g.lk.push(at(r, cL).split(/\s*;\s*/).filter(Boolean));
     });
     // each name under "Link to other": someone of the same team = a person link, anything else = the team's link
@@ -394,7 +401,7 @@
       delete g.lk;
     });
     teams.forEach(function (g) { g.seats = g.people.length; g.flag = ''; });
-    return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'], item3: cY >= 0 && h[cY] !== 'type' } : null;
+    return teams.length ? { teams: teams, cols: ['Sub Department', 'Team'].concat(st ? ['Status', 'Date', 'Return date'] : []), item3: cY >= 0 && h[cY] !== 'type' } : null;
   }
   function refreshProg() {
     if (!progSheet || !progSheet.id) return makeProg();
@@ -597,7 +604,7 @@
       save('need', B, String(nB + 1));
       save('names', nid, carry.name);
       if (carry.ty) writePtype(nid, carry.ty);
-      if (carry.info) writePinfo(nid, carry.info);
+      placed(carry); if (carry.info) writePinfo(nid, carry.info);
       if (seat) writePseat(nid, seat);
       // out of A: the people after them move up one place, A needs one seat less; links follow (the one who left loses theirs)
       var pos = rowsA.map(function (x) { return x.dataset.s; }), nw = function (o) { var k = pos.indexOf(o); return k < 0 || k === i ? null : pos[k > i ? k - 1 : k]; }, moved = {}, want = {};
